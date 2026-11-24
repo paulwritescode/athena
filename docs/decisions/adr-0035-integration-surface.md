@@ -4,7 +4,7 @@
 - **Date:** 2026-11-24
 - **Decision owner:** not assigned (awaiting project owner review)
 - **Related decisions:** ADR-0028 (events, outbox, Operation_ID), ADR-0033 (secrets hold the HMAC keys), ADR-0015 (workspace files)
-- **Implementation notes (status only):** migration 25 is reserved and lands once migrations 23+24 (F4) merge; `internal/integrations/`, Property 26, attachments/search/comments/import, the RPC/CLI/Desk surface and docs follow in C10 slices 2–6. The decision stays Proposed until the sponsor accepts it.
+- **Implementation notes (status only):** migration 25 landed in C10 slice 3 once migrations 23+24 (F4) merged; `internal/integrations/` and Property 26 are in (slices 2–3); attachments/search/comments/import, the RPC/CLI/Desk surface and docs follow in C10 slices 4–6. The decision stays Proposed until the sponsor accepts it.
 
 ## Context
 
