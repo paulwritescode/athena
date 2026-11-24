@@ -62,6 +62,7 @@ func settleSetup(t *testing.T) (*posting.SettlementService, *sql.DB) {
 	}
 	for _, account := range []ledger.Account{
 		{Name: "cash", Label: "Cash", Type: "asset"},
+		{Name: "bank", Label: "Bank", Type: "asset"},
 		{Name: "receivable", Label: "Receivable", Type: "asset", ControlRole: "receivable"},
 		{Name: "payable", Label: "Payable", Type: "liability", ControlRole: "payable"},
 		{Name: "revenue", Label: "Revenue", Type: "income"},
@@ -1421,4 +1422,71 @@ func TestPartyLedgerEqualsControlFX(t *testing.T) {
 			assertFXEquation(t, db, fix.company, fix.control, invoiceRates)
 		}
 	})
+}
+
+// TestUSD100ReceiptFixture is the G7.7 golden test: a USD 100 invoice booked
+// at 130 and received at 132 settles KES 13,200 against a KES 13,000 booked
+// base, posting Bank 13,200 on the receipt, Receivable 13,000 of history,
+// and a Gain of 200 through the engine.
+func TestUSD100ReceiptFixture(t *testing.T) {
+	svc, db := settleSetup(t)
+	seedRate(t, db, "USD", "KES", "130", time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC))
+	seedRate(t, db, "USD", "KES", "132", time.Date(2026, 7, 1, 0, 0, 0, 0, time.UTC))
+	created := createItems(t, svc, db, []posting.NewItem{fxItem("100.00", 1)})
+	backdateItem(t, db, created[0].ID, "2026-06-15 12:00:00")
+	engine := &posting.Engine{DB: db, Dialect: store.MariaDB{}}
+	// The control leg carries a source (the engine requires its presence;
+	// existence is the submit path's job, not the engine's).
+	if _, err := engine.Post(context.Background(), posting.Plan{
+		VoucherType: "receipt", VoucherID: "golden-receipt", Revision: 2,
+		Event: posting.EventSubmit, Book: "main", PostingDate: "2026-07-15",
+		Lines: []posting.Line{
+			{Company: "nairobi", Account: "bank", DebitBase: types.MustDecimal("13200")},
+			{Company: "nairobi", Account: "receivable", CreditBase: types.MustDecimal("13200"), SourceType: "customer", SourceID: "c1"},
+		},
+	}, posting.PostOptions{Actor: "tester", Source: "test"}); err != nil {
+		t.Fatalf("post receipt: %v", err)
+	}
+	result, err := svc.Apply(context.Background(), fxRequest(
+		"golden-receipt", "golden-group",
+		[]posting.SettleLine{{LineNo: 1, Amount: types.MustDecimal("100.00"), Items: []posting.LineItem{{ItemID: created[0].ID}}}},
+	))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !result.Applications[0].BaseAmount.Equal(types.MustDecimal("13200")) {
+		t.Fatalf("settled base = %v, want 13200", result.Applications[0].BaseAmount)
+	}
+	booked := types.MustDecimal("100.00").Mul(types.MustDecimal("130"))
+	gain := result.Applications[0].BaseAmount.Sub(booked)
+	if !gain.Equal(types.MustDecimal("200")) {
+		t.Fatalf("realised gain = %v, want 200 (13200 settled - 13000 booked)", gain)
+	}
+	legs := fxLegs(t, db, result.FXGroupID)
+	if legs["receivable"] != [2]string{"200.000000", "0.000000"} || legs["fx_gain"] != [2]string{"0.000000", "200.000000"} {
+		t.Fatalf("FX legs = %v, want Dr receivable 200 / Cr fx_gain 200", legs)
+	}
+	// The trio, read back from the ledger: Bank 13,200 received, Receivable
+	// 13,000 of booked history, Gain 200 realised.
+	nets := map[string]string{}
+	rows, err := db.Query(`SELECT account_name, SUM(debit_base) - SUM(credit_base) FROM l_gl WHERE company_name = 'nairobi' GROUP BY account_name`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var account, net string
+		if err := rows.Scan(&account, &net); err != nil {
+			t.Fatal(err)
+		}
+		nets[account] = net
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatal(err)
+	}
+	for account, want := range map[string]string{"bank": "13200.000000", "receivable": "-13000.000000", "fx_gain": "-200.000000"} {
+		if nets[account] != want {
+			t.Fatalf("net %s = %s, want %s (all: %v)", account, nets[account], want, nets)
+		}
+	}
 }
