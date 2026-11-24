@@ -22,7 +22,11 @@ const postUsage = `usage: athena post preview|submit|cancel|status|log <record-t
   status <record-type> <id>    show the voucher's posting groups and whether
                                a reversal unwound each
   log <record-type> <id> [--outcome posted|replayed|conflict|rejected|error] [--limit N]
-                               list the voucher's posting attempts, newest first`
+                               list the voucher's posting attempts, newest first
+
+Examples:
+  athena post status bill <id> --workspace demo
+  athena post log bill <id> --workspace demo`
 
 func postCommand(args []string, out io.Writer) error {
 	if isHelp(args) {

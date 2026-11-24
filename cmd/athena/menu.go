@@ -68,8 +68,9 @@ func menuHeader() string {
 
 func printMenu(out io.Writer) {
 	fmt.Fprintf(out, "%s\n\n", menuHeader())
-	for i := range commands {
-		fmt.Fprintf(out, "  %2d  %-14s %s\n", i+1, commands[i].name, commands[i].short)
+	list := allCommands()
+	for i := range list {
+		fmt.Fprintf(out, "  %2d  %-14s %s\n", i+1, list[i].name, list[i].short)
 	}
 	fmt.Fprint(out, "   q  quit           Leave the menu.\n\n")
 }
@@ -78,8 +79,9 @@ func printMenu(out io.Writer) {
 // the h and v shortcuts for help and version.
 func menuPick(choice string) *cliCommand {
 	if n, err := strconv.Atoi(choice); err == nil {
-		if n >= 1 && n <= len(commands) {
-			return &commands[n-1]
+		list := allCommands()
+		if n >= 1 && n <= len(list) {
+			return &list[n-1]
 		}
 		return nil
 	}

@@ -26,7 +26,11 @@ the UI is built into this binary (node is needed only to build it).
 
 Exit status is 0 when no check fails and 1 when any check fails. The last
 line is always machine-readable: doctor status=<ok|warn|fail> followed by
-checks=, ok=, warn= and fail= counts. --json prints the report as JSON.`
+checks=, ok=, warn= and fail= counts. --json prints the report as JSON.
+
+Examples:
+  athena doctor --workspace demo
+  athena doctor --json`
 
 type doctorStatus string
 

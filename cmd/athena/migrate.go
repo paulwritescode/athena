@@ -25,9 +25,15 @@ type migrationLine struct {
 	AppliedAt *string `json:"applied_at,omitempty"`
 }
 
+const migrateUsage = `usage: athena migrate status|up [--workspace slug] [--json]; up also takes [--to N] [--dry-run]
+
+Examples:
+  athena migrate status --workspace demo
+  athena migrate up --dry-run --workspace demo`
+
 func migrateCommand(args []string, out io.Writer) error {
 	if len(args) == 0 || args[0] == "help" || args[0] == "--help" || args[0] == "-h" {
-		fmt.Fprintln(out, "usage: athena migrate status|up [--workspace slug] [--json]; up also takes [--to N] [--dry-run]")
+		fmt.Fprintln(out, migrateUsage)
 		return nil
 	}
 	sub := args[0]

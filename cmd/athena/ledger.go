@@ -53,7 +53,11 @@ const ledgerUsage = `usage: athena ledger <noun> <verb> [--workspace slug] [--js
   uom conversion-save --family key --unit key --factor decimal [--item key] [--scale N] [--disable] [--expected-revision N]
   uom conversion-get --family key --unit key [--item key]
   uom conversion-list --family key
-  uom convert --value decimal --from unit --to unit [--item key] [--mode half_up|half_even]`
+  uom convert --value decimal --from unit --to unit [--item key] [--mode half_up|half_even]
+
+Examples:
+  athena ledger company list --workspace demo
+  athena ledger tree show --master account --workspace demo`
 
 func ledgerCommand(args []string, out io.Writer) error {
 	if isHelp(args) {

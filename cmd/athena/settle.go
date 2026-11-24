@@ -26,7 +26,11 @@ const settleUsage = `usage: athena settle apply|reverse|open-items [--workspace 
         --date YYYY-MM-DD
                                unwind the voucher in the current period
   open-items --company C --book B --party-type T --party-id ID
-                               list the party's open items in stable id order`
+                               list the party's open items in stable id order
+
+Examples:
+  athena settle open-items --company acme --book main --party-type customer --party-id ghost --workspace demo
+  athena settle apply --company acme --book main --party-type customer --party-id ghost --control-account cash --side debit --voucher-type order --voucher-id <id> --revision 1 --date 2026-01-01 --currency USD --lines '<json>' --workspace demo`
 
 type settleLineItemInput struct {
 	ItemID string `json:"item_id"`
