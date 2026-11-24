@@ -630,22 +630,30 @@ func (s *Service) claimGroup(ctx context.Context, tx *sql.Tx, voucherType, vouch
 }
 
 // stockRow is a stored l_stock row with the fields costing and cancel need.
+//
+// StockRow is the exported row for readers.
+type StockRow = stockRow
+
 type stockRow struct {
-	ID           string
-	Event        string
-	Bin          binKey
-	ItemType     string
-	Control      string
-	UoM          string
-	Currency     string
-	Qty          types.Decimal
-	Value        types.Decimal
-	Dimensions   string
-	SourceLine   int
-	MovementDate string
-	Reversal     bool
-	GroupID      string
-	Reversed     string
+	ID              string
+	Event           string
+	Bin             binKey
+	ItemType        string
+	Control         string
+	UoM             string
+	Currency        string
+	Qty             types.Decimal
+	Value           types.Decimal
+	Dimensions      string
+	SourceLine      int
+	MovementDate    string
+	PostingDate     string
+	VoucherType     string
+	VoucherID       string
+	VoucherRevision int64
+	Reversal        bool
+	GroupID         string
+	Reversed        string
 }
 
 func scanDecimal(value string) (types.Decimal, error) {
@@ -655,13 +663,27 @@ func scanDecimal(value string) (types.Decimal, error) {
 // loadStockRow reads one l_stock row by id, locking it. The lock serializes
 // concurrent returns against one issue row across plan, apply and commit.
 func loadStockRow(ctx context.Context, q ledger.DB, id string) (*stockRow, error) {
+	return getStockRow(ctx, q, id, true)
+}
+
+// peekStockRow reads one l_stock row by id without locking it, for list
+// paths that must not block writers.
+func peekStockRow(ctx context.Context, q ledger.DB, id string) (*stockRow, error) {
+	return getStockRow(ctx, q, id, false)
+}
+
+func getStockRow(ctx context.Context, q ledger.DB, id string, lock bool) (*stockRow, error) {
 	var row stockRow
 	var company, book, owner, itemID, location, lot, serial, qty, value string
-	var movementDate time.Time
+	var movementDate, postingDate time.Time
 	var reversed sql.NullString
 	var reversal int
-	err := q.QueryRowContext(ctx, `SELECT id, event, company_name, book, owner, item_type, item_id, control_account_name, location_name, COALESCE(lot_no, ''), COALESCE(serial_no, ''), base_uom, qty_base, value_base, base_currency, dimensions, source_line_no, movement_date, is_reversal, posting_group_id, reversed_row_id FROM l_stock WHERE id = ? FOR UPDATE`,
-		id).Scan(&row.ID, &row.Event, &company, &book, &owner, &row.ItemType, &itemID, &row.Control, &location, &lot, &serial, &row.UoM, &qty, &value, &row.Currency, &row.Dimensions, &row.SourceLine, &movementDate, &reversal, &row.GroupID, &reversed)
+	query := `SELECT id, event, company_name, book, owner, item_type, item_id, control_account_name, location_name, COALESCE(lot_no, ''), COALESCE(serial_no, ''), base_uom, qty_base, value_base, base_currency, dimensions, source_line_no, movement_date, posting_date, voucher_type, voucher_id, voucher_revision, is_reversal, posting_group_id, reversed_row_id FROM l_stock WHERE id = ?`
+	if lock {
+		query += " FOR UPDATE"
+	}
+	err := q.QueryRowContext(ctx, query,
+		id).Scan(&row.ID, &row.Event, &company, &book, &owner, &row.ItemType, &itemID, &row.Control, &location, &lot, &serial, &row.UoM, &qty, &value, &row.Currency, &row.Dimensions, &row.SourceLine, &movementDate, &postingDate, &row.VoucherType, &row.VoucherID, &row.VoucherRevision, &reversal, &row.GroupID, &reversed)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, fmt.Errorf("%w: stock row %q not found", ErrInvalid, id)
@@ -669,6 +691,7 @@ func loadStockRow(ctx context.Context, q ledger.DB, id string) (*stockRow, error
 		return nil, err
 	}
 	row.MovementDate = movementDate.Format("2006-01-02")
+	row.PostingDate = postingDate.Format("2006-01-02")
 	if row.Qty, err = scanDecimal(qty); err != nil {
 		return nil, err
 	}

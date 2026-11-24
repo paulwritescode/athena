@@ -77,7 +77,13 @@ const (
 	// PermissionLedgerClose posts adjustments into soft-closed periods with
 	// a reason, and reopens closed periods (decided Z2, ADR-0023).
 	PermissionLedgerClose = "ledger:close"
-	PermissionAppearance  = "settings:appearance"
+	// PermissionStockRead lists bins, stock rows and integrity entries and
+	// reads availability.
+	PermissionStockRead = "stock:read"
+	// PermissionStockWrite reserves and releases holds, rebuilds bins and
+	// runs the stock-to-GL check.
+	PermissionStockWrite = "stock:write"
+	PermissionAppearance = "settings:appearance"
 	// PermissionWorkspace edits the Workspace display name and logo.
 	PermissionWorkspace = "settings:workspace"
 	// PermissionSecurity changes the Workspace security settings (session
@@ -88,7 +94,7 @@ const (
 
 // SystemPermissions lists every system permission.
 var SystemPermissions = []string{PermissionBuild, PermissionAudit, PermissionFilesRead, PermissionFilesWrite, PermissionRulesRead, PermissionRulesWrite, PermissionListsSend,
-	PermissionLedgerRead, PermissionLedgerWrite, PermissionLedgerClose, PermissionAppearance, PermissionWorkspace, PermissionSecurity,
+	PermissionLedgerRead, PermissionLedgerWrite, PermissionLedgerClose, PermissionStockRead, PermissionStockWrite, PermissionAppearance, PermissionWorkspace, PermissionSecurity,
 	PermissionAccessOwnership, PermissionAccessUsers, PermissionAccessRoles, PermissionAccessAssign, PermissionAccessRecover, PermissionAccessSessions, PermissionAccessExplore}
 
 // AllRecordTypes is the Grant target that covers every Record Type.

@@ -183,6 +183,14 @@ var procedurePolicies = map[string]policy{
 	athenav1connect.LedgerServiceReverseSettlementProcedure: {kind: policySystem, permission: auth.PermissionLedgerWrite},
 	athenav1connect.LedgerServiceListOpenItemsProcedure:     {kind: policySystem, permission: auth.PermissionLedgerRead},
 	athenav1connect.ListServiceQueueMessagesProcedure:       {kind: policySystem, permission: auth.PermissionListsSend},
+
+	athenav1connect.StockServiceListBinsProcedure:           {kind: policySystem, permission: auth.PermissionStockRead},
+	athenav1connect.StockServiceListStockRowsProcedure:      {kind: policySystem, permission: auth.PermissionStockRead},
+	athenav1connect.StockServiceReserveProcedure:            {kind: policySystem, permission: auth.PermissionStockWrite},
+	athenav1connect.StockServiceReleaseReservationProcedure: {kind: policySystem, permission: auth.PermissionStockWrite},
+	athenav1connect.StockServiceRebuildBinsProcedure:        {kind: policySystem, permission: auth.PermissionStockWrite},
+	athenav1connect.StockServiceRunStockCheckProcedure:      {kind: policySystem, permission: auth.PermissionStockWrite},
+	athenav1connect.StockServiceListIntegrityLogProcedure:   {kind: policySystem, permission: auth.PermissionStockRead},
 }
 
 // destructiveProcedures covers deletes, reversals, replacement of executable

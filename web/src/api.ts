@@ -11,6 +11,7 @@ import { NotificationService } from './gen/athena/v1/notifications_pb'
 import { WorkspaceService } from './gen/athena/v1/workspace_pb'
 import { EventService, JobService } from './gen/athena/v1/events_pb'
 import { ListService } from './gen/athena/v1/lists_pb'
+import { StockService } from './gen/athena/v1/stock_pb'
 import { create } from '@bufbuild/protobuf'
 import { Code, ConnectError } from '@connectrpc/connect'
 import { isStepUpRequired, sessionEndReason } from './apiErrors'
@@ -259,3 +260,7 @@ export async function deleteRecordType(recordType: RecordType): Promise<void> {
 export const eventClient = createClient(EventService, transport)
 export const jobClient = createClient(JobService, transport)
 export const listClient = createClient(ListService, transport)
+
+// Stock ledger reads and runs (ADR-0032, Proposed): bins, rows,
+// reservations, rebuilds and the stock-to-GL check.
+export const stockClient = createClient(StockService, transport)
