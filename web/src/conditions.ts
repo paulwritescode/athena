@@ -137,6 +137,7 @@ export interface BuilderFieldSource {
   currency?: string
   scale?: number
   values?: Array<{ value: string }>
+  target_record_type?: string
 }
 
 export function treeFieldKind(type: string): TreeFieldKind {
@@ -157,6 +158,62 @@ export function builderFieldsFor(fields: BuilderFieldSource[]): BuilderField[] {
     scale: f.scale,
     choices: f.values?.map((c) => c.value),
   }))
+}
+
+export interface HopTypeSource {
+  name: string
+  fields: BuilderFieldSource[]
+}
+
+export interface HopSet {
+  // Picker entries: dotted names with "Link → Field" labels.
+  fields: BuilderField[]
+  // Compile metadata for compileTree's links.
+  links: Record<string, TreeHop>
+}
+
+// hopsFor walks a type's Link fields (two levels deep, like the compiler)
+// into hop picker entries plus compile metadata. Unknown targets are
+// skipped: the compiler reports them if a stored tree names them.
+export function hopsFor(typeName: string, types: HopTypeSource[]): HopSet {
+  const fields: BuilderField[] = []
+  const links: Record<string, TreeHop> = {}
+  const byName = new Map(types.map((t) => [t.name, t]))
+  const linkFields = (t: HopTypeSource): BuilderFieldSource[] =>
+    t.fields.filter((f) => f.type === 'Link' && f.target_record_type)
+  const walk = (prefix: string, labelPrefix: string, target: string, depth: number, hop: TreeHop): void => {
+    const type = byName.get(target)
+    if (!type || depth > MAX_HOP_LINKS) return
+    for (const f of type.fields) {
+      const name = `${prefix}.${f.name}`
+      fields.push({
+        name,
+        label: `${labelPrefix} → ${f.label}`,
+        type: f.type,
+        kind: treeFieldKind(f.type),
+        currency: f.currency,
+        scale: f.scale,
+        choices: f.values?.map((c) => c.value),
+      })
+      hop.vars[`doc.${f.name}`] = { kind: treeFieldKind(f.type), currency: f.currency, scale: f.scale }
+    }
+    if (depth === MAX_HOP_LINKS) return
+    for (const f of linkFields(type)) {
+      if (!byName.get(f.target_record_type as string)) continue
+      const next: TreeHop = { vars: {}, links: {} }
+      hop.links[`doc.${f.name}`] = next
+      walk(`${prefix}.${f.name}`, `${labelPrefix} → ${f.label}`, f.target_record_type as string, depth + 1, next)
+    }
+  }
+  const base = byName.get(typeName)
+  if (!base) return { fields, links }
+  for (const f of linkFields(base)) {
+    if (!byName.get(f.target_record_type as string)) continue
+    const hop: TreeHop = { vars: {}, links: {} }
+    links[`doc.${f.name}`] = hop
+    walk(`doc.${f.name}`, f.label, f.target_record_type as string, 1, hop)
+  }
+  return { fields, links }
 }
 
 // Operator lists per Athena field type for the builder UI. The compiler

@@ -31,7 +31,21 @@ function setField(name: string) {
 }
 
 function setOp(op: ConditionOp) {
-  emit('update', { ...props.condition, op, values: [] })
+  emit('update', { ...props.condition, op, values: [], fields: [] })
+}
+
+function setMode(mode: 'value' | 'field') {
+  if (mode === 'field') {
+    const first = refOptions.value[0]
+    if (!first) return
+    emit('update', { ...props.condition, values: [], fields: [first.name] })
+  } else {
+    emit('update', { ...props.condition, fields: [] })
+  }
+}
+
+function setRef(name: string) {
+  emit('update', { ...props.condition, values: [], fields: [name] })
 }
 
 function onOpInput(value: unknown) {
@@ -55,6 +69,15 @@ function removeValue(index: number) {
 const needsNoValue = computed(() => ['is_empty', 'is_not_empty', 'is_checked', 'is_not_checked'].includes(props.condition.op))
 const needsManyValues = computed(() => ['is_any_of', 'is_none_of'].includes(props.condition.op))
 const needsDayCount = computed(() => ['in_the_last_n_days', 'in_the_next_n_days'].includes(props.condition.op))
+// Field compare needs a single-value comparison against a same-kind mate
+// (money also needs the same currency, like the compiler).
+const canUseField = computed(() => ['is', 'is_not', 'more_than', 'at_least', 'less_than', 'at_most', 'before', 'after', 'on_or_before', 'on_or_after'].includes(props.condition.op))
+const useField = computed(() => (props.condition.fields ?? []).length > 0)
+const refOptions = computed(() => {
+  const mine = field.value
+  if (!mine) return []
+  return props.fields.filter((f) => f.kind === mine.kind && (mine.kind !== 'money' || (f.currency ?? '') === (mine.currency ?? '')))
+})
 const valuePlaceholder = computed(() => {
   if (needsDayCount.value) return '30'
   if (field.value?.kind === 'date') return 'YYYY-MM-DD'
@@ -93,10 +116,35 @@ const showChoices = computed(() => (field.value?.choices?.length ?? 0) > 0 && !n
         </div>
       </template>
       <template v-else>
-        <Input :model-value="(condition.values ?? [])[0] ?? ''" class="h-8" aria-label="Value" :placeholder="valuePlaceholder" :inputmode="valueInputmode" :list="showChoices ? choicesId : undefined" @update:model-value="setValue(0, String($event))" />
-        <datalist v-if="showChoices" :id="choicesId">
-          <option v-for="choice in field?.choices ?? []" :key="choice" :value="choice" />
-        </datalist>
+        <div v-if="canUseField && refOptions.length > 0" class="flex items-center gap-1" role="group" aria-label="Compare with">
+          <button
+            type="button"
+            class="h-7 rounded-3xl border px-2.5 text-xs"
+            :class="!useField ? 'border-transparent bg-primary text-primary-foreground' : 'border-border text-muted-foreground'"
+            :aria-pressed="!useField"
+            @click="setMode('value')"
+          >
+            Value
+          </button>
+          <button
+            type="button"
+            class="h-7 rounded-3xl border px-2.5 text-xs"
+            :class="useField ? 'border-transparent bg-primary text-primary-foreground' : 'border-border text-muted-foreground'"
+            :aria-pressed="useField"
+            @click="setMode('field')"
+          >
+            Field
+          </button>
+        </div>
+        <NativeSelect v-if="useField" :model-value="(condition.fields ?? [])[0] ?? ''" size="sm" aria-label="Field to compare with" @update:model-value="setRef(String($event))">
+          <NativeSelectOption v-for="f in refOptions" :key="f.name" :value="f.name">{{ f.label }}</NativeSelectOption>
+        </NativeSelect>
+        <template v-else>
+          <Input :model-value="(condition.values ?? [])[0] ?? ''" class="h-8" aria-label="Value" :placeholder="valuePlaceholder" :inputmode="valueInputmode" :list="showChoices ? choicesId : undefined" @update:model-value="setValue(0, String($event))" />
+          <datalist v-if="showChoices" :id="choicesId">
+            <option v-for="choice in field?.choices ?? []" :key="choice" :value="choice" />
+          </datalist>
+        </template>
         <span v-if="needsDayCount" class="text-muted-foreground text-sm">days</span>
       </template>
     </template>

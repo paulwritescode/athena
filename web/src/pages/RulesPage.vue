@@ -9,7 +9,7 @@ import type { RecordType } from '../types'
 import ActionButton from '@/components/ActionButton.vue'
 import HelpHint from '@/copy/HelpHint.vue'
 import ConditionBuilder from '@/components/conditions/ConditionBuilder.vue'
-import { builderFieldsFor, compileTree, type BuilderField, type ConditionTree, type TreeField } from '@/conditions'
+import { builderFieldsFor, compileTree, hopsFor, type BuilderField, type ConditionTree, type TreeField } from '@/conditions'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import DataTable, { type TableFilter } from '@/components/DataTable.vue'
 import DetailSheet from '@/components/DetailSheet.vue'
@@ -54,7 +54,10 @@ const events = computed(() => (isRuleType(form.value.ruleType) ? ruleEvents[form
 // Builder authoring: the selected type's fields as builder fields plus the
 // compile map, and the authoring object ruleProblem validates.
 const selectedType = computed(() => props.recordTypes.find((item) => item.name === form.value.recordTypeKey) ?? null)
-const builderFields = computed<BuilderField[]>(() => builderFieldsFor(selectedType.value?.fields ?? []))
+// The condition builder sees base fields plus hop paths (Rules execute
+// hops); derivation sets stay base-only (a Rule sets its own record).
+const baseBuilderFields = computed<BuilderField[]>(() => builderFieldsFor(selectedType.value?.fields ?? []))
+const builderFields = computed<BuilderField[]>(() => [...baseBuilderFields.value, ...hopsFor(form.value.recordTypeKey, props.recordTypes).fields])
 const builderVars = computed<Record<string, TreeField>>(() => {
   const vars: Record<string, TreeField> = {}
   for (const f of builderFields.value) vars[f.name] = { kind: f.kind, currency: f.currency, scale: f.scale }
@@ -149,7 +152,7 @@ function proceed() {
 }
 
 function addSet() {
-  const first = builderFields.value[0]?.name ?? ''
+  const first = baseBuilderFields.value[0]?.name ?? ''
   form.value = { ...form.value, sets: [...form.value.sets, { field: first, valueExpr: '' }] }
 }
 
@@ -600,7 +603,7 @@ onMounted(refresh)
                     <Select :model-value="set.field" :disabled="!canWrite" @update:model-value="updateSet(index, { field: String($event) })">
                       <SelectTrigger class="w-48" :aria-label="`Field for set ${index + 1}`"><SelectValue placeholder="Field" /></SelectTrigger>
                       <SelectContent>
-                        <SelectItem v-for="f in builderFields" :key="f.name" :value="f.name">{{ f.label }}</SelectItem>
+                        <SelectItem v-for="f in baseBuilderFields" :key="f.name" :value="f.name">{{ f.label }}</SelectItem>
                       </SelectContent>
                     </Select>
                     <Input :model-value="set.valueExpr" :disabled="!canWrite" :aria-label="`Value for set ${index + 1}`" placeholder="Value or expression" class="min-w-40 flex-1" @update:model-value="updateSet(index, { valueExpr: String($event) })" />

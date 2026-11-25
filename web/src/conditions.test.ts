@@ -2,7 +2,7 @@
 // internal/expr CompileTree for representative trees (the Go suite pins
 // every operator; these guard the mirror against drift).
 import { describe, expect, it } from 'vitest'
-import { builderFieldsFor, compileTree, isEmptyTree, OPERATORS_FOR_TYPE, parseConditionTree, type ConditionOp, type TreeCondition, type TreeField, type TreeHop } from './conditions'
+import { builderFieldsFor, compileTree, hopsFor, isEmptyTree, OPERATORS_FOR_TYPE, parseConditionTree, type ConditionOp, type TreeCondition, type TreeField, type TreeHop } from './conditions'
 
 const fields: Record<string, TreeField> = {
   'doc.name': { kind: 'string' },
@@ -191,5 +191,39 @@ describe('compileTree field compare', () => {
 
   it('treats a ref condition as non-empty', () => {
     expect(isEmptyTree({ root: { all: true, conditions: [ref('doc.name', 'is', 'doc.nickname')] } })).toBe(false)
+  })
+})
+
+// hopsFor walks Link fields into picker entries plus compile metadata.
+describe('hopsFor', () => {
+  const types = [
+    { name: 'booking', fields: [{ name: 'event', label: 'Event', type: 'Link', target_record_type: 'event' }] },
+    { name: 'event', fields: [
+      { name: 'title', label: 'Title', type: 'Text' },
+      { name: 'venue', label: 'Venue', type: 'Link', target_record_type: 'venue' },
+    ] },
+    { name: 'venue', fields: [{ name: 'capacity', label: 'Capacity', type: 'Number' }] },
+  ]
+
+  it('builds picker entries with arrow labels', () => {
+    const { fields } = hopsFor('booking', types)
+    expect(fields.map((f) => [f.name, f.label])).toEqual([
+      ['doc.event.title', 'Event → Title'],
+      ['doc.event.venue', 'Event → Venue'],
+      ['doc.event.venue.capacity', 'Event → Venue → Capacity'],
+    ])
+    expect(fields[2]?.kind).toBe('decimal')
+  })
+
+  it('builds metadata the compiler resolves', () => {
+    const { links } = hopsFor('booking', types)
+    const base = { 'doc.event': { kind: 'string' } } as Record<string, TreeField>
+    expect(compileTree({ root: { all: true, conditions: [{ field: 'doc.event.venue.capacity', op: 'at_least', values: ['100'] }] } }, base, links))
+      .toBe('doc.event.venue.capacity >= dec(\'100\')')
+  })
+
+  it('skips unknown targets and types', () => {
+    expect(hopsFor('booking', [{ name: 'booking', fields: [{ name: 'event', label: 'Event', type: 'Link', target_record_type: 'gone' }] }]).fields).toEqual([])
+    expect(hopsFor('gone', types).fields).toEqual([])
   })
 })
