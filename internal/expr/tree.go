@@ -1,7 +1,8 @@
 // Condition trees for the F4 no-code builder (ADR-0034): a JSON model the
 // Desk edits, compiled to the canonical expr subset and parsed back.
-// Slice 1 is literals-only: every right side is literal text (or a day
-// count); field-to-field compare arrives in the next slice.
+// Slice 1 was literals-only; slice 4 adds field-to-field compare (the
+// right side names another variable) and link-hop paths (doc.event.venue,
+// at most two links deep).
 //
 // The model stores variable names ("doc.<field>"); the Desk shows field
 // labels. Compile validates operators against variable kinds and renders
@@ -52,13 +53,63 @@ const (
 	OpIsNotChecked Operator = "is_not_checked"
 )
 
-// Condition is one builder row: a variable, an operator, literal values.
-// Values holds one literal per choice (is_any_of), the day count N for the
-// relative-day operators, and nothing for empty/checked operators.
+// Condition is one builder row: a variable, an operator, and one right side.
+// Values holds literals: one per choice (is_any_of), the day count N for
+// the relative-day operators, nothing for empty/checked operators. Fields
+// holds variable names instead (field-to-field compare): exactly one of
+// the two is set for single-value comparisons, and only literals exist
+// for contains, starts-with and any-of. Old trees without Fields still
+// read: every right side is a literal.
 type Condition struct {
 	Field  string   `json:"field"`
 	Op     Operator `json:"op"`
 	Values []string `json:"values,omitempty"`
+	Fields []string `json:"fields,omitempty"`
+}
+
+// Hop describes the record behind one Link field for hop resolution: the
+// target's variables plus its own links, so paths resolve recursively.
+// Keys are full variable names (doc.<field>) at every level.
+type Hop struct {
+	Vars  map[string]Variable
+	Links map[string]*Hop
+}
+
+// maxHopLinks bounds hop paths: doc.event.venue.capacity (two links) is
+// the deepest shape the builder writes.
+const maxHopLinks = 2
+
+// resolveVar resolves a variable path: a flat name from vars, or a dotted
+// path through links (doc.event.venue). The returned Variable carries the
+// full path as its Name.
+func resolveVar(path string, vars map[string]Variable, links map[string]*Hop) (Variable, error) {
+	if v, ok := vars[path]; ok {
+		return v, nil
+	}
+	segs := strings.Split(path, ".")
+	if len(segs) < 3 || segs[0] != "doc" {
+		return Variable{}, fmt.Errorf("unknown field %q", path)
+	}
+	if len(segs)-2 > maxHopLinks {
+		return Variable{}, fmt.Errorf("%q crosses more than two links", path)
+	}
+	hop, ok := links["doc."+segs[1]]
+	if !ok {
+		return Variable{}, fmt.Errorf("%q is not a link", "doc."+segs[1])
+	}
+	for _, seg := range segs[2 : len(segs)-1] {
+		next, ok := hop.Links["doc."+seg]
+		if !ok {
+			return Variable{}, fmt.Errorf("%q is not a link", "doc."+seg)
+		}
+		hop = next
+	}
+	v, ok := hop.Vars["doc."+segs[len(segs)-1]]
+	if !ok {
+		return Variable{}, fmt.Errorf("unknown field %q", path)
+	}
+	v.Name = path
+	return v, nil
 }
 
 // Group joins conditions and groups with one connector: All is AND,
@@ -98,23 +149,30 @@ func validateGroup(g Group, root bool) error {
 // variable kinds (Money needs Currency and Scale); unknown fields, operators
 // a kind cannot use, and malformed values are errors naming the field.
 func CompileTree(t Tree, vars map[string]Variable) (string, error) {
+	return CompileTreeLinks(t, vars, nil)
+}
+
+// CompileTreeLinks compiles like CompileTree and also resolves link-hop
+// paths (doc.event.venue) through links. Without links a dotted path is an
+// unknown field; field-to-field compare needs no links.
+func CompileTreeLinks(t Tree, vars map[string]Variable, links map[string]*Hop) (string, error) {
 	if err := t.validate(); err != nil {
 		return "", err
 	}
-	return compileGroup(t.Root, vars, true)
+	return compileGroup(t.Root, vars, links, true)
 }
 
-func compileGroup(g Group, vars map[string]Variable, root bool) (string, error) {
+func compileGroup(g Group, vars map[string]Variable, links map[string]*Hop, root bool) (string, error) {
 	parts := make([]string, 0, len(g.Conditions)+len(g.Groups))
 	for _, c := range g.Conditions {
-		part, err := compileCondition(c, vars)
+		part, err := compileCondition(c, vars, links)
 		if err != nil {
 			return "", err
 		}
 		parts = append(parts, part)
 	}
 	for _, child := range g.Groups {
-		part, err := compileGroup(child, vars, false)
+		part, err := compileGroup(child, vars, links, false)
 		if err != nil {
 			return "", err
 		}
@@ -135,10 +193,13 @@ func quoteCEL(s string) string {
 	return "'" + strings.ReplaceAll(strings.ReplaceAll(s, "\\", "\\\\"), "'", "\\'") + "'"
 }
 
-func compileCondition(c Condition, vars map[string]Variable) (string, error) {
-	v, ok := vars[c.Field]
-	if !ok {
-		return "", fmt.Errorf("unknown field %q", c.Field)
+func compileCondition(c Condition, vars map[string]Variable, links map[string]*Hop) (string, error) {
+	v, err := resolveVar(c.Field, vars, links)
+	if err != nil {
+		return "", err
+	}
+	if len(c.Fields) > 0 {
+		return compileRef(c, v, vars, links)
 	}
 	f := c.Field
 	one := func() (string, error) {
@@ -176,6 +237,55 @@ func compileCondition(c Condition, vars map[string]Variable) (string, error) {
 		return compileInt(c, f, one, none)
 	}
 	return "", fmt.Errorf("%s cannot be used on %q", c.Op, c.Field)
+}
+
+// compileRef compiles a field-to-field comparison: the right side names
+// another variable (or hop path) of the same kind. Money also needs the
+// same currency; contains, starts-with, any-of, day counts, empty and
+// checked operators keep their literal-only (or valueless) forms.
+func compileRef(c Condition, v Variable, vars map[string]Variable, links map[string]*Hop) (string, error) {
+	if len(c.Values) > 0 {
+		return "", fmt.Errorf("%s on %q takes one field or one value, not both", c.Op, c.Field)
+	}
+	if len(c.Fields) != 1 {
+		return "", fmt.Errorf("%s on %q needs exactly one field", c.Op, c.Field)
+	}
+	switch c.Op {
+	case OpIsEmpty, OpIsNotEmpty, OpIsChecked, OpIsNotChecked:
+		return "", fmt.Errorf("%s on %q takes no value", c.Op, c.Field)
+	case OpContains, OpNotContains, OpStartsWith, OpIsAnyOf, OpIsNoneOf:
+		return "", fmt.Errorf("%s on %q takes literal values, not a field", c.Op, c.Field)
+	case OpLastNDays, OpNextNDays:
+		return "", fmt.Errorf("%s on %q takes a day count, not a field", c.Op, c.Field)
+	}
+	w, err := resolveVar(c.Fields[0], vars, links)
+	if err != nil {
+		return "", err
+	}
+	if w.Kind != v.Kind {
+		return "", fmt.Errorf("cannot compare %q with %q: %s and %s differ", c.Field, c.Fields[0], v.Kind, w.Kind)
+	}
+	var op string
+	switch v.Kind {
+	case String:
+		switch c.Op {
+		case OpIs:
+			op = "=="
+		case OpIsNot:
+			op = "!="
+		}
+	case Decimal, Money, Int:
+		op = map[Operator]string{OpIs: "==", OpIsNot: "!=", OpGT: ">", OpGTE: ">=", OpLT: "<", OpLTE: "<="}[c.Op]
+	case Date:
+		op = map[Operator]string{OpIs: "==", OpIsNot: "!=", OpBefore: "<", OpAfter: ">", OpOnOrBefore: "<=", OpOnOrAfter: ">="}[c.Op]
+	}
+	if op == "" {
+		return "", fmt.Errorf("%s cannot be used on %q", c.Op, c.Field)
+	}
+	if v.Kind == Money && w.Currency != v.Currency {
+		return "", fmt.Errorf("cannot compare %q with %q: %s and %s differ", c.Field, c.Fields[0], v.Currency, w.Currency)
+	}
+	return c.Field + " " + op + " " + c.Fields[0], nil
 }
 
 func compileString(c Condition, f string, one func() (string, error), none func() error) (string, error) {
@@ -411,14 +521,27 @@ func compileInt(c Condition, f string, one func() (string, error), none func() e
 // single-choice any_of/none_of become is/is_not, and a lone condition
 // parses under an AND root (their compiled forms are identical).
 func ParseTree(src string, vars map[string]Variable) (Tree, error) {
-	names := make([]string, 0, len(vars))
-	for name := range vars {
+	return ParseTreeLinks(src, vars, nil)
+}
+
+// ParseTreeLinks parses like ParseTree and also accepts hop paths declared
+// through links, mapping identifier right sides back to field references.
+func ParseTreeLinks(src string, vars map[string]Variable, links map[string]*Hop) (Tree, error) {
+	all := make(map[string]Variable, len(vars))
+	for name, v := range vars {
+		all[name] = v
+	}
+	for name, v := range flattenHopVars(links) {
+		all[name] = v
+	}
+	names := make([]string, 0, len(all))
+	for name := range all {
 		names = append(names, name)
 	}
 	sort.Strings(names)
 	decls := make([]Variable, 0, len(names))
 	for _, name := range names {
-		decls = append(decls, vars[name])
+		decls = append(decls, all[name])
 	}
 	env, err := NewEnv(decls...)
 	if err != nil {
@@ -431,12 +554,36 @@ func ParseTree(src string, vars map[string]Variable) (Tree, error) {
 	if program.Result != Bool {
 		return Tree{}, fmt.Errorf("not a builder expression: it must return yes or no")
 	}
-	parser := treeParser{vars: vars}
+	parser := treeParser{vars: all}
 	root, err := parser.group(program.ast.NativeRep().Expr(), true)
 	if err != nil {
 		return Tree{}, err
 	}
 	return Tree{Root: root}, nil
+}
+
+// flattenHopVars declares every hop path (doc.event.venue) so the engine
+// checks them like flat names. The walk is depth-capped so a cyclic map
+// cannot loop it.
+func flattenHopVars(links map[string]*Hop) map[string]Variable {
+	out := map[string]Variable{}
+	var walk func(base string, hop *Hop, depth int)
+	walk = func(base string, hop *Hop, depth int) {
+		if hop == nil || depth > 4 {
+			return
+		}
+		for leaf, v := range hop.Vars {
+			v.Name = base + "." + strings.TrimPrefix(leaf, "doc.")
+			out[v.Name] = v
+		}
+		for name, next := range hop.Links {
+			walk(base+"."+strings.TrimPrefix(name, "doc."), next, depth+1)
+		}
+	}
+	for base, hop := range links {
+		walk(base, hop, 1)
+	}
+	return out
 }
 
 func notBuilder() error {
@@ -727,7 +874,43 @@ func (p treeParser) condition(e ast.Expr) (Condition, error) {
 	if !known {
 		return Condition{}, notBuilder()
 	}
+	if ref, ok := identName(arg); ok {
+		return p.comparedRef(field, v, op, ref)
+	}
 	return p.compared(field, v, op, arg)
+}
+
+// comparedRef maps an identifier right side back to a field reference: the
+// name must be declared, share the kind (and currency), and use a
+// comparison operator the kind supports.
+func (p treeParser) comparedRef(field string, v Variable, op, ref string) (Condition, error) {
+	w, known := p.vars[ref]
+	if !known || w.Kind != v.Kind {
+		return Condition{}, notBuilder()
+	}
+	var mapped Operator
+	switch v.Kind {
+	case String:
+		switch op {
+		case operators.Equals:
+			mapped = OpIs
+		case operators.NotEquals:
+			mapped = OpIsNot
+		}
+	case Decimal, Int:
+		mapped, known = orderedOp(op)
+	case Money:
+		mapped, known = orderedOp(op)
+		if known && w.Currency != v.Currency {
+			return Condition{}, notBuilder()
+		}
+	case Date:
+		mapped, known = dateOp(op)
+	}
+	if mapped == "" {
+		return Condition{}, notBuilder()
+	}
+	return Condition{Field: field, Op: mapped, Fields: []string{ref}}, nil
 }
 
 func matchesCall(e ast.Expr) (field, pattern string, ok bool) {

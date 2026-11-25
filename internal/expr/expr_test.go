@@ -282,6 +282,41 @@ func TestTranslate(t *testing.T) {
 	}
 }
 
+func TestTranslateFieldCompare(t *testing.T) {
+	e := testEnv(t)
+	columns := map[string]string{"doc.qty": "`qty`", "doc.rate": "`rate`", "doc.name": "`name`", "doc.nickname": "`nickname`"}
+	ordered, err := mustCompile(t, e, `doc.qty > doc.rate`).Translate(fakeDialect{}, columns, today)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ordered.Where != "COALESCE((`qty` > `rate`), FALSE)" || len(ordered.Args) != 0 {
+		t.Fatalf("ordered where %s args %v", ordered.Where, ordered.Args)
+	}
+	equal, err := mustCompile(t, e, `doc.qty == doc.rate`).Translate(fakeDialect{}, columns, today)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if equal.Where != "(`qty` <=> `rate`)" || len(equal.Args) != 0 {
+		t.Fatalf("equality where %s args %v", equal.Where, equal.Args)
+	}
+}
+
+func TestTranslateHopHasNoColumn(t *testing.T) {
+	e, err := NewEnv(Variable{Name: "doc.event.venue", Kind: String})
+	if err != nil {
+		t.Fatal(err)
+	}
+	program, err := e.Compile(`doc.event.venue == 'hall'`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Hop variables declare (so Rules evaluate them) but map to no column:
+	// the list path refuses hop filters instead of joining.
+	if _, err := program.Translate(fakeDialect{}, map[string]string{}, today); !IsNotTranslatable(err) {
+		t.Errorf("err = %v, want not translatable", err)
+	}
+}
+
 func mustCompile(t *testing.T, e *Env, src string) *Program {
 	t.Helper()
 	p, err := e.Compile(src)

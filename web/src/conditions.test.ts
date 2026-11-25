@@ -2,7 +2,7 @@
 // internal/expr CompileTree for representative trees (the Go suite pins
 // every operator; these guard the mirror against drift).
 import { describe, expect, it } from 'vitest'
-import { builderFieldsFor, compileTree, isEmptyTree, OPERATORS_FOR_TYPE, parseConditionTree, type ConditionOp, type TreeCondition, type TreeField } from './conditions'
+import { builderFieldsFor, compileTree, isEmptyTree, OPERATORS_FOR_TYPE, parseConditionTree, type ConditionOp, type TreeCondition, type TreeField, type TreeHop } from './conditions'
 
 const fields: Record<string, TreeField> = {
   'doc.name': { kind: 'string' },
@@ -125,5 +125,71 @@ describe('isEmptyTree', () => {
   it('spots a condition at any depth', () => {
     expect(isEmptyTree({ root: { all: true, conditions: [{ field: 'doc.a', op: 'is' }] } })).toBe(false)
     expect(isEmptyTree({ root: { all: true, groups: [{ all: true, conditions: [{ field: 'doc.a', op: 'is' }] }] } })).toBe(false)
+  })
+})
+
+// Field-to-field compare pins: same canonical comparisons as Go, plus hop
+// paths through link metadata.
+describe('compileTree field compare', () => {
+  const vars: Record<string, TreeField> = {
+    'doc.name': { kind: 'string' },
+    'doc.nickname': { kind: 'string' },
+    'doc.qty': { kind: 'decimal' },
+    'doc.min_qty': { kind: 'decimal' },
+    'doc.total': { kind: 'money', currency: 'USD', scale: 2 },
+    'doc.budget': { kind: 'money', currency: 'USD', scale: 2 },
+    'doc.euro': { kind: 'money', currency: 'EUR', scale: 2 },
+    'doc.starts_at': { kind: 'date' },
+    'doc.ends_at': { kind: 'date' },
+    'doc.seq': { kind: 'int' },
+    'doc.docstate': { kind: 'int' },
+    'doc.event': { kind: 'string' },
+  }
+  const links: Record<string, TreeHop> = {
+    'doc.event': {
+      vars: {
+        'doc.title': { kind: 'string' },
+        'doc.starts_at': { kind: 'date' },
+      },
+      links: {
+        'doc.venue': {
+          vars: {
+            'doc.name': { kind: 'string' },
+            'doc.capacity': { kind: 'int' },
+          },
+          links: {},
+        },
+      },
+    },
+  }
+  const ref = (field: string, op: ConditionOp, ref: string): TreeCondition => ({ field, op, fields: [ref] })
+
+  it.each([
+    ['string', ref('doc.name', 'is', 'doc.nickname'), 'doc.name == doc.nickname'],
+    ['decimal', ref('doc.qty', 'more_than', 'doc.min_qty'), 'doc.qty > doc.min_qty'],
+    ['money', ref('doc.total', 'at_most', 'doc.budget'), 'doc.total <= doc.budget'],
+    ['date', ref('doc.ends_at', 'after', 'doc.starts_at'), 'doc.ends_at > doc.starts_at'],
+    ['int', ref('doc.docstate', 'at_least', 'doc.seq'), 'doc.docstate >= doc.seq'],
+    ['one hop', { field: 'doc.event.title', op: 'is', values: ['Gala'] } as TreeCondition, `doc.event.title == 'Gala'`],
+    ['two hops', { field: 'doc.event.venue.capacity', op: 'at_least', values: ['100'] } as TreeCondition, 'doc.event.venue.capacity >= 100'],
+    ['hop ref', ref('doc.name', 'is', 'doc.event.title'), 'doc.name == doc.event.title'],
+  ])('%s', (_name, c, want) => {
+    expect(compileTree({ root: { all: true, conditions: [c as TreeCondition] } }, vars, links)).toBe(want)
+  })
+
+  it.each([
+    ['mismatch', ref('doc.name', 'is', 'doc.qty'), 'cannot compare'],
+    ['currency', ref('doc.total', 'is', 'doc.euro'), 'USD and EUR differ'],
+    ['both', { field: 'doc.name', op: 'is', values: ['a'], fields: ['doc.nickname'] } as TreeCondition, 'one field or one value, not both'],
+    ['literal op', ref('doc.name', 'contains', 'doc.nickname'), 'takes literal values'],
+    ['no value op', ref('doc.name', 'is_empty', 'doc.nickname'), 'takes no value'],
+    ['not a link', { field: 'doc.name.first', op: 'is', values: ['a'] } as TreeCondition, '"doc.name" is not a link'],
+    ['too deep', { field: 'doc.event.venue.name.first', op: 'is', values: ['a'] } as TreeCondition, 'more than two links'],
+  ])('rejects %s', (_name, c, want) => {
+    expect(() => compileTree({ root: { all: true, conditions: [c as TreeCondition] } }, vars, links)).toThrow(want)
+  })
+
+  it('treats a ref condition as non-empty', () => {
+    expect(isEmptyTree({ root: { all: true, conditions: [ref('doc.name', 'is', 'doc.nickname')] } })).toBe(false)
   })
 })

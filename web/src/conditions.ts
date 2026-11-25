@@ -18,6 +18,7 @@ export interface TreeCondition {
   field: string
   op: ConditionOp
   values?: string[]
+  fields?: string[]
 }
 
 export interface TreeGroup {
@@ -57,6 +58,36 @@ export interface TreeField {
   kind: TreeFieldKind
   currency?: string
   scale?: number
+}
+
+// TreeHop describes the record behind one Link field for hop resolution:
+// the target's fields plus its own links, keyed by full variable name.
+export interface TreeHop {
+  vars: Record<string, TreeField>
+  links: Record<string, TreeHop>
+}
+
+// MAX_HOP_LINKS bounds hop paths: doc.event.venue.capacity (two links) is
+// the deepest shape the builder writes.
+export const MAX_HOP_LINKS = 2
+
+// resolveVar resolves a variable path: a flat name from fields, or a dotted
+// path through links (doc.event.venue).
+export function resolveVar(path: string, fields: Record<string, TreeField>, links?: Record<string, TreeHop>): TreeField {
+  const flat = fields[path]
+  if (flat) return flat
+  const segs = path.split('.')
+  if (segs.length < 3 || segs[0] !== 'doc') throw new Error(`unknown field "${path}"`)
+  if (segs.length - 2 > MAX_HOP_LINKS) throw new Error(`"${path}" crosses more than two links`)
+  let hop = links?.[`doc.${segs[1]}`]
+  if (!hop) throw new Error(`"doc.${segs[1]}" is not a link`)
+  for (const seg of segs.slice(2, -1)) {
+    hop = hop.links[`doc.${seg}`]
+    if (!hop) throw new Error(`"doc.${seg}" is not a link`)
+  }
+  const leaf = hop.vars[`doc.${segs[segs.length - 1]}`]
+  if (!leaf) throw new Error(`unknown field "${path}"`)
+  return leaf
 }
 
 // BuilderField is one field the builder offers: the variable name the model
@@ -228,9 +259,9 @@ const DATE_COMPARE: Partial<Record<ConditionOp, string>> = {
   is: '==', is_not: '!=', before: '<', after: '>', on_or_before: '<=', on_or_after: '>=',
 }
 
-function compileCondition(c: TreeCondition, fields: Record<string, TreeField>): string {
-  const v = fields[c.field]
-  if (!v) throw new Error(`unknown field "${c.field}"`)
+function compileCondition(c: TreeCondition, fields: Record<string, TreeField>, links?: Record<string, TreeHop>): string {
+  const v = resolveVar(c.field, fields, links)
+  if ((c.fields ?? []).length > 0) return compileRef(c, v, fields, links)
   const f = c.field
   const emptyOp = (op: ConditionOp): string | null => {
     if (c.op !== op) return null
@@ -320,22 +351,61 @@ function compileCondition(c: TreeCondition, fields: Record<string, TreeField>): 
   throw new Error(`${c.op} cannot be used on "${c.field}"`)
 }
 
-function compileGroup(g: TreeGroup, fields: Record<string, TreeField>, root: boolean): string {
+function compileGroup(g: TreeGroup, fields: Record<string, TreeField>, links: Record<string, TreeHop> | undefined, root: boolean): string {
   const conditions = g.conditions ?? []
   const groups = g.groups ?? []
   const n = conditions.length + groups.length
   if (root && n < 1) throw new Error('the builder needs at least one condition')
   if (!root && n < 2) throw new Error('a nested group needs at least two conditions')
   const parts = [
-    ...conditions.map((c) => compileCondition(c, fields)),
-    ...groups.map((child) => compileGroup(child, fields, false)),
+    ...conditions.map((c) => compileCondition(c, fields, links)),
+    ...groups.map((child) => compileGroup(child, fields, links, false)),
   ]
   const out = parts.join(g.all ? ' && ' : ' || ')
   return root && parts.length === 1 ? out : `(${out})`
 }
 
+// compileRef compiles a field-to-field comparison: the right side names
+// another variable (or hop path) of the same kind. Money also needs the
+// same currency.
+function compileRef(c: TreeCondition, v: TreeField, fields: Record<string, TreeField>, links?: Record<string, TreeHop>): string {
+  if ((c.values ?? []).length > 0) throw new Error(`${c.op} on ${c.field} takes one field or one value, not both`)
+  if ((c.fields ?? []).length !== 1) throw new Error(`${c.op} on ${c.field} needs exactly one field`)
+  switch (c.op) {
+    case 'is_empty':
+    case 'is_not_empty':
+    case 'is_checked':
+    case 'is_not_checked':
+      throw new Error(`${c.op} on ${c.field} takes no value`)
+    case 'contains':
+    case 'not_contains':
+    case 'starts_with':
+    case 'is_any_of':
+    case 'is_none_of':
+      throw new Error(`${c.op} on ${c.field} takes literal values, not a field`)
+    case 'in_the_last_n_days':
+    case 'in_the_next_n_days':
+      throw new Error(`${c.op} on ${c.field} takes a day count, not a field`)
+  }
+  const ref = (c.fields ?? [])[0] as string
+  const w = resolveVar(ref, fields, links)
+  if (w.kind !== v.kind) throw new Error(`cannot compare "${c.field}" with "${ref}": ${v.kind} and ${w.kind} differ`)
+  let op: string | undefined
+  if (v.kind === 'string') {
+    if (c.op === 'is') op = '=='
+    else if (c.op === 'is_not') op = '!='
+  } else if (v.kind === 'decimal' || v.kind === 'money' || v.kind === 'int') {
+    op = COMPARE[c.op]
+  } else if (v.kind === 'date') {
+    op = DATE_COMPARE[c.op]
+  }
+  if (!op) throw new Error(`${c.op} cannot be used on "${c.field}"`)
+  if (v.kind === 'money' && w.currency !== v.currency) throw new Error(`cannot compare "${c.field}" with "${ref}": ${v.currency} and ${w.currency} differ`)
+  return `${c.field} ${op} ${ref}`
+}
+
 // compileTree renders the canonical expression. Throws Error naming the
 // field on unknown fields, wrong operators and malformed values.
-export function compileTree(tree: ConditionTree, fields: Record<string, TreeField>): string {
-  return compileGroup(tree.root, fields, true)
+export function compileTree(tree: ConditionTree, fields: Record<string, TreeField>, links?: Record<string, TreeHop>): string {
+  return compileGroup(tree.root, fields, links, true)
 }
