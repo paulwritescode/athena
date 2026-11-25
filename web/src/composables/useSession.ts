@@ -55,6 +55,8 @@ export function useSession(route: DeskRoute, library: RecordTypeLibrary) {
   // Ledger follows ledger:read and edits only with ledger:write.
   const canLedger = computed(() => (user.value ? user.value.systemPermissions.includes('ledger:read') : false))
   const canWriteLedger = computed(() => (user.value ? user.value.systemPermissions.includes('ledger:write') : false))
+  // Stock columns follow stock:read.
+  const canStock = computed(() => (user.value ? user.value.systemPermissions.includes('stock:read') : false))
   // Build opens for the build permission, files:read, rules:read, access or
   // ledger:read; a user with only the last four sees just those pages. Newer
   // Build pages (Reports, Jobs, Settings, Setup, Gallery) need Build mode but
@@ -243,7 +245,7 @@ export function useSession(route: DeskRoute, library: RecordTypeLibrary) {
     apiState, databaseState, workspaceName, authState, hasUsers, pageState,
     signInNote, rechecking, user, changingPassword,
     canBuild, canFiles, canWriteFiles, canRules, canWriteRules, canAccess,
-    canLedger, canWriteLedger, canBuildDesk, canManageLists, canSendLists,
+    canLedger, canWriteLedger, canStock, canBuildDesk, canManageLists, canSendLists,
     signedIn, signOut, startDesk, recheck,
   }
 }

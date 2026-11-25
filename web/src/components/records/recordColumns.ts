@@ -60,12 +60,21 @@ export function combineRecordFilter(userFilter: string, docstates: number[]): st
   return parts.join(' && ')
 }
 
+export type StockBalance = { onHand: string; available: string }
+
+// stockCellText reads one stock total for a row, empty when the Record
+// holds no stock or its balances are still loading.
+export function stockCellText(balances: Record<string, StockBalance> | undefined, record: RecordMessage, key: 'onHand' | 'available'): string {
+  return balances?.[record.id]?.[key] ?? ''
+}
+
 export type RecordColumnsInput = {
   fields: Field[]
   submittable: boolean
   linkLabels: Record<string, string>
   primaryField?: string
   updatedLine: (record: RecordMessage) => string
+  stockBalances?: Record<string, StockBalance>
 }
 
 export function buildRecordColumns(input: RecordColumnsInput): DataTableColumn<RecordMessage>[] {
@@ -145,6 +154,29 @@ export function buildRecordColumns(input: RecordColumnsInput): DataTableColumn<R
         enableSorting: false,
       })
     }
+  }
+  if (input.stockBalances) {
+    const balances = input.stockBalances
+    columns.push({
+      id: 'stock-on-hand',
+      header: 'On hand',
+      accessorFn: (record) => stockCellText(balances, record, 'onHand'),
+      meta: { label: 'On hand', numeric: true },
+      size: 120,
+      minSize: 80,
+      maxSize: 300,
+      enableSorting: false,
+    })
+    columns.push({
+      id: 'stock-available',
+      header: 'Available',
+      accessorFn: (record) => stockCellText(balances, record, 'available'),
+      meta: { label: 'Available', numeric: true },
+      size: 120,
+      minSize: 80,
+      maxSize: 300,
+      enableSorting: false,
+    })
   }
   return columns
 }
