@@ -546,8 +546,26 @@ const contextStatus = computed(() => {
   if (!record || !submittable.value) return null
   return { key: ['draft', 'submitted', 'cancelled'][record.docstate] ?? '', label: stateLabels[record.docstate] ?? '' }
 })
+// One plain sentence per history row: who did what, in everyday words.
+const sentenceVerbs: Record<string, string> = { created: 'created this record', deleted: 'deleted this record', name_override: 'set the name by hand' }
+function activitySentence(event: RecordEvent): string {
+  const fields = event.changedFields.map((key) => labels.value.get(key) ?? key)
+  const verb = event.action === 'updated'
+    ? (fields.length > 0 ? `changed ${fields.join(', ')}` : 'changed this record')
+    : event.action === 'submitted' ? `${gloss('submitted').label.toLowerCase()} this record`
+      : event.action === 'cancelled' ? `${gloss('cancelled').label.toLowerCase()} this record`
+        : (sentenceVerbs[event.action] ?? event.action)
+  return `${event.actor} ${verb}`
+}
+const clock = new Intl.DateTimeFormat(undefined, { timeStyle: 'short' })
+const dayStamp = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+function isToday(at: Date): boolean { return at.toDateString() === new Date().toDateString() }
 const contextActivity = computed<ContextLine[]>(() => contextHistory.value.id === contextId.value
-  ? [...contextHistory.value.events].reverse().slice(0, 5).map((event) => ({ key: `${event.revision}:${event.action}:${event.at}`, text: describe(event), who: event.actor, when: when.format(new Date(event.at)) }))
+  ? [...contextHistory.value.events].reverse().map((event) => {
+    const at = new Date(event.at)
+    const today = isToday(at)
+    return { key: `${event.revision}:${event.action}:${event.at}`, text: activitySentence(event), when: today ? clock.format(at) : dayStamp.format(at), today, changes: event.changes.map(describeChange) }
+  })
   : [])
 const contextActivityNote = computed(() => {
   if (!contextId.value || contextHistory.value.id !== contextId.value) return ''

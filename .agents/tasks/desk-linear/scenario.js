@@ -105,6 +105,7 @@ module.exports = async ({ goto, shot, waitFor, evaluate, setViewport, assert, cd
       await evaluate(`${rowSel}.click()`);
       if (w >= 1280) {
         await waitFor(`!!document.querySelector('[data-record-context]')`, `context column at ${w}`);
+        await waitFor(`document.querySelector('[data-record-context]').textContent.includes('created this record')`, `activity sentence at ${w}`);
         const open = await evaluate(`getComputedStyle(document.querySelector('[data-context-column]')).display`);
         assert(open !== 'none', `column hidden at ${w}`);
         await shot(`records-selected-${THEME}-${w}`);
