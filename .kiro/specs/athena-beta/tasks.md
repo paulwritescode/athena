@@ -150,6 +150,7 @@ Order follows dependencies. Desk parts of each group follow the design system an
 - [ ] **C9. G14 Report engine, work queues, Activity timeline, Explain this movement.**
 - [ ] **C10. G15 Integration surface.** Attachments reuse the B9 Image storage.
   - Slices 1–2 merged 2026-11-24 (1aa6106, 2 commits): ADR-0035 Proposed (migration 25 held, still open) + provider inbox (HMAC window, atomic dedupe, Operation_ID mapping, evidence events; secrets helpers; no mark-paid path). Review PASS. Merge gate 784s exit 0 clean (21 Go ok, 717 web). Open: slices 3–6 (Property 26, attachments/search/comments/import, surface, docs) when a worker slot frees (L2 rested).
+  - Slices 3–6 committed on feat/c10-integrations (2026-11-29, awaiting review and merge): Property 26 + migration 25; attachments, search, comments, import/export, Search dialect, abandoned-upload sweep; `IntegrationService` (11 procedures, gate policies), `athena inbox|attachments|search|import|export`, search indexing on Record save; docs. Open: RecordsPage attachments and comments panel (waits for master GO) and a public webhook receiver.
 
 ## D. Product surface
 
