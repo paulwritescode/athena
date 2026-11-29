@@ -74,7 +74,7 @@ import { docstates, fieldEditable, isCalculated, validateField, validateImageVal
 import { itemSpanClass, planSections, type PlannedSection } from '../forms/layout'
 import { gloss } from '../copy/glossary'
 import { forgetLabels, labelWithState, resolveRecords } from '../lookup'
-import { formatWhen, formatWhenFull, relativeTime } from '../times'
+import { formatWhen, formatWhenFull, newestFirst, relativeTime } from '../times'
 import { FieldValueSchema, type ActivityEvent, type FieldChange, type FieldState, type Record as RecordMessage, type RecordEvent, type RecordVersion, type FieldValue } from '../gen/athena/v1/records_pb'
 import type { LedgerRow, OpenItem, PostingGroupStatus, PostingLogEntry, PostingPlan, PostingPlanLine } from '../gen/athena/v1/ledger_pb'
 import { allocateDecimal, deriveSettlementSide, formatUnits, isZeroAmount, parseDecimalUnits, settleBlockedMessage, sumAmounts, trimAmount } from '../settle'
@@ -661,7 +661,7 @@ function activityLine(event: RecordEvent): ContextLine {
   return { key: `${event.revision}:${event.action}:${event.at}`, kind, actor: event.actor, text, when: relativeTime(event.at), whenFull: formatWhenFull(event.at), changes: event.changes.map(describeChange) }
 }
 const contextActivity = computed<ContextLine[]>(() => contextHistory.value.id === contextId.value
-  ? [...contextHistory.value.events].reverse().map(activityLine)
+  ? newestFirst(contextHistory.value.events).map(activityLine)
   : [])
 const contextActivityNote = computed(() => {
   if (!contextId.value || contextHistory.value.id !== contextId.value) return ''

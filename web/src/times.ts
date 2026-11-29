@@ -37,3 +37,11 @@ export function relativeTime(iso: string, now: Date = new Date()): string {
   if (days < 365) return `${Math.round(days / 30)}mo ago`
   return `${Math.round(days / 365)}y ago`
 }
+// Activity reads newest first. The order the server returns is not relied on:
+// sort by time, then by revision for events in the same instant.
+export function newestFirst<T extends { at: string; revision: bigint | number }>(events: readonly T[]): T[] {
+  return [...events].sort((a, b) => {
+    const byTime = new Date(b.at).getTime() - new Date(a.at).getTime()
+    return byTime !== 0 ? byTime : Number(b.revision) - Number(a.revision)
+  })
+}
