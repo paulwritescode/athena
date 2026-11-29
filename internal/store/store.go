@@ -41,6 +41,27 @@ type Querier interface {
 	QueryRowContext(context.Context, string, ...any) *sql.Row
 }
 
+// Scanner is the part of a database, connection or transaction a
+// multi-row read needs.
+type Scanner interface {
+	QueryContext(context.Context, string, ...any) (*sql.Rows, error)
+}
+
+// MaxSearchHits caps full-text results per query.
+const MaxSearchHits = 100
+
+// SearchHit is one full-text match: the Record it points at, the
+// indexed title, a short content excerpt and the engine's relevance,
+// higher first. Hits carry no Grants; filtering by the reader's Scope
+// is the caller's job.
+type SearchHit struct {
+	RecordType string
+	RecordID   string
+	Title      string
+	Snippet    string
+	Relevance  float64
+}
+
 // Dialect generates engine-specific SQL. Every method that returns a
 // statement takes unquoted identifiers that the caller has already validated.
 type Dialect interface {
@@ -137,6 +158,11 @@ type Dialect interface {
 
 	// Classify maps a driver error to an ErrorKind.
 	Classify(err error) ErrorKind
+
+	// Search runs a full-text query over athena_search_index and
+	// returns up to limit hits by relevance, best first. An empty
+	// query matches nothing; limit clamps to 1..MaxSearchHits.
+	Search(ctx context.Context, q Scanner, query string, limit int) ([]SearchHit, error)
 }
 
 // GeneratedIdentLimit is the longest identifier Athena generates on any

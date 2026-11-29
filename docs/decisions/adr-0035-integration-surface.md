@@ -32,4 +32,4 @@ Outside input must reach the Core through the same permission gate as everything
 
 ## Revisit when
 
-The sponsor adds a provider family the HMAC model cannot verify, attachment scale outgrows workspace-local blob storage, or search needs more than FULLTEXT relevance.
+The sponsor adds a provider family the HMAC model cannot verify, attachments need non-image media (beta holds PNG, JPEG and WebP through the B9 PutImage path, verified in C10 slice 4), attachment scale outgrows workspace-local blob storage, or search needs more than FULLTEXT relevance.
