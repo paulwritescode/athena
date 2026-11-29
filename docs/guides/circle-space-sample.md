@@ -7,7 +7,7 @@ Status: implemented on `feat/f5-sample` (F5), not yet on `main`. Date: 2026-11-2
 ## What it holds
 
 - **Pack metadata:** "Event Management" with six modules: Events, Guests and RSVP, Catering, Vendors and Rentals, Inventory, Billing. The metadata lives in `sample/event-management/pack.json`; nothing stores it in the database until C3 Pack install lands (follow-up: convert the sample to an installable Pack).
-- **Record Types:** 34, including child lines (event schedule, recipe, menu, seat assignment, order, receipt, issue and invoice lines). Guest and RSVP carry the Z4 lifetime block (guest class, anonymise 90 days on) through the internal `SaveRecordTypeWithLifetime` helper, because the ConnectRPC contract cannot express lifetimes yet.
+- **Record Types:** 33, including child lines (event schedule, recipe, menu, seat assignment, order, receipt, issue and invoice lines). Guest and RSVP carry the Z4 lifetime block (guest class, anonymise 90 days on) through the internal `SaveRecordTypeWithLifetime` helper, because the ConnectRPC contract cannot express lifetimes yet.
 - **Ledger masters (Z1):** KES base currency, FY 2026 with twelve monthly periods in book `main`, an IFRS for SMEs style chart with M-Pesa, bank and petty cash accounts, an `event` dimension, unit families (kg, l, each) and the `vat_standard_rate` setting as the exact decimal text `"0.16"`.
 - **Seed:** two Nairobi events (Zuri Tech product launch at Riverside Garden Pavilion, done; Kamau and Wanjiru wedding reception at Karen Hills Gardens, confirmed), 120 invented guests with invitations, RSVPs, parking passes and seating, two caterers, eight vendors (DJs, MCs, photographer, decorator, sound, band), six rental items with bookings, two purchase orders and goods receipts, one stock issue, four sales invoices, two purchase invoices and five payments (M-Pesa, bank and cash).
 - **Posting Rules:** sales invoice, purchase invoice and payment post to the books; goods receipts and the stock issue move stock at weighted average cost. Payments are recorded only; nothing talks to M-Pesa or a bank.
@@ -62,10 +62,17 @@ ATHENA_SECRETS_DIR=~/athena-keys athena run --workspace circle_space
 athena rsvp link <invitation-id> --key-dir ~/athena-keys --workspace circle_space
 ```
 
-`rsvp.key` holds 32 random bytes and stays outside the Workspace. The link expires at the end of the event's start day unless `--expires` names an earlier day. The scheme and its tamper, replay and revocation rules are in the ADR-0030 amendment of 2026-11-29. Like the rest of sign-in, these pages are for loopback use until hosting is decided (O-008).
+`rsvp.key` holds 32 random bytes and stays outside the Workspace. The link expires at the end of the event's start day unless `--expires` names an earlier day, so links can only be issued for events still to come. The seed's dates are fixed for determinism: the launch (22 October 2026) is over, and once the wedding (12 December 2026) has passed no seeded invitation can get a link. The scheme and its tamper, replay and revocation rules are in the ADR-0030 amendment of 2026-11-29. Like the rest of sign-in, these pages are for loopback use until hosting is decided (O-008).
+
+## Checkpoint walkthrough
+
+`.agents/tasks/beta-f5/walkthrough-scenario.js` runs through the shared browser harness, once per theme: it creates a throwaway home, runs `athena new --sample event-management`, registers and rotates the `rsvp_links` key, issues a link for a wedding guest who has not answered, starts `athena run` on the sample Workspace, signs in as its administrator, and screenshots the RSVP and sales invoice records, Reports, Rules and Ledger setup at 1280 and 375 px. It then opens the public event page (no schedule yet), the RSVP form, a yes with a health-data dietary need and no consent (refused), the same with consent (saved), the event page with its schedule, and a tampered link (refused, noindex). Run on 2026-11-29: both themes passed with no page errors.
+
+Known Desk gaps the walkthrough shows: RSVP and Invitation rows read "Untitled" in the list because a Link field cannot be a label field, and the Reports page opens on the first Record Type (Caterer), so the sample's lists show once you pick RSVP or open the RSVP records, where they appear as chips.
 
 ## Follow-ups
 
 - Convert the sample to an installable Pack when C3 lands.
+- Let a Link field (the guest) label a Record such as an RSVP or Invitation, so the Desk stops showing "Untitled".
 - Signed-link review for hosted use (O-008) before any guest outside the machine opens a link.
 - Ledger report by dimension (event P&L) and a menu-needs report: kernel features, not sample work.

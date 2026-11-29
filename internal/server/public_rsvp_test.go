@@ -128,7 +128,7 @@ func (f *rsvpFixture) do(method, target string, form url.Values, origin string) 
 		req.Header.Set("Origin", origin)
 	}
 	rec := httptest.NewRecorder()
-	f.mux.ServeHTTP(rec, req)
+	securityHeaders(f.mux).ServeHTTP(rec, req)
 	return rec
 }
 
@@ -148,7 +148,7 @@ func TestRSVPLinkOpensOnlyWithAValidSignature(t *testing.T) {
 	if ok.Code != http.StatusOK || !strings.Contains(ok.Body.String(), "Neema Kariuki") || !strings.Contains(ok.Body.String(), `name="robots" content="noindex, nofollow"`) {
 		t.Fatalf("valid link: %d %s", ok.Code, ok.Body.String())
 	}
-	for header, want := range map[string]string{"Cache-Control": "no-store", "Referrer-Policy": "no-referrer", "X-Robots-Tag": "noindex, nofollow"} {
+	for header, want := range map[string]string{"Cache-Control": "no-store", "Referrer-Policy": "same-origin", "X-Robots-Tag": "noindex, nofollow"} {
 		if got := ok.Header().Get(header); got != want {
 			t.Errorf("%s = %q, want %q", header, got, want)
 		}

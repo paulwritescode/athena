@@ -469,7 +469,7 @@ func newCommand(args []string, out io.Writer) error {
 		if err != nil {
 			return fmt.Errorf("the workspace %s was created, but applying the %s sample failed: %w\nThe workspace is half-filled; remove its database and directory and run athena new again", result.Manifest.Name, chosen.Name, err)
 		}
-		fmt.Fprintf(out, "Applied the %s sample (Pack %q): %d Record Types, %d accounts, %d periods, %d posting Rules, %d records seeded\n", chosen.Name, chosen.Pack.Name, report.RecordTypes, report.Accounts, report.Periods, report.Rules, report.Total())
+		fmt.Fprintf(out, "Applied the %s sample (Pack %q): %d Record Types, %d accounts, %d periods, %d Rules, %d lists, %d records seeded\n", chosen.Name, chosen.Pack.Name, report.RecordTypes, report.Accounts, report.Periods, report.Rules, report.Lists, report.Total())
 	}
 	if result.GitInitialized {
 		fmt.Fprintln(out, "Git repository initialized on main. Commit and add a remote when ready.")

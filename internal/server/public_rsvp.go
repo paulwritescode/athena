@@ -10,7 +10,6 @@ import (
 	"fmt"
 	"log"
 	"net/http"
-	"net/url"
 	"strconv"
 	"strings"
 	"time"
@@ -342,21 +341,28 @@ type rsvpPage struct {
 	ShowsPlan bool
 }
 
-// rsvpHeaders keeps RSVP pages out of indexes, caches and Referer headers:
-// the URL is the capability.
+// rsvpHeaders keeps RSVP pages out of indexes and caches: the URL is the
+// capability. The server-wide Referrer-Policy same-origin already keeps the
+// URL from other sites; no-referrer would make browsers send Origin: null on
+// the form post, which the same-origin guard in securityHeaders refuses.
 func rsvpHeaders(w http.ResponseWriter) {
 	h := w.Header()
 	h.Set("X-Robots-Tag", "noindex, nofollow")
 	h.Set("Cache-Control", "no-store")
-	h.Set("Referrer-Policy", "no-referrer")
 }
 
 func (h publicHandler) rsvpBase(r *http.Request, token string, title string) rsvpPage {
 	page := rsvpPage{publicPage: h.base(r, "")}
 	page.Canonical = ""
 	page.NoIndex = true
-	page.Name = h.name
-	page.Title = title + " — " + h.name
+	// The Workspace name, logo and favicon, as on every public page; a read
+	// failure falls back to the server's name.
+	doc, err := h.publicIdentity(r.Context())
+	if err != nil {
+		log.Printf("public: RSVP identity read failed")
+	}
+	applyBrand(&page.publicPage, h.name, doc)
+	page.Title = title + " — " + page.Name
 	page.Description = "Answer your invitation."
 	page.JSONLD = publicJSONLD(map[string]any{"@context": "https://schema.org", "@type": "WebPage", "name": page.Title})
 	page.Token = token
@@ -377,7 +383,7 @@ func (h publicHandler) rsvpOpen(w http.ResponseWriter, r *http.Request) (string,
 		page.Error = ErrRSVPLink.Error() + ". Ask the host for a new one."
 		status := http.StatusNotFound
 		if errors.Is(err, errRSVPExpired) {
-			page.Title = "Link expired — " + h.name
+			page.Title = "Link expired — " + page.Name
 			page.Error = errRSVPExpired.Error() + ". Ask the host for a new one."
 			status = http.StatusGone
 		}
@@ -423,13 +429,7 @@ func (h publicHandler) renderRSVP(w http.ResponseWriter, r *http.Request, token 
 // or an allergy note, is saved only with consent; without it nothing is
 // saved and the page asks again.
 func (h publicHandler) rsvpSubmit(w http.ResponseWriter, r *http.Request) {
-	if origin := r.Header.Get("Origin"); origin != "" {
-		if u, err := url.Parse(origin); err != nil || u.Host != r.Host {
-			rsvpHeaders(w)
-			http.Error(w, "forbidden", http.StatusForbidden)
-			return
-		}
-	}
+	// Cross-origin posts are refused by securityHeaders before this runs.
 	token, view := h.rsvpOpen(w, r)
 	if view == nil {
 		return
