@@ -57,8 +57,8 @@ func (a *appliedSample) seedCountsAndPeople(t *testing.T) {
 			t.Errorf("%s: seeded %d, want %d", key, report.Seeded[key], n)
 		}
 	}
-	if report.Rules != 8 || report.Lists != 3 {
-		t.Errorf("Rules = %d, lists = %d; want 5 posting and 3 builder Rules, 3 lists", report.Rules, report.Lists)
+	if report.Rules != 8 || report.Lists != 14 {
+		t.Errorf("Rules = %d, lists = %d; want 5 posting and 3 builder Rules, 14 lists", report.Rules, report.Lists)
 	}
 }
 

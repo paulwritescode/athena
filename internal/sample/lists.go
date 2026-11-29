@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io/fs"
 	"path"
+	"regexp"
 
 	athenav1 "athena-erp/gen/athena/v1"
 )
@@ -49,10 +50,36 @@ func loadLists(root fs.FS, dir, name string, types map[string]*athenav1.RecordTy
 	return file.Lists, nil
 }
 
+// seedRefPattern matches a quoted "@type:ref" value inside a list's tree.
+var seedRefPattern = regexp.MustCompile(`"@([a-z][a-z0-9_]*:[a-z0-9_.]+)"`)
+
+// withSeedIDs swaps every "@type:ref" value in a tree for the id of the
+// record the seed saved under that reference.
+func (s *seeder) withSeedIDs(where string, tree json.RawMessage) (string, error) {
+	var missing string
+	out := seedRefPattern.ReplaceAllStringFunc(string(tree), func(quoted string) string {
+		ref := seedRefPattern.FindStringSubmatch(quoted)[1]
+		id, ok := s.ids[ref]
+		if !ok {
+			missing = ref
+			return quoted
+		}
+		return `"` + id + `"`
+	})
+	if missing != "" {
+		return "", fmt.Errorf("%s names %s, which the seed has not created", where, missing)
+	}
+	return out, nil
+}
+
 // saveLists saves the sample's lists through ListService.
 func (s *seeder) saveLists(lists []ListEntry) error {
 	for _, entry := range lists {
-		if _, err := s.k.Lists.SaveList(s.ctx, &athenav1.SaveListRequest{Name: entry.Name, RecordTypeKey: entry.RecordType, ConditionTree: string(entry.Tree), Columns: entry.Columns}); err != nil {
+		tree, err := s.withSeedIDs("list "+entry.Name, entry.Tree)
+		if err != nil {
+			return err
+		}
+		if _, err := s.k.Lists.SaveList(s.ctx, &athenav1.SaveListRequest{Name: entry.Name, RecordTypeKey: entry.RecordType, ConditionTree: tree, Columns: entry.Columns}); err != nil {
 			return fmt.Errorf("save list %q: %w", entry.Name, err)
 		}
 		s.lists++

@@ -27,23 +27,25 @@ func count(t *testing.T, db *sql.DB, query string) int {
 // listRun runs a saved list by name and returns how many records it holds.
 func listRun(t *testing.T, k *server.Kernel, ctx context.Context, name string) (id string, matched int) {
 	t.Helper()
-	listed, err := k.Lists.ListLists(ctx, &athenav1.ListListsRequest{RecordTypeKey: "rsvp"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, l := range listed.GetLists() {
-		if l.GetName() != name {
-			continue
+	for _, recordType := range []string{"rsvp", "sales_invoice", "vendor_booking", "rental_booking"} {
+		listed, err := k.Lists.ListLists(ctx, &athenav1.ListListsRequest{RecordTypeKey: recordType})
+		if err != nil {
+			t.Fatal(err)
 		}
-		token := ""
-		for {
-			res, err := k.Lists.RunList(ctx, &athenav1.RunListRequest{Id: l.GetId(), PageSize: 200, PageToken: token})
-			if err != nil {
-				t.Fatal(err)
+		for _, l := range listed.GetLists() {
+			if l.GetName() != name {
+				continue
 			}
-			matched += len(res.GetRecords())
-			if token = res.GetNextPageToken(); token == "" {
-				return l.GetId(), matched
+			token := ""
+			for {
+				res, err := k.Lists.RunList(ctx, &athenav1.RunListRequest{Id: l.GetId(), PageSize: 200, PageToken: token})
+				if err != nil {
+					t.Fatal(err)
+				}
+				matched += len(res.GetRecords())
+				if token = res.GetNextPageToken(); token == "" {
+					return l.GetId(), matched
+				}
 			}
 		}
 	}
