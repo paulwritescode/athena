@@ -109,6 +109,10 @@ module.exports = async ({ goto, shot, waitFor, evaluate, setViewport, assert, cd
         const open = await evaluate(`getComputedStyle(document.querySelector('[data-context-column]')).display`);
         assert(open !== 'none', `column hidden at ${w}`);
         await shot(`records-selected-${THEME}-${w}`);
+        const before = await evaluate(`document.querySelector('[data-record-context] h3').textContent`);
+        await evaluate(`document.querySelector('[aria-label="Next record"]').click()`);
+        await waitFor(`document.querySelector('[data-record-context] h3').textContent !== ${JSON.stringify(before)}`, `next record at ${w}`);
+        assert(await evaluate(`document.querySelector('[aria-label="Previous record"]').disabled === false`), 'previous enabled after next');
         await evaluate(`[...document.querySelectorAll('button')].find((b) => b.textContent.includes('Close details') || b.getAttribute('aria-label') === 'Close details').click()`);
         await waitFor(`!document.querySelector('[data-record-context]')`, `context closed at ${w}`);
         const gone = await evaluate(`getComputedStyle(document.querySelector('[data-context-column]')).display`);

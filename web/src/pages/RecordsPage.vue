@@ -96,6 +96,8 @@ import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { buildRecordColumns, combineRecordFilter, recordFieldText, recordImageValue } from '@/components/records/recordColumns'
+import { fieldTypeIcon } from '@/components/records/recordContextIcons'
+import { recordTypeIconFor } from '@/pages/registry'
 import RecordContext, { type ContextFact, type ContextImage, type ContextLine } from '@/components/records/RecordContext.vue'
 import ContextPanel from '@/components/shell/ContextPanel.vue'
 import { useContextColumn } from '@/composables/useContextColumn'
@@ -529,7 +531,7 @@ const contextFacts = computed<ContextFact[]>(() => {
   const primary = type.label_field || type.fields[0]?.name
   return type.fields
     .filter((field) => field.name !== primary && field.type !== 'Image')
-    .map((field) => ({ label: field.label, text: recordFieldText(field, record, linkLabels.value) }))
+    .map((field) => ({ label: field.label, text: recordFieldText(field, record, linkLabels.value), icon: fieldTypeIcon(field.type) }))
     .filter((fact) => fact.text !== '')
 })
 const contextImages = computed<ContextImage[]>(() => {
@@ -540,6 +542,17 @@ const contextImages = computed<ContextImage[]>(() => {
     const image = field.type === 'Image' ? recordImageValue(field, record) : null
     return image ? [{ path: image.path, alt: image.altText, label: field.label }] : []
   })
+})
+const contextIndex = computed(() => records.value.findIndex((item) => item.id === contextId.value))
+const contextPosition = computed(() => (contextIndex.value >= 0 ? `${contextIndex.value + 1} of ${records.value.length}` : ''))
+function stepContext(by: number) {
+  const next = records.value[contextIndex.value + by]
+  if (next) contextId.value = next.id
+}
+const contextMeta = computed(() => {
+  const record = contextRecord.value
+  if (!record) return ''
+  return `Updated ${formatWhen(record.updatedAt)}${record.modifiedBy ? ` by ${record.modifiedBy}` : ''}`
 })
 const contextStatus = computed(() => {
   const record = contextRecord.value
@@ -1858,15 +1871,23 @@ async function applySettle() {
       </PullToRefresh>
       <ContextPanel v-if="contextRecord" :title="recordType.label">
         <RecordContext
+          :list-label="recordType.label"
+          :list-icon="recordTypeIconFor(recordType.kind)"
           :title="contextTitle"
           :status="contextStatus"
+          :meta="contextMeta"
           :facts="contextFacts"
           :images="contextImages"
           :activity="contextActivity"
           :activity-note="contextActivityNote"
           :can-open="true"
+          :position="contextPosition"
+          :can-prev="contextIndex > 0"
+          :can-next="contextIndex >= 0 && contextIndex < records.length - 1"
           @open="openRecord(contextRecord)"
           @close="closeContext"
+          @prev="stepContext(-1)"
+          @next="stepContext(1)"
         />
       </ContextPanel>
       <ResponsiveDialog v-model:open="advancedOpen" title="Advanced filter" :wide="true">
