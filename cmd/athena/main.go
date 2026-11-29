@@ -160,11 +160,12 @@ Usage:
   athena init [directory] [--host 127.0.0.1] [--port 3306] [--user name]
       Create a home and save its MariaDB server login. The password is
       read from ATHENA_SERVER_PASSWORD or prompted for.
-  athena new [name] [--driver mariadb|postgres] [--logo file]
+  athena new [name] [--driver mariadb|postgres] [--logo file] [--sample name]
       Create a workspace in the current home, with its own database.
       The flags work before the name too. --driver must match the home
       driver; postgres is untested. --logo sets the light-theme logo
-      (PNG or SVG, at most 512 KB).
+      (PNG or SVG, at most 512 KB). --sample event-management fills the
+      new workspace with the Circle Space test company.
   athena run [--workspace slug] [--addr %s]
       Run a workspace. Inside a workspace directory the workspace is found
       automatically; from the home pass --workspace.
@@ -273,6 +274,10 @@ Usage:
   athena lists export <id> --pdf [--out path] [--max-rows N] [--workspace slug]
       Render a saved list to PDF bytes (Workspace name, logo, title,
       filter and time in a repeated header).
+  athena rsvp link <invitation-id> [--expires YYYY-MM-DD] [--key-dir dir] [--workspace slug] [--json]
+      Print the signed public RSVP path for one invitation, signed with the
+      rsvp_links secrets key. The key directory defaults to $ATHENA_SECRETS_DIR;
+      the secret itself is never printed.
   athena rules list|show|save|rm|versions|simulate|runs [key] [--workspace slug] [--json]
       Manage Starlark Rules (validation, derivation, guard, transform, posting). Rules run
       at document events inside the save, through Go host functions only, under

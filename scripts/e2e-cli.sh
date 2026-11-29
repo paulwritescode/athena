@@ -2,7 +2,7 @@
 # End-to-end run of every documented athena command (F7 slice 3):
 # init, new, migrate, record-types, records, expressions, audit, security,
 # user, role, access-log, files, workspace, notifications, ledger, post,
-# jobs, events, secrets, rules, doctor, completion, version, help, and the
+# jobs, events, secrets, rsvp, rules, doctor, completion, version, help, and the
 # run and serve servers with health checks.
 #
 # Throwaway only: a temp HOME, a temp home directory, the test_athena_f7_e2e
@@ -286,6 +286,9 @@ mkdir -p "$SCRATCH/keys"
 expect_out "secrets save" "backups" "$ATHENA" secrets save --key backups --ref s3/prod-key --workspace "$SLUG"
 python3 -c "import os; open('$SCRATCH/new.key','wb').write(os.urandom(32))"
 expect_out "secrets rotate" "version 1" "$ATHENA" secrets rotate --key backups --from "$SCRATCH/new.key" --workspace "$SLUG"
+printf '\n== rsvp ==\n'
+expect_out "rsvp help" "rsvp_links" "$ATHENA" rsvp --help
+expect_fail "rsvp link without an RSVP refuses" "has no RSVP" "$ATHENA" rsvp link 00000000-0000-4000-8000-000000000000 --workspace "$SLUG"
 
 printf '\n== rules ==\n'
 printf 'def validate(doc, ctx):\n    require(doc.title != "", "Title must be set")\n' >"$SCRATCH/positive.star"
