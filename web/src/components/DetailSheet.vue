@@ -1,19 +1,25 @@
-// DetailSheet shows one object in a right sheet that spans the full viewport
-// height, per design-system section 16: its own header with title, status and
-// close, a scrolling body, a sticky footer for the section 14 action groups,
-// and a dim overlay. It is 480 px wide, 640 px with wide (detail over form);
-// on phones it is a vaul bottom drawer with swipe to close.
+// DetailSheet shows one object beside the work. From 1280 px it is a card in the
+// right context column (docs/design/athena-context-column.md), so the list stays
+// in view; wide sheets ask the column for more room. From 640 px up to that it is
+// the right sheet of design-system section 16 (480 px, 640 px wide) with a dim
+// overlay; on phones it is a vaul bottom drawer with swipe to close. Each has a
+// header with title, status and close, a scrolling body and a footer for the
+// section 14 action groups.
 <script setup lang="ts">
-import { onUnmounted, watch } from 'vue'
+import { computed, onUnmounted, watch } from 'vue'
 import { useMediaQuery } from '@vueuse/core'
+import { X } from '@/icons'
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet'
+import ContextPanel from '@/components/shell/ContextPanel.vue'
+import { useContextColumn } from '@/composables/useContextColumn'
 import BottomDrawer from './BottomDrawer.vue'
 import { claimOverlayTier, registerSheet } from './overlayPresence'
-
 const props = defineProps<{ title: string; description?: string; wide?: boolean }>()
 const open = defineModel<boolean>('open', { required: true })
-// Phones get a bottom sheet; larger screens keep the right-side sheet.
+// Phones get a bottom sheet; larger screens get the column or the right sheet.
 const isPhone = useMediaQuery('(max-width: 639px)')
+const column = useContextColumn()
+const inColumn = computed(() => !isPhone.value && column.available.value)
 // While open, toasts move beside the sheet (§17); the media query owns phones.
 let releaseToasts: (() => void) | undefined
 watch(open, (isOpen) => {
@@ -21,14 +27,14 @@ watch(open, (isOpen) => {
   releaseToasts = undefined
   if (isOpen) releaseToasts = registerSheet(props.wide ?? false)
 }, { immediate: true })
-// The right-sheet half claims a stacking tier; the phone half is a
-// BottomDrawer and claims itself. Watching the breakpoint too keeps the
-// count right when a resize swaps halves mid-open.
+// The right-sheet half claims a stacking tier; the column has no overlay and
+// the phone half is a BottomDrawer that claims itself. Watching the breakpoint
+// too keeps the count right when a resize swaps halves mid-open.
 let releaseTier: (() => void) | undefined
-watch([open, isPhone], ([isOpen, phone]) => {
+watch([open, isPhone, inColumn], ([isOpen, phone, columnMode]) => {
   releaseTier?.()
   releaseTier = undefined
-  if (isOpen && !phone) releaseTier = claimOverlayTier().release
+  if (isOpen && !phone && !columnMode) releaseTier = claimOverlayTier().release
 }, { immediate: true })
 onUnmounted(() => {
   releaseToasts?.()
@@ -37,9 +43,31 @@ onUnmounted(() => {
   releaseTier = undefined
 })
 </script>
-
 <template>
-  <Sheet v-if="!isPhone" v-model:open="open">
+  <ContextPanel v-if="open && inColumn" :title="title" :wide="wide">
+    <section class="bg-card flex max-h-[calc(100svh-5.5rem)] flex-col overflow-hidden rounded-lg border shadow-(--context-card-shadow)" data-detail-sheet @keydown.esc="open = false">
+      <header class="flex items-start gap-2 border-b py-2 pr-1.5 pl-3">
+        <div class="min-w-0 flex-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <h3 class="text-sm font-semibold [overflow-wrap:anywhere]">{{ title }}</h3>
+            <slot name="status" />
+          </div>
+          <slot name="subtitle" />
+          <p v-if="description" class="text-muted-foreground mt-0.5 text-xs">{{ description }}</p>
+        </div>
+        <button class="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring flex size-6 shrink-0 items-center justify-center rounded-md outline-none transition-colors focus-visible:ring-2" aria-label="Close" @click="open = false">
+          <X class="size-3.5" aria-hidden="true" />
+        </button>
+      </header>
+      <div class="overlay-stack min-h-0 flex-1 overflow-y-auto p-3">
+        <slot />
+      </div>
+      <footer v-if="$slots.footer" class="flex flex-wrap items-center justify-end gap-2 border-t p-3">
+        <slot name="footer" />
+      </footer>
+    </section>
+  </ContextPanel>
+  <Sheet v-else-if="!isPhone" v-model:open="open">
     <SheetContent
       side="right"
       :class="[

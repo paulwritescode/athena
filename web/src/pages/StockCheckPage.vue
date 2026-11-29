@@ -13,6 +13,8 @@ import PrimaryCell from '@/components/PrimaryCell.vue'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
+import { useCompanies } from '@/composables/useCompanies'
 import { formatWhen } from '../times'
 import { ClipboardCheck } from '@/icons'
 
@@ -48,6 +50,12 @@ function today(): string {
 }
 
 const company = ref('')
+// The company is picked for you: the Workspace's own, shown by name.
+const companyList = useCompanies()
+onMounted(async () => {
+  await companyList.load()
+  if (!company.value) company.value = companyList.defaultName.value
+})
 const book = ref('main')
 const cutoff = ref(today())
 const owner = ref('')
@@ -231,7 +239,10 @@ onMounted(() => {
       <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div class="settings-field">
           <Label for="stock-check-company">Company</Label>
-          <Input id="stock-check-company" v-model="company" autocomplete="off" spellcheck="false" :disabled="running" />
+          <NativeSelect v-if="companyList.companies.value.length > 0" id="stock-check-company" v-model="company" :disabled="running" aria-label="Company">
+            <NativeSelectOption v-for="option in companyList.companies.value" :key="option.value" :value="option.value">{{ option.label }}</NativeSelectOption>
+          </NativeSelect>
+          <Input v-else id="stock-check-company" v-model="company" autocomplete="off" spellcheck="false" :disabled="running" />
         </div>
         <div class="settings-field">
           <Label for="stock-check-book">Book</Label>

@@ -112,8 +112,14 @@ func (s ledgerService) ListCompanies(ctx context.Context, _ *athenav1.ListCompan
 	if err := s.ready(); err != nil {
 		return nil, err
 	}
-	if _, err := requireSystem(ctx, auth.PermissionLedgerRead); err != nil {
+	// The books, the stock ledger and stock checks all name a company, so any
+	// of those permissions may read the company list (names only).
+	p, err := accessFor(ctx)
+	if err != nil {
 		return nil, err
+	}
+	if p != nil && !p.HasSystem(auth.PermissionLedgerRead) && !p.HasSystem(auth.PermissionStockRead) && !p.HasSystem(auth.PermissionStockWrite) {
+		return nil, connect.NewError(connect.CodePermissionDenied, "you do not have permission to do this")
 	}
 	companies, err := s.svc().ListCompanies(ctx)
 	if err != nil {

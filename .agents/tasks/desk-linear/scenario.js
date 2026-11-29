@@ -153,6 +153,26 @@ module.exports = async ({ goto, shot, waitFor, evaluate, setViewport, assert, cd
     assert(kids.includes('Event schedule item'), `child heading missing: ${kids.slice(0, 120)}`);
     assert(!/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-/.test(kids), 'an id shows in the child rows');
     await shot(`children-${THEME}`);
+    // A detail sheet lands in the right column on desktop.
+    await setViewport(1440, 900);
+    await goto(`${base}/build/access`);
+    await waitFor(`document.querySelectorAll('tbody tr[data-row-id]').length > 0`, 'access rows', 30000);
+    await evaluate(`document.querySelector('tbody tr[data-row-id]').click()`);
+    await waitFor(`!!document.querySelector('[data-context-column] [data-detail-sheet], [data-context-column] [data-context-panel]')`, 'detail in the column', 15000);
+    assert(!(await evaluate(`!!document.querySelector('[data-slot="sheet-content"]')`)), 'a right sheet opened over the page on desktop');
+    await shot(`detail-in-column-${THEME}`);
+    // Phone: labelled groups in the nav, swipeable, a group opens its lists.
+    await setViewport(375, 812);
+    await goto(`${base}/view`);
+    await waitFor(`!!document.querySelector('[data-bottom-nav-track]')`, 'bottom nav', 30000);
+    const navLabels = await evaluate(`[...document.querySelectorAll('[data-bottom-nav-track] button')].map((b) => b.textContent.trim())`);
+    for (const label of ['Home', 'Events', 'Guests', 'Catering']) assert(navLabels.includes(label), `phone nav lacks ${label}: ${navLabels.join(' | ')}`);
+    assert(await evaluate(`(() => { const t = document.querySelector('[data-bottom-nav-track]'); return t.scrollWidth > t.clientWidth + 4 })()`), 'the phone nav does not swipe');
+    await shot(`phone-nav-${THEME}`);
+    await evaluate(`[...document.querySelectorAll('[data-bottom-nav-track] button')].find((b) => b.textContent.trim() === 'Guests').click()`);
+    await waitFor(`[...document.querySelectorAll('[role="menuitem"]')].some((b) => b.textContent.includes('Invitation'))`, 'group drawer lists', 15000);
+    await shot(`phone-group-${THEME}`);
+    await setViewport(1440, 900);
     // Shell checks on other screens: a Build page, the new-record form, a stub.
     await setViewport(1440, 900);
     await goto(`${base}/build/settings`);

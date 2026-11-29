@@ -13,6 +13,7 @@ const column = useContextColumn()
     data-context-column
     aria-label="Details"
     :hidden="!column.open.value"
+    :style="column.widened.value ? { '--context-column-width': '34rem' } : undefined"
     class="hidden min-h-0 w-(--context-column-width) shrink-0 overflow-y-auto overscroll-contain"
     :class="column.open.value ? 'min-[1280px]:block' : undefined"
   />

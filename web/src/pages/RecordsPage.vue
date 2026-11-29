@@ -104,6 +104,7 @@ import { recordTypeIconFor, recordTypeTint } from '@/pages/registry'
 import RecordContext, { type ContextFact, type ContextImage, type ContextLine } from '@/components/records/RecordContext.vue'
 import ContextPanel from '@/components/shell/ContextPanel.vue'
 import { useContextColumn } from '@/composables/useContextColumn'
+import { useCompanies } from '@/composables/useCompanies'
 import { useSavedLists } from '@/composables/useSavedLists'
 import { loadPageSize, savePageSize } from '@/tablePrefs'
 import WorkspaceImage from '@/components/WorkspaceImage.vue'
@@ -1259,8 +1260,11 @@ const settleTypeOptions = computed(() => (props.recordTypes ?? []).map((recordTy
 // One settlement covers one side; the list shows that side's lines only.
 // Without a side yet, everything shows and the server validates.
 const settleVisibleItems = computed(() => settleSide.value === '' ? settleItems.value : settleItems.value.filter((item) => item.side === settleSide.value))
+// The settlement company starts as the Workspace's own, never a blank to type.
+const settleCompanies = useCompanies()
 function resetSettleForm() {
-  settleCompany.value = ''
+  settleCompany.value = settleCompanies.defaultName.value
+  void settleCompanies.load().then(() => { if (!settleCompany.value) settleCompany.value = settleCompanies.defaultName.value })
   settleBook.value = ''
   settleControl.value = ''
   settleControlHint.value = ''
@@ -2012,11 +2016,12 @@ async function applySettle() {
         <p class="sheet-label">Payment details</p>
         <p v-if="settleSide === 'debit'" class="muted-label">Settling money owed to us.</p>
         <p v-else-if="settleSide === 'credit'" class="muted-label">Settling money we owe.</p>
-        <p v-if="settleVoucher && settleCompany" class="text-sm">{{ settleCompany }} · {{ settleBook }} · {{ settleCurrency }}</p>
+        <p v-if="settleVoucher && settleCompany" class="text-sm">{{ settleCompanies.labelOf(settleCompany) }} · {{ settleBook }} · {{ settleCurrency }}</p>
         <details :open="!settleVoucher">
           <summary class="sheet-label cursor-pointer">Change details</summary>
           <div class="grid gap-2 pt-2 sm:grid-cols-2">
-            <TextField id="settle-company" :label="gloss('company').label" autocomplete="off" v-model="settleCompany" @blur="loadSettleItems" />
+            <SelectField v-if="settleCompanies.companies.value.length > 0" id="settle-company" :label="gloss('company').label" :options="settleCompanies.companies.value" v-model="settleCompany" @update:model-value="loadSettleItems" />
+            <TextField v-else id="settle-company" :label="gloss('company').label" autocomplete="off" v-model="settleCompany" @blur="loadSettleItems" />
             <TextField id="settle-book" :label="gloss('settleBook').label" autocomplete="off" v-model="settleBook" @blur="loadSettleItems" />
             <TextField id="settle-control" :label="gloss('settleAccount').label" :help="settleControlHint || undefined" autocomplete="off" v-model="settleControl" />
             <TextField id="settle-currency" label="Currency" autocomplete="off" v-model="settleCurrency" />

@@ -124,8 +124,10 @@ var procedurePolicies = map[string]policy{
 	athenav1connect.RecordServiceListRecordVersionsProcedure: {kind: policyRecord, action: auth.ActionAudit},
 	athenav1connect.RecordServiceListRecordActivityProcedure: {kind: policyRecord, action: auth.ActionAudit},
 
-	athenav1connect.LedgerServiceSaveCompanyProcedure:          {kind: policySystem, permission: auth.PermissionLedgerWrite},
-	athenav1connect.LedgerServiceListCompaniesProcedure:        {kind: policySystem, permission: auth.PermissionLedgerRead},
+	athenav1connect.LedgerServiceSaveCompanyProcedure: {kind: policySystem, permission: auth.PermissionLedgerWrite},
+	// Companies are listed for anyone who works with the books or stock, so a
+	// form can fill in its company; the handler checks which permissions count.
+	athenav1connect.LedgerServiceListCompaniesProcedure:        {kind: policySession},
 	athenav1connect.LedgerServiceSaveBranchProcedure:           {kind: policySystem, permission: auth.PermissionLedgerWrite},
 	athenav1connect.LedgerServiceListBranchesProcedure:         {kind: policySystem, permission: auth.PermissionLedgerRead},
 	athenav1connect.LedgerServiceSaveDepartmentProcedure:       {kind: policySystem, permission: auth.PermissionLedgerWrite},

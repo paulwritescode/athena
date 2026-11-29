@@ -2,7 +2,7 @@
 // ListService; Export PDF downloads the rendered bytes; Email/Message queue
 // through a confirm sheet with audience counts. Totals are still on the way.
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { toast } from 'vue-sonner'
 import { Code, ConnectError } from '@connectrpc/connect'
 import ActionButton from '@/components/ActionButton.vue'
@@ -17,6 +17,7 @@ import TextField from '@/components/fields/TextField.vue'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { listClient } from '@/api'
+import { useSavedLists } from '@/composables/useSavedLists'
 import { builderFieldsFor, type BuilderField, type ConditionTree } from '@/conditions'
 import { labelWithState, resolveRecords } from '@/lookup'
 import { recordFieldText } from '@/components/records/recordColumns'
@@ -31,9 +32,25 @@ const props = defineProps<{
 }>()
 
 const savedTypes = computed(() => props.recordTypes.filter((t) => t.revision > 0))
+// The page opens on a Record Type that has saved lists, and the picker says how
+// many each holds, so the first thing seen is a report, not an empty list.
+const everyList = useSavedLists()
+onMounted(() => { void everyList.load() })
+const listsPerType = computed(() => {
+  const counts: Record<string, number> = {}
+  for (const list of everyList.lists.value) counts[list.recordTypeKey] = (counts[list.recordTypeKey] ?? 0) + 1
+  return counts
+})
+const orderedTypes = computed(() => [...savedTypes.value].sort((a, b) => (listsPerType.value[b.name] ?? 0) - (listsPerType.value[a.name] ?? 0) || a.label.localeCompare(b.label)))
+function typeOptionLabel(type: RecordType): string {
+  const n = listsPerType.value[type.name] ?? 0
+  return n > 0 ? `${type.label} (${n})` : type.label
+}
 const selectedType = ref('')
-watch(savedTypes, (types) => {
-  if (!types.some((t) => t.name === selectedType.value)) selectedType.value = types[0]?.name ?? ''
+const chosenByHand = ref(false)
+watch([orderedTypes, savedTypes], () => {
+  if (chosenByHand.value && savedTypes.value.some((t) => t.name === selectedType.value)) return
+  if (!savedTypes.value.some((t) => t.name === selectedType.value) || !chosenByHand.value) selectedType.value = orderedTypes.value[0]?.name ?? ''
 }, { immediate: true })
 const currentType = computed(() => props.recordTypes.find((t) => t.name === selectedType.value) ?? null)
 const builderFields = computed<BuilderField[]>(() => builderFieldsFor(currentType.value?.fields ?? []))
@@ -314,8 +331,8 @@ async function confirmDelete() {
     <PageHeader title="Reports" description="Lists and totals from your records." />
     <FormSection title="Saved lists" description="A saved list reruns its filter any time.">
       <div class="mb-4 flex flex-wrap items-center gap-2">
-        <NativeSelect v-model="selectedType" aria-label="Record Type">
-          <NativeSelectOption v-for="t in savedTypes" :key="t.name" :value="t.name">{{ t.label }}</NativeSelectOption>
+        <NativeSelect v-model="selectedType" aria-label="Record Type" @update:model-value="chosenByHand = true">
+          <NativeSelectOption v-for="t in orderedTypes" :key="t.name" :value="t.name">{{ typeOptionLabel(t) }}</NativeSelectOption>
         </NativeSelect>
         <ActionButton v-if="canManage" kind="primary" density="row" label="New list" icon="plus" :disabled="!selectedType" @press="openNew" />
       </div>

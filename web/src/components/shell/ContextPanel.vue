@@ -7,11 +7,11 @@ import { useContextColumn } from '@/composables/useContextColumn'
 // drawer. The panel is a stack of ContextCards on the canvas, 8 px apart, and
 // enters with a short fade and slide (docs/design/athena-context-column.md,
 // Motion). The title names the panel for assistive tech.
-const props = defineProps<{ title: string }>()
+const props = defineProps<{ title: string; wide?: boolean }>()
 const column = useContextColumn()
 let release: (() => void) | null = null
 watch(column.available, (ok) => {
-  if (ok && !release) release = column.claim()
+  if (ok && !release) release = column.claim(props.wide)
   if (!ok && release) { release(); release = null }
 }, { immediate: true })
 onBeforeUnmount(() => { release?.(); release = null })

@@ -9,6 +9,18 @@ describe('useContextColumn', () => {
     expect(column.open.value).toBe(false)
   })
 
+  it('widens while a wide claim is held', () => {
+    const column = useContextColumn()
+    const plain = column.claim()
+    expect(column.widened.value).toBe(false)
+    const wide = column.claim(true)
+    expect(column.widened.value).toBe(true)
+    wide()
+    wide()
+    expect(column.widened.value).toBe(false)
+    plain()
+  })
+
   it('counts claims and releases each only once', () => {
     const column = useContextColumn()
     const a = column.claim()

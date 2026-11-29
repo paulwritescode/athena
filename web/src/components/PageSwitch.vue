@@ -167,7 +167,7 @@ function createFromDialog(input: NewRecordTypeInput, complete: (saved: boolean) 
     <!-- The persistent Build caption (§7): quiet, always there in Build so
     the mode is never ambiguous. Hidden from assistive tech: the mode
     switch already announces the mode. -->
-    <p v-if="route.mode.value === 'build'" aria-hidden="true" class="text-muted-foreground mb-4 text-caption">Building</p>
+    <p v-if="route.mode.value === 'build' && session.canBuild.value" aria-hidden="true" class="text-muted-foreground mb-4 text-caption">Building</p>
     <!-- An active Role preview replaces the page until the builder exits it. -->
     <RolePreviewPanel
       v-if="preview.previewing.value && preview.role.value"

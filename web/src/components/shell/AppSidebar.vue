@@ -250,6 +250,7 @@ function badge(entry: PageEntry): string | null {
           </Collapsible>
         </SidebarGroup>
         <PreviewAsGroup
+          v-if="canBuild"
           :roles="preview.roles.value"
           :state="preview.rolesState.value"
           :allowed="previewAllowed"
