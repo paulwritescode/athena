@@ -4,7 +4,7 @@ inclusion: always
 
 # Athena Desk design rules
 
-The full system is `docs/design/athena-design-system.md`. Read it before any frontend change. These rules are the minimum and apply to every agent and every task.
+The full system is `docs/design/athena-design-system.md`. Read it before any frontend change. The Desk philosophy is `docs/design/athena-desk-philosophy.md`: three regions (sidebar, canvas, page-owned context column), Coursera paper in light mode, and how tables, charts, forms, images, logs, and groups behave. These rules are the minimum and apply to every agent and every task. The design system still governs tokens and components until its shell sections are amended.
 
 - **Who for:** the everyday user (cashier, storekeeper, clerk), not developers or business analysts. A screen must be usable without a manual.
 - **MUJI restraint:** neutral surfaces, generous space, one primary action per view, uniform placement of the same action on every page, ornament rarely.

@@ -1,0 +1,160 @@
+# Athena desk philosophy
+
+**Status:** Accepted 2026-11-29. This document states how the Desk should feel and how its three regions divide the work. It does not restyle the app. The tokens, components, and current shell remain in `athena-design-system.md`.
+**Applies to:** every Desk page (dashboard, tables, charts, forms, images, and logs). Public storefronts and course catalogues stay secondary.
+**Who we design for:** the person doing the work: a cashier, a storekeeper, a clerk, a teacher, a farm hand. The same person named in the design system.
+
+The live Desk is a two-column shell: `web/src/components/shell/AppSidebar.vue` plus `SidebarInset` in `web/src/App.vue`. Detail opens as an overlay sheet (design system §16). This philosophy adds a third region, the context column, and says when that sheet stays a sheet. MUJI restraint still holds: one primary action, status in words, color never the only meaning, no nested decorative cards, everyday words in View mode.
+
+## 1. What each reference supplies
+
+**Linear supplies the instrument.** Three regions. Left: navigation. Center: the work. Right: a page-owned context column that appears only when that page has something to show (properties, a selected row, a log, an image, a chart’s numbers). The Desk decides how work is done. Speed, keyboard, and small interaction quality matter because people live here all day.
+
+**Coursera supplies the light canvas.** In light mode the center is paper: white, calm, one reading width for narrative, generous figures, sections that read like modules. Coursera’s chrome, table density, and learner-facing course layout stay off operational screens.
+
+**Athena keeps its job.** The Desk is tables, charts, and forms for the person doing the work. Linear’s inbox game, playful reward loops, and developer-tracker vocabulary stay out.
+
+```mermaid
+flowchart LR
+  sidebar[Left sidebar]
+  canvas[Center canvas]
+  context[Right context column]
+  sidebar --> canvas
+  canvas --> context
+  context -.->|"absent when the page has nothing to say"| canvas
+```
+
+## 2. Source: Linear, captured
+
+Source: [Behind The Scenes Of Linear's INSANE Design](https://www.youtube.com/watch?v=icRjQePEa_A) (Enrico Tartarotti, about 25 Nov 2026), with Andreas Eldh, Yann-Edern Gillet, and Adrien Griveau. Thomas, a founder, is discussed for the sync engine.
+
+These notes are the record of what was said. Section 3 turns the parts Athena adopts into Desk rules.
+
+### 2.1 Opinion is the product
+
+Linear is a tool that tells you how to work. Due dates exist, live in a submenu, and stay hidden until set, because a date on everything creates pressure and bad prioritization. One assignee per issue. One lead on a project and on an initiative. Multiple assignees were requested and refused. Project updates use a small comment-sized field, with no templates. Free text is only for what the system cannot already know, plus a health picker: on track, at risk, off track, so a manager scanning tens or hundreds of projects knows where to look. A one-line box produces a short message. A tall box produces an essay. The box is the policy.
+
+### 2.2 Built for the person doing the work
+
+Classic trackers were top-down: staff report in so a manager can watch them. Linear’s old tagline was an issue tracker you enjoy using. Quality on the small task matters as much as the large feature, because the base is what people touch every day.
+
+### 2.3 Customers, then a point of view
+
+They stay close to customers and still refuse requests that would make the product worse. A generic generated tracker can look complete in two minutes and still have no opinion. Fit the tool to the use. A habit tracker can be playful: sound, a map, a tower. Linear stays a work tool. Fun is allowed only where it does not block the work. Clearing more than five inbox items can surface a snake game that is deliberately hard, so you lose fast and return to work. That perk is recorded here and stays out of Athena.
+
+### 2.4 Thousands of small things, and a few structural blocks
+
+- Submenus keep a safe triangle so a diagonal path to a lower item does not close the menu (the pattern known from Amazon). They spent half an hour to an hour on that one animation.
+- Menus grow out of the trigger, in the direction they open (down-right or down-left), from the pointer.
+- Collapsing the sidebar animates the icon to the new state. Team chevrons are slightly heavier than the team row. Collapse shows a drag-to-resize hint that disappears on click. A keyboard shortcut does the same.
+- Tooltips sit on almost every icon, from the start. The first hover waits about a second. The next tooltip in the same pass is instant, because the intent is now to inspect the options, matching the operating system. Ambiguous icons, and icons used constantly in the sidebar, use a shorter delay.
+- The label menu opens with the filter field focused. Typing filters. Arrow keys move. Already-selected labels group at the top. Toggling one leaves it where it is while the menu is open, so a mistoggle can be undone in place. Close and reopen, and the new selection joins the top group. The same rule runs in reverse.
+- A meeting-note list can become issues without leaving the page, then one issue can be handed to the agent. The person stays in context.
+- Designers iterate in Figma. Some problems, including code review, were built as five live directions and tried, then one was chosen.
+
+### 2.5 Feeling respected
+
+When the tool honors the instinct of the person doing the action, it feels as if someone thought about that click. Small fixes are celebrated inside the company. People stay for the daily details. Quality is the business, practiced continuously, and included in the work from the start.
+
+### 2.6 Speed is the sync engine
+
+Most web apps click, ask the server, then paint. Linear keeps the workspace in the browser or desktop app. Clicks read local data. Writes apply locally and sync in the background to the rest of the team. Thomas had built sync engines before (a multiplayer game, a gaming startup, Groupon restaurant deals, Uber) and spent months on this before features. A pen whose ink appears a second later is unusable. Keyboard actions and the UI share that one data flow, so the product feels cohesive. Speed is a structural block.
+
+### 2.7 Animate only what teaches
+
+Dragging an issue into a status animates so you see where it landed. Dragging a color swatch onto another uses motion so you know you are dropping into a bucket. When everything moves, the meaningful motion disappears. Choosing what stays still matters as much as choosing what moves.
+
+### 2.8 Theme from three numbers
+
+Accent, background, and contrast. Math derives about 80 to 90 colors. Before that redesign, every theme was 98 hand-set variables. People may make the tool feel personal. The math keeps it readable.
+
+### 2.9 How they keep the bar
+
+Early Linear only had what the team needed to build Linear. The product grew with the company. Under 20 to 30 people, issues and projects came first. Weekly quality sessions: every engineer ships one quality fix. At the start a fix was hard to find. After about two years the eye is trained. Anyone with a strong conviction can push a change. Internal use produced so much feedback they opened a separate channel so the main channel would stay usable. They kept the feedback coming. The minimum had to be usable, and better than the tools they were leaving.
+
+### 2.10 Agents, and making machine work readable
+
+A single chat box is a poor daily tool: slow, one thread, far from a pen. They tried agents at the bottom left (where changelog and settings sit) and inside the sidebar (initiatives, projects, teams, inbox, each with waiting, in progress, or done). They shipped a toolbar of tabs so several threads can run and the person can move back and forth. When an agent edits a document, the change is visible: show it, summarize it, queue messages, suggest the next piece of work.
+
+Because most code is now written by agents, opening a raw diff is a weak default. They tried to show a whole change on one screen, then needed file navigation and landed near a tabbed review. The control that submits a review was moved many times. People do not read the whole file and submit at the end.
+
+A hackathon produced Guides: changes grouped into human sections you can scroll, in theme order, ahead of an alphabetical file list. Even smaller models summarize a change well enough to read the story and judge intent first. Implementation talk comes after. Generated files and tests inflate a change, so the title shows the meaningful size, with an icon that says this count is the part worth reading. Activating it reveals the rest. That icon went through many iterations and landed in the sidebar. The sum of these small decisions is the product. Quality comes from the amount of exploration.
+
+## 3. The three columns
+
+### 3.1 Left, the map
+
+Persistent on desktop. Workspace, search, inbox, then groups with quiet captions. The design system §15 already groups Build, Operate, and Administer, and groups View by Pack. Collapse to icons with tooltips. The selected row is a neutral tint. The collapse control shows that the sidebar can be dragged, then gets out of the way, and the icon animates to the collapsed state. Group chevrons are slightly heavier than the rows they open. The sidebar selection and the canvas title name the same place.
+
+### 3.2 Center, the work
+
+The task lives here. A list is a list. A table is a table. A chart is a chart. A form is a form. The work sits on the canvas, with caption headings and hairlines between groups. On a list or table page, selecting a row keeps the row visible and fills the right column. The canvas stays undimmed.
+
+Coursera’s lesson column is the model when the canvas is reading: a dashboard introduction, a record’s narrative, a posted document, an image with a caption. Those use a paper column, 65 to 72 characters, with more space above a heading than below it. Tables and charts use the full center width.
+
+Light mode paper is white and warm-neutral, the calm of a course page. Dark mode stays the existing ink theme.
+
+### 3.3 Right, the context column
+
+A fixed region on wide screens, 320 to 400 px, full height, a hairline against the canvas, no dim overlay. It is page-owned. Each screen declares what belongs there. When the page has nothing to say, the column is absent and the canvas widens. It is part of the page, beside the work.
+
+What may appear there:
+
+- Properties: status, owner, dates that have been set, labels, links. Empty optional fields stay hidden until set.
+- The selected row’s summary while the table remains in the center.
+- The log for that record.
+- Image metadata and a large preview while a gallery stays in the center.
+- Chart controls: range, series, and the figures behind the plot.
+- A short guide to what changed, ahead of the raw journal.
+- Help that would otherwise sit under every field.
+
+Temporary edits that must be finished or cancelled (confirm delete, a dirty short form, a picker) still use the sheet or dialog in design system §7 and §16. On tablet the context column becomes a right sheet. On a phone it becomes the bottom drawer in §13. Three columns appear only at 1280 px and wider. From 1024 to 1279 px the Desk keeps the sidebar and the canvas, and the context column opens as a sheet.
+
+## 4. ERP surfaces
+
+### 4.1 Tables
+
+The shared `DataTable` (design system §21) stays the center. Density follows the work: about 40 px rows on desktop, sticky header, hairline rows, one primary column, status in words, tabular numbers, selection and bulk actions in the toolbar. The right column is the selected row: name, status, owner, the two or three facts that matter, a thumbnail when there is an image, and the latest log lines. Opening the full record is a deliberate action. Filters that are a value stay as chips above the table. Filters that configure the view may live in the right column on wide screens. Empty, loading, and error stay inside the table frame.
+
+### 4.2 Charts
+
+One chart, or a small set, sits in the canvas. The title is a sentence about the work (“Sales this month”), with one muted line that says what the picture is for. Axes and series use the chart tokens. When the right column is open, series, totals, and range live there, and the plot stays clear. Hover or tap shows the value. Motion runs when a filter changes the shape, so the eye sees what moved. On a phone, one series shows at a time (§13). A dashboard is this canvas: the charts and the tables they summarize, grouped by the question they answer (money, stock, people), with a caption and space between groups.
+
+### 4.3 Forms
+
+The form is the canvas, in one or two columns, sections with headings, required unmarked, optional labeled, errors under the field. One section is comfortable in view. The primary action is obvious. Rare fields (a priority date, an extra reference, an internal note) stay behind “Add detail” until they have a value. The right column holds owner, status, last change, attachments, and the validation summary for a long form. Save stays on the form, in the sticky footer on long forms, with the fields. One person is responsible for a document. Other people can follow. The owner field is a single person.
+
+### 4.4 Images
+
+In a table, a 32 px tile in the primary column, or no image. On a record, an image is a figure: contained, captioned, shown at its own proportion. When the image is the thing being checked (a receipt, a product photo, a farm record), it is large enough to inspect. Otherwise it stays subordinate to the fields. A gallery is a grid in the center. Selecting one puts the large image and its facts in the right column: who added it, when, which record, replace, download. A fuller inspection enlarges inside the column or a dialog. The list stays put. Several images group as a strip or a grid with a count.
+
+### 4.5 Logs
+
+A log is a context object. One line: who, what they did, to what, when, in everyday words (“Amina recorded this invoice”, “Today 1:36 PM”). Group by Today and Earlier, as the notification inbox does. Newest first. Beyond a few lines, the rest collapse under “Earlier activity”. Expanding one line shows the field diff in the column. Request ids, rule traces, and job output sit behind that line, in mono. Journal, approvals, job runs, sign-in events, and rule failures share one activity list with a quiet filter: All, Changes, Approvals, System. The human sentence leads. For a large change (posting, an import, a rule that rewrote many fields), a short guide comes first: a few named sections of what changed, then the lines. The clerk can judge the action before reading every field. This is the Guides idea applied to an audit.
+
+### 4.6 Grouping
+
+Group by how someone looks for the work. Sidebar groups follow §15, collapse, and remember their open state per person. Inside a page, caption headings and hairlines separate groups. Related records group by relationship (customer, lines, payments), each group a short list. Dashboard blocks group by question. Properties in the right column group into Status, People, Dates, and Links. An empty group is omitted. Long lists (lines, ledger lines, log lines) collapse, and the collapsed group still shows its summary: count, total, and health where health applies. Health (on track, needs attention, stopped) is for jobs, periods, and projects a manager scans.
+
+## 5. Rules
+
+1. One responsible person on a record, project, or job. Others can follow.
+2. Dates that drive urgency stay unset and invisible until someone chooses them. Accounting dates that are the record (invoice date, period) stay visible, because they are the work.
+3. Notes and status updates are a short field. A long explanation is a document, opened on purpose.
+4. A field earns its place. Hidden until set is a finished design.
+5. Every icon-only control has a tooltip. The first wait is about a second. Further tooltips in the same pass are instant. Ambiguous icons show sooner.
+6. Menus and popovers grow from the control, in the direction they open. Submenus tolerate a diagonal path.
+7. A picker that shows selected items leaves the row you just toggled in place until the picker is reopened.
+8. Motion shows where something went, or confirms a drop. Reduced motion is honored. The durations in the design system §6 still apply.
+9. A save, a status change, and a row selection paint immediately. The server confirms in the background. On failure, the row returns and the reason stays on the page, with a toast only as a second notice. This is the pen applied to the Desk. It does not require a full workspace sync engine in order to be the rule.
+10. Light theme: paper canvas, quiet gray separation, one accent for the action and the chart. A workspace accent stays inside the existing preset math (design system §2 and §18).
+11. Small fixes to tables, focus, tooltips, empty logs, and column behavior are product work, practiced on a recurring cadence.
+
+## 6. Later amendments to the design system
+
+This file is the philosophy. A later pass can amend the design system to match it:
+
+- §3 widths and §3.1: context column at 1280 px and wider. Tables keep the full center width. Reading blocks stay 65 to 72 characters.
+- §7 app shell and §16 detail panels: the persistent context column beside the work, and the overlay sheet for confirmations and dirty short edits.
+- §18 light preview: the paper canvas inside the three regions.
+- New subsections for images (§4.4), logs (§4.5), and dashboard grouping (§4.6).

@@ -3,6 +3,7 @@
 **Status:** Implemented 2026-11-22 (tasks B1 to B4 shipped; §2.3 presets extended by B4b). Every token below is in `web/src/theme.css` or `web/src/typography.css`. Existing color values and the Satori, Inter and JetBrains Mono stacks are kept as they are (D-010).
 **Applies to:** every Desk page, every Pack task screen, every public page.
 **Who we design for:** the person doing the work: a cashier, a storekeeper, a clerk, a teacher, a farm hand. Not the developer, not the product owner, not the business analyst. If a screen needs a manual, it is not finished.
+**Desk philosophy:** `docs/design/athena-desk-philosophy.md` (2026-11-29). Linear’s three regions and Coursera’s light paper canvas, applied to tables, charts, forms, images, logs, and grouping. The shell in this file is still the two-column Desk. A later pass amends §3, §7, §16, and §18 to match the philosophy. Until then, tokens and components here win on implementation, and the philosophy wins on intent.
 
 ## 1. Principles (MUJI, applied to software)
 
