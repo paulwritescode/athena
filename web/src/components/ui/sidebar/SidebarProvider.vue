@@ -66,7 +66,7 @@ provideSidebarContext({
 </script>
 
 <template>
-  <TooltipProvider :delay-duration="0">
+  <TooltipProvider :delay-duration="800" :skip-delay-duration="400">
     <div
       data-slot="sidebar-wrapper"
       :style="{

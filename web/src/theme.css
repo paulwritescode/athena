@@ -29,7 +29,7 @@
   --success: oklch(0.52 0.09 150); --success-foreground: oklch(0.985 0 0); --success-soft: color-mix(in oklab, var(--success) 12%, var(--background));
   --warning: oklch(0.62 0.12 75); --warning-foreground: oklch(0.21 0.006 285.885); --warning-soft: color-mix(in oklab, var(--warning) 12%, var(--background));
   --info: oklch(0.50 0.06 240); --info-foreground: oklch(0.985 0 0); --info-soft: color-mix(in oklab, var(--info) 12%, var(--background));
-  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-6: 24px; --space-8: 32px; --space-12: 48px; --space-16: 64px;
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-6: 24px; --space-8: 32px; --space-12: 48px; --space-16: 64px; --context-column-width: 22rem;
   --size-control: 36px; --size-control-sm: 32px; --size-control-touch: 44px; --size-control-sm-touch: 40px;
   --size-icon: 16px; --size-icon-nav: 20px; --size-icon-touch: 20px; --size-icon-nav-touch: 24px; --size-row: 40px; --size-row-touch: 48px;
   --duration-fast: 120ms; --duration-base: 180ms; --duration-slow: 240ms;

@@ -16,6 +16,7 @@ import PageSwitch from './components/PageSwitch.vue'
 import AppSidebar from './components/shell/AppSidebar.vue'
 import BottomNav from './components/shell/BottomNav.vue'
 import CommandPalette from './components/shell/CommandPalette.vue'
+import ContextColumn from './components/shell/ContextColumn.vue'
 import DeskTopBar from './components/shell/DeskTopBar.vue'
 import { useDeskRoute } from './composables/useDeskRoute'
 import { useOnlineStatus } from './composables/useOnlineStatus'
@@ -199,7 +200,10 @@ onMounted(async () => {
         @preview-exit="preview.exit"
         @preview-retry="preview.load"
       />
-      <PageSwitch :route="route" :session="session" :library="library" :preview="preview" />
+      <div class="flex min-h-0 min-w-0 flex-1 items-start">
+        <PageSwitch :route="route" :session="session" :library="library" :preview="preview" />
+        <ContextColumn />
+      </div>
     </SidebarInset>
     <BottomNav
       :mode="route.mode.value"

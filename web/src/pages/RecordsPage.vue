@@ -95,7 +95,10 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { buildRecordColumns, combineRecordFilter } from '@/components/records/recordColumns'
+import { buildRecordColumns, combineRecordFilter, recordFieldText, recordImageValue } from '@/components/records/recordColumns'
+import RecordContext, { type ContextFact, type ContextImage, type ContextLine } from '@/components/records/RecordContext.vue'
+import ContextPanel from '@/components/shell/ContextPanel.vue'
+import { useContextColumn } from '@/composables/useContextColumn'
 import { loadPageSize, savePageSize } from '@/tablePrefs'
 import WorkspaceImage from '@/components/WorkspaceImage.vue'
 import ArtPlaceholder from '../forms/ArtPlaceholder.vue'
@@ -486,6 +489,72 @@ watch(records, async (items) => {
   }
 }, { immediate: true })
 
+// Right context column: from 1280 px a row click selects the row and shows its
+// summary beside the table; narrower screens keep opening the record. The
+// summary leaves out fields with no value.
+const contextColumn = useContextColumn()
+const contextId = ref('')
+const contextRecord = computed(() => records.value.find((item) => item.id === contextId.value) ?? null)
+const contextHistory = ref<{ id: string; events: RecordEvent[]; state: 'loading' | 'ready' | 'denied' | 'error' }>({ id: '', events: [], state: 'ready' })
+function onRowClick(record: RecordMessage) {
+  if (contextColumn.available.value) contextId.value = record.id
+  else openRecord(record)
+}
+function closeContext() { contextId.value = '' }
+watch(() => props.recordType?.name, closeContext)
+watch(contextRecord, (record) => { if (!record) contextId.value = '' })
+watch(contextId, async (id) => {
+  const recordType = props.recordType
+  if (!id || !recordType) return
+  if (!can('audit')) { contextHistory.value = { id, events: [], state: 'denied' }; return }
+  contextHistory.value = { id, events: [], state: 'loading' }
+  try {
+    const res = await recordClient.listRecordHistory({ recordTypeKey: recordType.name, id })
+    if (contextId.value === id) contextHistory.value = { id, events: res.events, state: 'ready' }
+  } catch {
+    if (contextId.value === id) contextHistory.value = { id, events: [], state: 'error' }
+  }
+})
+const contextTitle = computed(() => {
+  const record = contextRecord.value
+  const type = props.recordType
+  if (!record || !type) return ''
+  const primary = type.fields.find((field) => field.name === type.label_field) ?? type.fields[0]
+  return (primary ? recordFieldText(primary, record, linkLabels.value) : '') || 'Untitled'
+})
+const contextFacts = computed<ContextFact[]>(() => {
+  const record = contextRecord.value
+  const type = props.recordType
+  if (!record || !type) return []
+  const primary = type.label_field || type.fields[0]?.name
+  return type.fields
+    .filter((field) => field.name !== primary && field.type !== 'Image')
+    .map((field) => ({ label: field.label, text: recordFieldText(field, record, linkLabels.value) }))
+    .filter((fact) => fact.text !== '')
+})
+const contextImages = computed<ContextImage[]>(() => {
+  const record = contextRecord.value
+  const type = props.recordType
+  if (!record || !type) return []
+  return type.fields.flatMap((field) => {
+    const image = field.type === 'Image' ? recordImageValue(field, record) : null
+    return image ? [{ path: image.path, alt: image.altText, label: field.label }] : []
+  })
+})
+const contextStatus = computed(() => {
+  const record = contextRecord.value
+  if (!record || !submittable.value) return null
+  return { key: ['draft', 'submitted', 'cancelled'][record.docstate] ?? '', label: stateLabels[record.docstate] ?? '' }
+})
+const contextActivity = computed<ContextLine[]>(() => contextHistory.value.id === contextId.value
+  ? [...contextHistory.value.events].reverse().slice(0, 5).map((event) => ({ key: `${event.revision}:${event.action}:${event.at}`, text: describe(event), who: event.actor, when: when.format(new Date(event.at)) }))
+  : [])
+const contextActivityNote = computed(() => {
+  if (!contextId.value || contextHistory.value.id !== contextId.value) return ''
+  if (contextHistory.value.state === 'loading') return 'Loading activity…'
+  if (contextHistory.value.state === 'error') return 'Activity could not be loaded.'
+  return ''
+})
 const tableColumns = computed(() => props.recordType
   ? buildRecordColumns({
     fields: props.recordType.fields,
@@ -1751,7 +1820,8 @@ async function applySettle() {
           :width-key="`athena-entry-columns:${recordType.name}`"
           empty-title="No records yet"
           empty-body="Create the first record to see it here."
-          @row-click="openRecord"
+          :active-id="contextId"
+          @row-click="onRowClick"
           @row-action="onRowAction"
           @bulk-action="onBulkAction"
           @update:filters="onFiltersChanged"
@@ -1768,6 +1838,19 @@ async function applySettle() {
           </template>
         </DataTable>
       </PullToRefresh>
+      <ContextPanel v-if="contextRecord" :title="recordType.label">
+        <RecordContext
+          :title="contextTitle"
+          :status="contextStatus"
+          :facts="contextFacts"
+          :images="contextImages"
+          :activity="contextActivity"
+          :activity-note="contextActivityNote"
+          :can-open="true"
+          @open="openRecord(contextRecord)"
+          @close="closeContext"
+        />
+      </ContextPanel>
       <ResponsiveDialog v-model:open="advancedOpen" title="Advanced filter" :wide="true">
         <p class="text-muted-foreground mb-2 text-sm">Show {{ recordType.label }} records matching the conditions. Saved lists apply one click from the chips above.</p>
         <ConditionBuilder v-model="advancedDraft" :fields="recordBuilderFields" />

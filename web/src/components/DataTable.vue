@@ -77,6 +77,8 @@ const props = withDefaults(defineProps<{
   username?: string
   getRowId?: (row: TData) => string
   selectedIds?: string[]
+  /** The row whose details show beside the table (right context column). */
+  activeId?: string
   bulkActions?: ActionItem[]
   rowActions?: (row: TData) => ActionItem[]
   search?: string
@@ -100,6 +102,7 @@ const props = withDefaults(defineProps<{
   tableId: '',
   username: '',
   selectedIds: () => [],
+  activeId: '',
   bulkActions: () => [],
   rowActions: undefined,
   getRowId: undefined,
@@ -596,8 +599,10 @@ const activeFilterCount = computed(() => props.filters.reduce((count, filter) =>
               :key="row.id"
               :tabindex="clickable && !(selectMode && isPhone) ? 0 : undefined"
               :data-state="isSelected(row.id) ? 'selected' : undefined"
+              :data-active="activeId !== '' && row.id === activeId ? 'true' : undefined"
+              :aria-current="activeId !== '' && row.id === activeId ? 'true' : undefined"
               :class="[
-                'hover:bg-[var(--app-surface-hover)] data-[state=selected]:bg-[var(--app-surface-selected)]',
+                'hover:bg-[var(--app-surface-hover)] data-[state=selected]:bg-[var(--app-surface-selected)] data-[active=true]:bg-[var(--app-surface-selected)]',
                 clickable && !(selectMode && isPhone) ? 'cursor-pointer focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none' : undefined,
               ]"
               @click="onRowClick($event, row.original as TData, row.id)"

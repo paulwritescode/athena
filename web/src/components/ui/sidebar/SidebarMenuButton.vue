@@ -28,7 +28,7 @@ const delegatedProps = reactiveOmit(props, 'tooltip')
     <slot />
   </SidebarMenuButtonChild>
 
-  <Tooltip v-else>
+  <Tooltip v-else :delay-duration="300">
     <TooltipTrigger as-child>
       <SidebarMenuButtonChild v-bind="{ ...delegatedProps, ...$attrs }">
         <slot />
