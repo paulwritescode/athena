@@ -190,6 +190,7 @@ function createFromDialog(input: NewRecordTypeInput, complete: (saved: boolean) 
       :username="session.user.value?.username ?? ''"
       :can-build="session.canBuild.value"
       :can-ledger="session.canLedger.value"
+      :can-write-ledger="session.canWriteLedger.value"
       @back="route.setMode('build')"
     />
     <PermissionDenied v-else-if="denied" :page-title="deniedTitle" @go-home="goHome" />

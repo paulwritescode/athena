@@ -75,7 +75,8 @@ import { gloss } from '../copy/glossary'
 import { forgetLabels, labelWithState, resolveRecords } from '../lookup'
 import { formatWhen, formatWhenFull } from '../times'
 import { FieldValueSchema, type ActivityEvent, type FieldChange, type FieldState, type Record as RecordMessage, type RecordEvent, type RecordVersion, type FieldValue } from '../gen/athena/v1/records_pb'
-import type { LedgerRow, PostingGroupStatus, PostingLogEntry, PostingPlan, PostingPlanLine } from '../gen/athena/v1/ledger_pb'
+import type { LedgerRow, OpenItem, PostingGroupStatus, PostingLogEntry, PostingPlan, PostingPlanLine } from '../gen/athena/v1/ledger_pb'
+import { allocateDecimal, deriveSettlementSide, formatUnits, isZeroAmount, parseDecimalUnits, settleBlockedMessage, sumAmounts, trimAmount } from '../settle'
 import type { Field, RecordType } from '../types'
 import type { SavedList } from '../gen/athena/v1/lists_pb'
 import { Badge } from '@/components/ui/badge'
@@ -89,6 +90,8 @@ import DetailSheet from '@/components/DetailSheet.vue'
 import PullToRefresh from '@/components/PullToRefresh.vue'
 import ResponsiveDialog from '@/components/ResponsiveDialog.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { buildRecordColumns, combineRecordFilter } from '@/components/records/recordColumns'
@@ -115,7 +118,7 @@ const amountText = ledgerAmount
 // URL: '' for the table, 'new' for the create form, or an record ID.
 // recordTypeKey is the key the address names; writes send it, and a record
 // type that does not match it never saves.
-const props = withDefaults(defineProps<{ recordType: RecordType | null; recordTypeKey: string; recordId: string; recordTypes?: RecordType[]; username?: string; canBuild?: boolean; canLedger?: boolean }>(), { username: '', canBuild: false, canLedger: false })
+const props = withDefaults(defineProps<{ recordType: RecordType | null; recordTypeKey: string; recordId: string; recordTypes?: RecordType[]; username?: string; canBuild?: boolean; canLedger?: boolean; canWriteLedger?: boolean }>(), { username: '', canBuild: false, canLedger: false, canWriteLedger: false })
 const emit = defineEmits<{ back: []; 'update:recordId': [id: string] }>()
 
 const records = ref<RecordMessage[]>([])
@@ -1017,6 +1020,279 @@ function attemptDetail(entry: PostingLogEntry): string {
   const said = entry.message ? `${entry.message} · ` : ''
   return `${said}${entry.actor} · ${when.format(new Date(entry.createdAt))}`
 }
+
+// Settle against invoices (G7.7 desk): match a submitted voucher's payment
+// against open invoices, or settle standalone for unapplied cash. Company,
+// book, control, currency, amount and side prefill from the voucher's
+// posting; the party has no posting channel, so the picker asks for it.
+// Amounts stay explicit: Split fills the automatic shares into the inputs so
+// the user reviews the exact split before Apply.
+interface SettleVoucher {
+  recordTypeKey: string
+  id: string
+  revision: number
+}
+const settleOpen = ref(false)
+const settleVoucher = ref<SettleVoucher | null>(null)
+const settleCompany = ref('')
+const settleBook = ref('')
+const settleControl = ref('')
+const settleControlHint = ref('')
+const settleSide = ref<'' | 'debit' | 'credit'>('')
+const settleCurrency = ref('')
+const settleAmount = ref('')
+const settleDate = ref('')
+const settleReason = ref('')
+const settlePartyType = ref('')
+const settlePartyId = ref('')
+const settleRateType = ref('')
+const settleGainAccount = ref('')
+const settleLossAccount = ref('')
+const settleStandaloneType = ref('')
+const settleStandaloneId = ref('')
+const settleStandaloneRevision = ref('')
+const settleItems = ref<OpenItem[]>([])
+const settleItemsState = ref<'idle' | 'loading' | 'ready' | 'error'>('idle')
+const settleItemsError = ref('')
+const settlePicks = reactive<Record<string, { picked: boolean; amount: string }>>({})
+const settleFormError = ref('')
+const settleApplying = ref(false)
+const settleLoadingContext = ref(false)
+const settleTypeOptions = computed(() => (props.recordTypes ?? []).map((recordType) => ({ value: recordType.name, label: recordType.label })))
+// One settlement covers one side; the list shows that side's lines only.
+// Without a side yet, everything shows and the server validates.
+const settleVisibleItems = computed(() => settleSide.value === '' ? settleItems.value : settleItems.value.filter((item) => item.side === settleSide.value))
+function resetSettleForm() {
+  settleCompany.value = ''
+  settleBook.value = ''
+  settleControl.value = ''
+  settleControlHint.value = ''
+  settleSide.value = ''
+  settleCurrency.value = ''
+  settleAmount.value = ''
+  settleReason.value = ''
+  settlePartyType.value = ''
+  settlePartyId.value = ''
+  settleRateType.value = ''
+  settleGainAccount.value = ''
+  settleLossAccount.value = ''
+  settleStandaloneType.value = ''
+  settleStandaloneId.value = ''
+  settleStandaloneRevision.value = ''
+  settleItems.value = []
+  settleItemsState.value = 'idle'
+  settleItemsError.value = ''
+  for (const key of Object.keys(settlePicks)) delete settlePicks[key]
+  settleFormError.value = ''
+}
+async function openSettle(voucher: SettleVoucher | null) {
+  settleVoucher.value = voucher
+  resetSettleForm()
+  settleDate.value = new Date().toISOString().slice(0, 10)
+  settleOpen.value = true
+  if (voucher) await prefillSettleContext(voucher)
+}
+function openSettleForRecord() {
+  const recordType = props.recordType
+  const current = editing.value
+  if (!recordType || !current || current === 'new') return
+  void openSettle({ recordTypeKey: recordType.name, id: current.id, revision: Number(current.revision) })
+}
+function settleSourceLabel(item: OpenItem): string {
+  const label = props.recordTypes?.find((recordType) => recordType.name === item.sourceVoucherType)?.label ?? item.sourceVoucherType
+  return `${label} ${item.sourceVoucherId.slice(0, 8)}… · line ${item.instalmentNo}`
+}
+async function prefillSettleContext(voucher: SettleVoucher) {
+  settleLoadingContext.value = true
+  try {
+    const rowsRes = await ledgerClient.listLedgerRows({ recordTypeKey: voucher.recordTypeKey, id: voucher.id, pageSize: 200 })
+    const rows = rowsRes.rows.filter((row) => !row.isReversal)
+    if (rows.length === 0) {
+      settleFormError.value = 'This record recorded nothing to settle against.'
+      return
+    }
+    const companies = [...new Set(rows.map((row) => row.company))]
+    if (companies.length === 1) settleCompany.value = companies[0]
+    const books = [...new Set(rows.map((row) => row.book).filter((book) => book !== ''))]
+    if (books.length === 1) settleBook.value = books[0]
+    const accounts = await ledgerClient.listAccounts({ company: rows[0].company })
+    const roles = new Map(accounts.accounts.map((account) => [account.name, account.controlRole]))
+    const legs = rows.filter((row) => (roles.get(row.account) ?? '') !== '' && (!isZeroAmount(row.debitBase) || !isZeroAmount(row.creditBase)))
+    if (legs.length === 0) {
+      settleFormError.value = 'This record recorded nothing to settle against.'
+      return
+    }
+    const names = [...new Set(legs.map((row) => row.account))]
+    if (names.length === 1) settleControl.value = names[0]
+    else settleControlHint.value = `Touched: ${names.join(', ')}`
+    const side = deriveSettlementSide(legs.map((row) => ({ debit: row.debitBase, credit: row.creditBase })))
+    if (side) settleSide.value = side
+    const currencies = [...new Set(legs.map((row) => row.txnCurrency).filter((currency) => currency !== ''))]
+    if (currencies.length === 1) settleCurrency.value = currencies[0]
+    settleAmount.value = trimAmount(sumAmounts(legs.map((row) => !isZeroAmount(row.debitBase) ? row.debitBase : row.creditBase)))
+  } catch (err) {
+    settleFormError.value = message(err)
+  } finally {
+    settleLoadingContext.value = false
+  }
+}
+async function loadSettleItems() {
+  if (!settleCompany.value || !settleBook.value || !settlePartyType.value || !settlePartyId.value) return
+  settleItemsState.value = 'loading'
+  settleItemsError.value = ''
+  try {
+    const res = await ledgerClient.listOpenItems({ company: settleCompany.value, book: settleBook.value, partyType: settlePartyType.value, partyId: settlePartyId.value })
+    settleItems.value = res.items
+    for (const key of Object.keys(settlePicks)) delete settlePicks[key]
+    for (const item of res.items) settlePicks[item.id] = { picked: true, amount: '' }
+    settleItemsState.value = 'ready'
+  } catch (err) {
+    settleItems.value = []
+    settleItemsState.value = 'error'
+    settleItemsError.value = message(err)
+  }
+}
+// Split fills the picked-but-empty lines with their proportional shares so
+// the computed split sits in the inputs, editable, before Apply.
+function splitSettleRemainder() {
+  settleFormError.value = ''
+  let payment: bigint
+  try {
+    payment = parseDecimalUnits(settleAmount.value, 6)
+  } catch {
+    settleFormError.value = 'Enter the payment amount first.'
+    return
+  }
+  if (payment <= 0n) {
+    settleFormError.value = 'Enter the payment amount first.'
+    return
+  }
+  let explicit = 0n
+  const auto: { id: string; weight: bigint }[] = []
+  let picked = 0
+  for (const item of settleVisibleItems.value) {
+    const pick = settlePicks[item.id]
+    if (!pick?.picked) continue
+    picked++
+    if (pick.amount.trim() === '') {
+      auto.push({ id: item.id, weight: parseDecimalUnits(item.residualAmount, 6) })
+      continue
+    }
+    try {
+      explicit += parseDecimalUnits(pick.amount, 6)
+    } catch {
+      settleFormError.value = 'One entered amount is not a number.'
+      return
+    }
+  }
+  if (picked === 0) {
+    settleFormError.value = 'Pick at least one line to split across.'
+    return
+  }
+  if (auto.length === 0) return
+  const remainder = payment - explicit
+  if (remainder <= 0n) {
+    settleFormError.value = 'The entered amounts already cover the payment.'
+    return
+  }
+  let parts: string[]
+  try {
+    parts = allocateDecimal(trimAmount(formatUnits(remainder, 6)), auto.map((entry) => entry.weight))
+  } catch {
+    settleFormError.value = 'Nothing is left to split.'
+    return
+  }
+  auto.forEach((entry, index) => {
+    let part = parseDecimalUnits(parts[index], 6)
+    if (part > entry.weight) part = entry.weight
+    settlePicks[entry.id].amount = trimAmount(formatUnits(part, 6))
+  })
+}
+function settleTargetVoucher(): SettleVoucher | null {
+  if (settleVoucher.value) return settleVoucher.value
+  if (!settleStandaloneType.value || !settleStandaloneId.value) {
+    settleFormError.value = 'Pick the payment record to settle against.'
+    return null
+  }
+  const revision = Number(settleStandaloneRevision.value)
+  if (!Number.isInteger(revision) || revision < 1) {
+    settleFormError.value = 'Enter the payment version number.'
+    return null
+  }
+  return { recordTypeKey: settleStandaloneType.value, id: settleStandaloneId.value, revision }
+}
+async function applySettle() {
+  settleFormError.value = ''
+  const voucher = settleTargetVoucher()
+  if (!voucher) return
+  let payment: bigint
+  try {
+    payment = parseDecimalUnits(settleAmount.value, 6)
+  } catch {
+    settleFormError.value = 'Enter the payment amount first.'
+    return
+  }
+  if (payment <= 0n) {
+    settleFormError.value = 'Enter the payment amount first.'
+    return
+  }
+  const items: { itemId: string; amount: string }[] = []
+  for (const item of settleVisibleItems.value) {
+    const pick = settlePicks[item.id]
+    if (!pick?.picked) continue
+    if (pick.amount.trim() === '') {
+      settleFormError.value = 'Fill every picked line, or split the rest first.'
+      return
+    }
+    let amount: bigint
+    try {
+      amount = parseDecimalUnits(pick.amount, 6)
+    } catch {
+      settleFormError.value = 'One entered amount is not a number.'
+      return
+    }
+    if (amount <= 0n) {
+      settleFormError.value = 'Amounts must be above zero.'
+      return
+    }
+    if (amount > parseDecimalUnits(item.residualAmount, 6)) {
+      settleFormError.value = 'One amount is more than is left to pay.'
+      return
+    }
+    items.push({ itemId: item.id, amount: pick.amount.trim() })
+  }
+  if (items.length === 0) {
+    settleFormError.value = 'Pick at least one line and enter its amount.'
+    return
+  }
+  const fx = settleRateType.value.trim() === '' ? undefined : {
+    rateType: settleRateType.value.trim(),
+    rateSource: '',
+    gainAccount: settleGainAccount.value.trim(),
+    lossAccount: settleLossAccount.value.trim(),
+  }
+  settleApplying.value = true
+  try {
+    const res = await ledgerClient.applySettlement({
+      company: settleCompany.value, book: settleBook.value, partyType: settlePartyType.value, partyId: settlePartyId.value,
+      controlAccount: settleControl.value, side: settleSide.value,
+      voucherType: voucher.recordTypeKey, voucherId: voucher.id, revision: BigInt(voucher.revision),
+      postingDate: settleDate.value, paymentCurrency: settleCurrency.value,
+      fx, closeReason: settleReason.value.trim(),
+      lines: [{ lineNo: 1, amount: trimAmount(formatUnits(payment, 6)), items }],
+    })
+    const lines = res.applications.length === 1 ? '1 line' : `${res.applications.length} lines`
+    const leftover = res.unapplied.length > 0 ? `, ${trimAmount(sumAmounts(res.unapplied.map((entry) => entry.amount)))} left over` : ''
+    toast.success(`Settled ${lines}${leftover}.`)
+    settleOpen.value = false
+  } catch (err) {
+    const blocked = settleBlockedMessage(err)
+    if (blocked) toast.error(blocked)
+    else reportWriteError(err)
+  } finally {
+    settleApplying.value = false
+  }
+}
 </script>
 
 <template>
@@ -1044,6 +1320,7 @@ function attemptDetail(entry: PostingLogEntry): string {
           <ActionButton v-if="docstate === 0 && canSeePosting" kind="secondary" label="Preview books entry" icon="eye" :busy="busy" @press="openPreview" />
           <ActionButton v-if="docstate === 0" kind="primary" label="Submit" icon="send" :busy="busy" @press="confirmingSubmit = true" />
           <ActionButton v-if="docstate !== 0 && canSeePosting" kind="secondary" label="Books entries" icon="book-open" @press="openBooks" />
+          <ActionButton v-if="docstate === 1 && canLedger" kind="secondary" label="Settle against invoices" icon="list-checks" @press="openSettleForRecord" />
           <ActionButton v-if="docstate === 1" kind="destructive" label="Cancel document" icon="x" :busy="busy" @press="confirmingCancel = true" />
           <ActionButton v-if="docstate === 2 && recordType.amendable" kind="restore" label="Amend" icon="rotate-ccw" :busy="busy" @press="runTransition('amend')" />
           <ConfirmDialog
@@ -1472,6 +1749,9 @@ function attemptDetail(entry: PostingLogEntry): string {
           <template v-if="canCreate" #empty-action>
             <ActionButton kind="primary" label="Create the first record" icon="plus" @press="openRecord('new')" />
           </template>
+          <template v-if="canLedger" #toolbar-actions>
+            <ActionButton kind="secondary" density="row" :label="gloss('settle').label" icon="list-checks" @press="openSettle(null)" />
+          </template>
         </DataTable>
       </PullToRefresh>
       <ResponsiveDialog v-model:open="advancedOpen" title="Advanced filter" :wide="true">
@@ -1500,5 +1780,95 @@ function attemptDetail(entry: PostingLogEntry): string {
         @confirm="pendingDelete && deleteOne(pendingDelete)"
       />
     </template>
+    <DetailSheet v-model:open="settleOpen" wide title="Settle against invoices" description="Match a payment against open invoices.">
+      <div v-if="settleLoadingContext" class="grid gap-2" aria-busy="true" aria-label="Loading payment details">
+        <Skeleton class="h-5 w-full" />
+      </div>
+      <div v-if="!settleVoucher" class="grid gap-2">
+        <p class="sheet-label">Payment</p>
+        <SelectField id="settle-voucher-type" label="Payment record" :options="settleTypeOptions" v-model="settleStandaloneType" />
+        <LinkField v-if="settleStandaloneType" id="settle-voucher-id" label="Which payment" :record-type-key="settleStandaloneType" :target-label="settleStandaloneType" v-model="settleStandaloneId" />
+        <TextField id="settle-voucher-revision" label="Payment version" placeholder="2" autocomplete="off" v-model="settleStandaloneRevision" />
+      </div>
+      <div class="grid gap-2">
+        <p class="sheet-label">Books entry</p>
+        <div class="grid gap-2 sm:grid-cols-2">
+          <TextField id="settle-company" label="Company" autocomplete="off" v-model="settleCompany" @blur="loadSettleItems" />
+          <TextField id="settle-book" label="Book" autocomplete="off" v-model="settleBook" @blur="loadSettleItems" />
+          <TextField id="settle-control" label="Control account" :help="settleControlHint || undefined" autocomplete="off" v-model="settleControl" />
+          <TextField id="settle-currency" label="Currency" autocomplete="off" v-model="settleCurrency" />
+        </div>
+        <p v-if="settleSide === 'debit'" class="muted-label">Settling money owed to us.</p>
+        <p v-else-if="settleSide === 'credit'" class="muted-label">Settling money we owe.</p>
+      </div>
+      <div class="grid gap-2">
+        <p class="sheet-label">Party</p>
+        <SelectField id="settle-party-type" label="Party records" :options="settleTypeOptions" :model-value="settlePartyType" @update:model-value="settlePartyType = $event; settlePartyId = ''; settleItemsState = 'idle'; settleItems = []" />
+        <LinkField v-if="settlePartyType" id="settle-party-id" label="Which party" :record-type-key="settlePartyType" :target-label="settlePartyType" :model-value="settlePartyId" @update:model-value="settlePartyId = $event; loadSettleItems()" />
+      </div>
+      <div>
+        <p class="sheet-label">{{ gloss('openInvoices').label }}</p>
+        <div v-if="settleItemsState === 'loading'" class="grid gap-2" aria-busy="true" aria-label="Loading open invoices">
+          <Skeleton class="h-12 w-full" />
+          <Skeleton class="h-12 w-full" />
+        </div>
+        <div v-else-if="settleItemsState === 'error'" class="flex flex-col items-center gap-2 px-6 py-8 text-center">
+          <CircleAlert class="size-5 text-destructive" aria-hidden="true" />
+          <p>{{ settleItemsError }}</p>
+          <ActionButton kind="secondary" label="Try again" icon="refresh-ccw" @press="loadSettleItems" />
+        </div>
+        <template v-else-if="settleVisibleItems.length > 0">
+          <ul class="grid gap-2" role="list">
+            <li v-for="item in settleVisibleItems" :key="item.id" class="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 gap-y-2 border-b pb-2">
+              <Checkbox
+                :model-value="settlePicks[item.id]?.picked ?? false"
+                :aria-label="`Pick ${settleSourceLabel(item)}`"
+                @update:model-value="settlePicks[item.id] = { picked: Boolean($event), amount: settlePicks[item.id]?.amount ?? '' }"
+              />
+              <div class="grid min-w-0 gap-2 sm:grid-cols-[minmax(0,1fr)_auto_9rem] sm:items-center">
+                <div class="min-w-0">
+                  <div class="truncate font-medium">{{ settleSourceLabel(item) }}</div>
+                  <div class="muted-label">{{ item.dueDate || 'No due date' }} · {{ item.currency }}</div>
+                </div>
+                <div class="muted-label tabular-nums sm:text-right">{{ gloss('leftToPay').label }}: {{ trimAmount(item.residualAmount) }}</div>
+                <Input
+                  :id="`settle-amount-${item.id}`"
+                  :aria-label="`Amount to settle on ${settleSourceLabel(item)}`"
+                  placeholder="Auto"
+                  autocomplete="off"
+                  inputmode="decimal"
+                  class="w-full text-right tabular-nums"
+                  :model-value="settlePicks[item.id]?.amount ?? ''"
+                  @update:model-value="settlePicks[item.id] = { picked: settlePicks[item.id]?.picked ?? true, amount: String($event) }"
+                />
+              </div>
+            </li>
+          </ul>
+        </template>
+        <p v-else class="muted-label">{{ settleItemsState === 'idle' ? 'Pick a party to list its open invoices.' : settleItems.length > 0 ? 'No open invoices on this side.' : 'No open invoices for this party.' }}</p>
+      </div>
+      <div class="grid gap-2">
+        <p class="sheet-label">Payment</p>
+        <div class="grid gap-2 sm:grid-cols-2">
+          <NumberField id="settle-payment" label="Payment amount" autocomplete="off" v-model="settleAmount" />
+          <DateField id="settle-date" label="Posting date" v-model="settleDate" />
+        </div>
+        <TextField id="settle-reason" label="Reason" optional help="Needed only for a closed period." autocomplete="off" v-model="settleReason" />
+        <details>
+          <summary class="sheet-label cursor-pointer">Foreign money</summary>
+          <div class="grid gap-2 pt-2 sm:grid-cols-3">
+            <TextField id="settle-rate-type" label="Rate type" placeholder="spot" autocomplete="off" v-model="settleRateType" />
+            <TextField id="settle-gain" label="Gain account" autocomplete="off" v-model="settleGainAccount" />
+            <TextField id="settle-loss" label="Loss account" autocomplete="off" v-model="settleLossAccount" />
+          </div>
+        </details>
+      </div>
+      <p v-if="settleFormError" role="alert" class="text-sm text-destructive">{{ settleFormError }}</p>
+      <div class="flex flex-wrap gap-2">
+        <ActionButton kind="secondary" label="Split remainder" icon="check" @press="splitSettleRemainder" />
+        <ActionButton kind="primary" :label="gloss('settle').label" icon="list-checks" :busy="settleApplying" :disabled-reason="props.canWriteLedger ? null : 'Settling needs the books permission.'" @press="applySettle" />
+      </div>
+      <p v-if="!props.canWriteLedger" class="muted-label">Settling needs the books permission. Ask an owner to grant it.</p>
+    </DetailSheet>
   </section>
 </template>

@@ -91,6 +91,10 @@ export const glossary = {
   // Tables: narrowing the rows by typing.
   find: { label: 'Find', explanation: 'Type to narrow the list to the rows that match.' },
   clearSearch: { label: 'Clear search', explanation: 'Remove the search text and show every row again.' },
+  // Settling: matching a payment against what is owed.
+  settle: { label: 'Settle', explanation: 'Match a payment against open invoices and record what it covers.' },
+  openInvoices: { label: 'Open invoices', explanation: 'Bills not yet fully paid, with what is left on each.' },
+  leftToPay: { label: 'Left to pay', explanation: 'What is still owed on one line.' },
 } satisfies Record<string, GlossaryEntry>
 
 export type GlossaryKey = keyof typeof glossary
