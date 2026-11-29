@@ -1,0 +1,13 @@
+{
+  "key": "parking_pass",
+  "label": "Parking pass",
+  "description": "One vehicle's parking pass for an event, issued from a yes-RSVP that needs parking.",
+  "kind": "document",
+  "class": "non_posting",
+  "fields": [
+    {"key": "rsvp", "label": "RSVP", "type": "Link", "required": true, "targetRecordTypeKey": "rsvp", "unique": true},
+    {"key": "vehicle_registration", "label": "Vehicle registration", "type": "Text", "required": true},
+    {"key": "zone", "label": "Zone", "type": "Text"},
+    {"key": "issued_on", "label": "Issued on", "type": "Date"}
+  ]
+}

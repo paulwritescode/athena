@@ -1,0 +1,13 @@
+{
+  "key": "event_schedule_item",
+  "label": "Event schedule item",
+  "description": "One line of an event's day schedule, in 24-hour time.",
+  "kind": "child",
+  "parentRecordTypeKey": "event",
+  "fields": [
+    {"key": "start_time", "label": "Start time", "type": "Text", "required": true, "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"},
+    {"key": "title", "label": "Title", "type": "Text", "required": true},
+    {"key": "details", "label": "Details", "type": "Long text"},
+    {"key": "location", "label": "Location", "type": "Text"}
+  ]
+}

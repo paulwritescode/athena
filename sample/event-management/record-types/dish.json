@@ -1,0 +1,12 @@
+{
+  "key": "dish",
+  "label": "Dish",
+  "description": "One catered dish, with recipe lines per serving.",
+  "kind": "master",
+  "labelField": "name",
+  "fields": [
+    {"key": "name", "label": "Name", "type": "Text", "required": true},
+    {"key": "description", "label": "Description", "type": "Long text"},
+    {"key": "price_per_serving", "label": "Price per serving", "type": "Money", "currency": "KES", "scale": 2}
+  ]
+}

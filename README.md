@@ -83,6 +83,8 @@ cd ~/athena
 cd acme_trading && athena run                       # or from the home: athena run --workspace acme_trading
 ```
 
+To try Athena on a full test company, create a Workspace with the Circle Space sample: `athena new "Circle Space" --sample event-management`. It applies only to the new Workspace, never to an existing one or the platform shell, and it saves everything through the kernel's own save paths.
+
 For the full first-run path — install, home, workspace, first sign-in,
 first owner, Setup wizard — see [Getting
 started](docs/guides/getting-started.md).

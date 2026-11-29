@@ -1,0 +1,34 @@
+{
+  "key": "payment",
+  "label": "Payment",
+  "description": "One payment in or out, by M-Pesa, bank or cash. Submitting posts it. M-Pesa, bank and cash movements are recorded only.",
+  "kind": "document",
+  "class": "posting",
+  "submittable": true,
+  "namingSeries": "PAY-{yyyy}-{#####}",
+  "fields": [
+    {
+      "key": "direction", "label": "Direction", "type": "Enum", "required": true,
+      "enumValues": [
+        {"value": "received", "label": "Received"},
+        {"value": "paid", "label": "Paid"}
+      ]
+    },
+    {
+      "key": "method", "label": "Method", "type": "Enum", "required": true,
+      "enumValues": [
+        {"value": "m_pesa", "label": "M-Pesa"},
+        {"value": "bank", "label": "Bank"},
+        {"value": "cash", "label": "Cash"}
+      ]
+    },
+    {"key": "amount", "label": "Amount", "type": "Money", "required": true, "currency": "KES", "scale": 2},
+    {"key": "paid_on", "label": "Paid on", "type": "Date", "required": true},
+    {"key": "client", "label": "Client", "type": "Link", "targetRecordTypeKey": "client"},
+    {"key": "supplier", "label": "Supplier", "type": "Link", "targetRecordTypeKey": "supplier"},
+    {"key": "sales_invoice", "label": "Sales invoice", "type": "Link", "targetRecordTypeKey": "sales_invoice"},
+    {"key": "purchase_invoice", "label": "Purchase invoice", "type": "Link", "targetRecordTypeKey": "purchase_invoice"},
+    {"key": "reference", "label": "Reference", "type": "Text", "required": true},
+    {"key": "notes", "label": "Notes", "type": "Long text"}
+  ]
+}

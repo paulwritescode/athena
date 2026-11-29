@@ -1,0 +1,12 @@
+{
+  "key": "goods_receipt_line",
+  "label": "Goods receipt line",
+  "description": "One received ingredient line, in the ingredient's stock unit.",
+  "kind": "child",
+  "parentRecordTypeKey": "goods_receipt",
+  "fields": [
+    {"key": "ingredient", "label": "Ingredient", "type": "Link", "required": true, "targetRecordTypeKey": "ingredient"},
+    {"key": "quantity", "label": "Quantity", "type": "Number", "required": true, "min": "0"},
+    {"key": "unit", "label": "Unit", "type": "Text", "required": true}
+  ]
+}

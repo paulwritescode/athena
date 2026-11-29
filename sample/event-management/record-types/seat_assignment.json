@@ -1,0 +1,11 @@
+{
+  "key": "seat_assignment",
+  "label": "Seat assignment",
+  "description": "One guest's seat at one table.",
+  "kind": "child",
+  "parentRecordTypeKey": "seating_table",
+  "fields": [
+    {"key": "guest", "label": "Guest", "type": "Link", "required": true, "targetRecordTypeKey": "guest"},
+    {"key": "seat_number", "label": "Seat number", "type": "Text"}
+  ]
+}

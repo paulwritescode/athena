@@ -1,0 +1,22 @@
+{
+  "key": "purchase_invoice_line",
+  "label": "Purchase invoice line",
+  "description": "One line of a supplier invoice. Standard-rated VAT comes from the ledger tax setting, never from hard-coded maths.",
+  "kind": "child",
+  "parentRecordTypeKey": "purchase_invoice",
+  "fields": [
+    {"key": "description", "label": "Description", "type": "Text", "required": true},
+    {"key": "quantity", "label": "Quantity", "type": "Number", "required": true, "min": "0"},
+    {"key": "unit_price", "label": "Unit price", "type": "Money", "required": true, "currency": "KES", "scale": 2},
+    {"key": "amount", "label": "Amount", "type": "Money", "required": true, "currency": "KES", "scale": 2},
+    {
+      "key": "vat_category", "label": "VAT category", "type": "Enum", "required": true, "defaultValue": "standard",
+      "enumValues": [
+        {"value": "standard", "label": "Standard rated"},
+        {"value": "zero_rated", "label": "Zero rated"},
+        {"value": "exempt", "label": "Exempt"}
+      ]
+    },
+    {"key": "vat_amount", "label": "VAT amount", "type": "Money", "required": true, "currency": "KES", "scale": 2}
+  ]
+}

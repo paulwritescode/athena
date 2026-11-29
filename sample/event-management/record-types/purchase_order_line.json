@@ -1,0 +1,14 @@
+{
+  "key": "purchase_order_line",
+  "label": "Purchase order line",
+  "description": "One ingredient line of a purchase order, in the ingredient's stock unit.",
+  "kind": "child",
+  "parentRecordTypeKey": "purchase_order",
+  "fields": [
+    {"key": "ingredient", "label": "Ingredient", "type": "Link", "required": true, "targetRecordTypeKey": "ingredient"},
+    {"key": "quantity", "label": "Quantity", "type": "Number", "required": true, "min": "0"},
+    {"key": "unit", "label": "Unit", "type": "Text", "required": true},
+    {"key": "unit_price", "label": "Unit price", "type": "Money", "required": true, "currency": "KES", "scale": 2},
+    {"key": "amount", "label": "Amount", "type": "Money", "required": true, "currency": "KES", "scale": 2}
+  ]
+}

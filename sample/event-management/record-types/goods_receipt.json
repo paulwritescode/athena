@@ -1,0 +1,14 @@
+{
+  "key": "goods_receipt",
+  "label": "Goods receipt",
+  "description": "One delivery of ordered ingredients. Submitting books it into stock.",
+  "kind": "document",
+  "class": "non_posting",
+  "submittable": true,
+  "fields": [
+    {"key": "purchase_order", "label": "Purchase order", "type": "Link", "targetRecordTypeKey": "purchase_order"},
+    {"key": "supplier", "label": "Supplier", "type": "Link", "required": true, "targetRecordTypeKey": "supplier"},
+    {"key": "received_on", "label": "Received on", "type": "Date", "required": true},
+    {"key": "received_by", "label": "Received by", "type": "Text"}
+  ]
+}

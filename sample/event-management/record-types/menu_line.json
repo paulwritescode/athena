@@ -1,0 +1,11 @@
+{
+  "key": "menu_line",
+  "label": "Menu line",
+  "description": "One dish on a menu.",
+  "kind": "child",
+  "parentRecordTypeKey": "menu",
+  "fields": [
+    {"key": "dish", "label": "Dish", "type": "Link", "required": true, "targetRecordTypeKey": "dish"},
+    {"key": "note", "label": "Note", "type": "Text"}
+  ]
+}

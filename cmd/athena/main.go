@@ -20,6 +20,7 @@ import (
 
 	v1 "athena-erp/gen/athena/v1"
 	"athena-erp/internal/brand"
+	"athena-erp/internal/sample"
 	"athena-erp/internal/server"
 	"athena-erp/internal/workspace"
 	"github.com/go-sql-driver/mysql"
@@ -363,17 +364,22 @@ func initCommand(args []string) error {
 	return nil
 }
 
-const newUsage = `usage: athena new [name] [--driver mariadb|postgres] [--logo file]
+const newUsage = `usage: athena new [name] [--driver mariadb|postgres] [--logo file] [--sample name]
   Create a workspace in the current home, with its own database.
+  --sample fills the new workspace with a sample company through the kernel's
+  own save paths (event-management is the Circle Space test company). It is
+  for a new workspace only and is never applied to an existing one.
 
 Examples:
-  athena new "Acme Trading"`
+  athena new "Acme Trading"
+  athena new "Circle Space" --sample event-management`
 
 func newCommand(args []string, out io.Writer) error {
 	flags := flag.NewFlagSet("new", flag.ContinueOnError)
 	flags.Usage = func() { fmt.Fprintln(flags.Output(), newUsage) }
 	driverFlag := flags.String("driver", "", "database driver the home must use (default: the home driver)")
 	logoFlag := flags.String("logo", "", "light-theme logo file (PNG or SVG, at most 512 KB)")
+	sampleFlag := flags.String("sample", "", "sample company to apply to the new workspace (event-management)")
 	// Accept flags after the name as well as before it: the name is every
 	// positional, wherever it sits.
 	nameArgs := args
@@ -415,6 +421,15 @@ func newCommand(args []string, out io.Writer) error {
 			return err
 		}
 	}
+	// Load the sample before creating anything, so an unknown name fails
+	// without leaving a Workspace behind.
+	var chosen *sample.Sample
+	if *sampleFlag != "" {
+		var err error
+		if chosen, err = sample.Load(*sampleFlag); err != nil {
+			return err
+		}
+	}
 	nameWords := append([]string{}, nameArgs...)
 	nameWords = append(nameWords, flags.Args()...)
 	name := strings.Join(nameWords, " ")
@@ -439,6 +454,13 @@ func newCommand(args []string, out io.Writer) error {
 		}
 	}
 	fmt.Fprintf(out, "Created %s in %s\nDatabase: %s\n", result.Manifest.Name, result.Root, result.Manifest.Database.Name)
+	if chosen != nil {
+		report, err := applySample(ctx, chosen, result, loaded.Database.Driver, env[workspace.ServerURLEnv])
+		if err != nil {
+			return fmt.Errorf("the workspace %s was created, but applying the %s sample failed: %w\nThe workspace is half-filled; remove its database and directory and run athena new again", result.Manifest.Name, chosen.Name, err)
+		}
+		fmt.Fprintf(out, "Applied the %s sample (Pack %q): %d Record Types, %d accounts, %d periods\n", chosen.Name, chosen.Pack.Name, report.RecordTypes, report.Accounts, report.Periods)
+	}
 	if result.GitInitialized {
 		fmt.Fprintln(out, "Git repository initialized on main. Commit and add a remote when ready.")
 	} else {

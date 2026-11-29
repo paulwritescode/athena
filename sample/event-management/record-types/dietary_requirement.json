@@ -1,0 +1,11 @@
+{
+  "key": "dietary_requirement",
+  "label": "Dietary requirement",
+  "description": "One dietary need the caterer cooks for, such as Vegetarian or Halal.",
+  "kind": "master",
+  "labelField": "name",
+  "fields": [
+    {"key": "name", "label": "Name", "type": "Text", "required": true},
+    {"key": "description", "label": "Description", "type": "Long text"}
+  ]
+}

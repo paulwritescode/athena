@@ -1,0 +1,20 @@
+{
+  "key": "invitation",
+  "label": "Invitation",
+  "description": "One guest's invitation to one event. The guest answers through a signed-link RSVP page scoped to this invitation.",
+  "kind": "document",
+  "class": "non_posting",
+  "fields": [
+    {"key": "guest", "label": "Guest", "type": "Link", "required": true, "targetRecordTypeKey": "guest"},
+    {"key": "event", "label": "Event", "type": "Link", "required": true, "targetRecordTypeKey": "event"},
+    {
+      "key": "status", "label": "Status", "type": "Enum", "required": true, "defaultValue": "draft",
+      "enumValues": [
+        {"value": "draft", "label": "Draft"},
+        {"value": "sent", "label": "Sent"}
+      ]
+    },
+    {"key": "sent_on", "label": "Sent on", "type": "Date"},
+    {"key": "plus_ones_allowed", "label": "Plus-ones allowed", "type": "Number", "min": "0"}
+  ]
+}

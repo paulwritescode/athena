@@ -1,0 +1,12 @@
+{
+  "key": "recipe_line",
+  "label": "Recipe line",
+  "description": "One ingredient's quantity per serving of a dish, in the ingredient's stock unit.",
+  "kind": "child",
+  "parentRecordTypeKey": "dish",
+  "fields": [
+    {"key": "ingredient", "label": "Ingredient", "type": "Link", "required": true, "targetRecordTypeKey": "ingredient"},
+    {"key": "quantity_per_serving", "label": "Quantity per serving", "type": "Number", "required": true, "min": "0"},
+    {"key": "unit", "label": "Unit", "type": "Text", "required": true}
+  ]
+}

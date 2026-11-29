@@ -1,0 +1,17 @@
+{
+  "key": "sales_invoice",
+  "label": "Sales invoice",
+  "description": "One invoice to a client. Submitting numbers and posts it. KRA eTIMS e-invoicing stays out of beta (Z1).",
+  "kind": "document",
+  "class": "posting",
+  "submittable": true,
+  "namingSeries": "SINV-{yyyy}-{#####}",
+  "fields": [
+    {"key": "client", "label": "Client", "type": "Link", "required": true, "targetRecordTypeKey": "client"},
+    {"key": "event", "label": "Event", "type": "Link", "targetRecordTypeKey": "event"},
+    {"key": "issue_date", "label": "Issue date", "type": "Date", "required": true},
+    {"key": "due_date", "label": "Due date", "type": "Date"},
+    {"key": "total_amount", "label": "Total amount", "type": "Money", "required": true, "currency": "KES", "scale": 2},
+    {"key": "notes", "label": "Notes", "type": "Long text"}
+  ]
+}

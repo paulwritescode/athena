@@ -1,0 +1,12 @@
+{
+  "key": "stock_issue_line",
+  "label": "Stock issue line",
+  "description": "One issued ingredient line, in the ingredient's stock unit.",
+  "kind": "child",
+  "parentRecordTypeKey": "stock_issue",
+  "fields": [
+    {"key": "ingredient", "label": "Ingredient", "type": "Link", "required": true, "targetRecordTypeKey": "ingredient"},
+    {"key": "quantity", "label": "Quantity", "type": "Number", "required": true, "min": "0"},
+    {"key": "unit", "label": "Unit", "type": "Text", "required": true}
+  ]
+}

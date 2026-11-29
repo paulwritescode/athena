@@ -1,0 +1,17 @@
+{
+  "key": "purchase_invoice",
+  "label": "Purchase invoice",
+  "description": "One supplier invoice. Submitting numbers and posts it. KRA eTIMS e-invoicing stays out of beta (Z1).",
+  "kind": "document",
+  "class": "posting",
+  "submittable": true,
+  "namingSeries": "PINV-{yyyy}-{#####}",
+  "fields": [
+    {"key": "supplier", "label": "Supplier", "type": "Link", "required": true, "targetRecordTypeKey": "supplier"},
+    {"key": "purchase_order", "label": "Purchase order", "type": "Link", "targetRecordTypeKey": "purchase_order"},
+    {"key": "issue_date", "label": "Issue date", "type": "Date", "required": true},
+    {"key": "due_date", "label": "Due date", "type": "Date"},
+    {"key": "total_amount", "label": "Total amount", "type": "Money", "required": true, "currency": "KES", "scale": 2},
+    {"key": "supplier_ref", "label": "Supplier reference", "type": "Text"}
+  ]
+}

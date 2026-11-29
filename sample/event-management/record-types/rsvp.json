@@ -1,0 +1,27 @@
+{
+  "key": "rsvp",
+  "label": "RSVP",
+  "description": "One invitation's answer: response, plus-ones, dietary needs, allergies, parking and consent. RSVP rows carry the Z4 lifetime (anonymise 90 days after creation, guest class); see lifetimes.json. The public page asks consent before saving dietary or health notes.",
+  "kind": "document",
+  "class": "non_posting",
+  "fields": [
+    {"key": "invitation", "label": "Invitation", "type": "Link", "required": true, "targetRecordTypeKey": "invitation", "unique": true},
+    {
+      "key": "response", "label": "Response", "type": "Enum", "required": true, "defaultValue": "invited",
+      "enumValues": [
+        {"value": "invited", "label": "Invited"},
+        {"value": "yes", "label": "Yes"},
+        {"value": "no", "label": "No"},
+        {"value": "maybe", "label": "Maybe"}
+      ]
+    },
+    {"key": "plus_ones", "label": "Plus-ones", "type": "Number", "min": "0"},
+    {"key": "dietary", "label": "Dietary need", "type": "Link", "targetRecordTypeKey": "dietary_requirement"},
+    {"key": "allergies_note", "label": "Allergies note", "type": "Long text"},
+    {"key": "needs_parking", "label": "Needs parking", "type": "Checkbox"},
+    {"key": "vehicle_registration", "label": "Vehicle registration", "type": "Text"},
+    {"key": "responded_on", "label": "Responded on", "type": "Date"},
+    {"key": "consent_given", "label": "Consent given", "type": "Checkbox"},
+    {"key": "consent_on", "label": "Consent on", "type": "Date"}
+  ]
+}
