@@ -139,46 +139,116 @@ func applicationEdges(ctx context.Context, tx *sql.Tx, rowID, kind string) ([]ap
 	return out, rows.Err()
 }
 
-// prorateRestore scales an issue's edges down to a partial return. A full
-// return restores the exact edge amounts; a partial one prorates with the
-// last edge absorbing dust so takes sum exactly.
-func prorateRestore(edges []appEdge, origQty, returnQty, returnValue types.Decimal) ([]layerOp, error) {
-	if len(edges) == 0 {
+// openEdges nets an issue's edges against the returns already posted on
+// it: live return edges add back to their layer, a cancelled return's
+// reversal edges take it away again. What is left per edge is what the
+// issue still holds on that layer.
+func openEdges(ctx context.Context, tx *sql.Tx, issueRowID string, edges []appEdge) ([]appEdge, error) {
+	rows, err := tx.QueryContext(ctx, `SELECT a.receipt_layer_id, a.is_reversal, a.applied_qty, a.applied_value FROM athena_item_applications a WHERE a.kind = 'return' AND a.issue_row_id IN (
+		SELECT r.id FROM l_stock r WHERE r.reversed_row_id = ? AND r.event = ? AND r.is_reversal = 0
+		UNION SELECT c.id FROM l_stock c JOIN l_stock r ON r.id = c.reversed_row_id WHERE r.reversed_row_id = ? AND r.event = ? AND r.is_reversal = 0 AND c.event = ? AND c.is_reversal = 1
+	) FOR UPDATE`,
+		issueRowID, posting.EventSubmit, issueRowID, posting.EventSubmit, posting.EventCancel)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	type restored struct{ qty, value types.Decimal }
+	back := map[string]restored{}
+	for rows.Next() {
+		var layerID, qty, value string
+		var reversal int
+		if err := rows.Scan(&layerID, &reversal, &qty, &value); err != nil {
+			return nil, err
+		}
+		q, err := scanDecimal(qty)
+		if err != nil {
+			return nil, err
+		}
+		v, err := scanDecimal(value)
+		if err != nil {
+			return nil, err
+		}
+		if reversal != 0 {
+			q, v = q.Neg(), v.Neg()
+		}
+		if got, ok := back[layerID]; ok {
+			q, v = got.qty.Add(q), got.value.Add(v)
+		}
+		back[layerID] = restored{qty: q, value: v}
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	out := make([]appEdge, len(edges))
+	for i, edge := range edges {
+		open := edge
+		if got, ok := back[edge.LayerID]; ok {
+			open.Qty, open.Value = edge.Qty.Sub(got.qty), edge.Value.Sub(got.value)
+		}
+		if open.Qty.Sign() < 0 {
+			return nil, fmt.Errorf("%w: returns restored more than issue %s took from layer %s", ErrIntegrity, issueRowID, edge.LayerID)
+		}
+		out[i] = open
+	}
+	return out, nil
+}
+
+// prorateRestore spreads a return over the quantity an issue still holds
+// per layer (open edges, net of earlier returns). Returning everything
+// left restores each open edge exactly. A partial return splits by
+// cumulative share: each layer gets round(C_i*r/O) - round(C_(i-1)*r/O),
+// where C_i is the running open quantity, so the takes sum to r exactly
+// and no layer gets back more than it lent, however many partial returns
+// follow. Values split the same way, the last edge absorbing dust.
+func prorateRestore(open []appEdge, returnQty, returnValue types.Decimal) ([]layerOp, error) {
+	if len(open) == 0 {
 		return nil, fmt.Errorf("%w: issue has no applications to restore", ErrIntegrity)
 	}
-	full := returnQty.Cmp(origQty) == 0
+	zero := types.MustDecimal("0.000000")
+	outQty, outValue := zero, zero
+	for _, edge := range open {
+		outQty, outValue = outQty.Add(edge.Qty), outValue.Add(edge.Value)
+	}
+	if outQty.Sign() <= 0 || returnQty.Cmp(outQty) > 0 {
+		return nil, fmt.Errorf("%w: issue holds %s on its layers, return wants %s", ErrIntegrity, outQty.String(), returnQty.String())
+	}
 	var ops []layerOp
-	leftQty, leftValue := returnQty, returnValue
-	for i, edge := range edges {
-		op := layerOp{LayerID: edge.LayerID, Kind: "return"}
-		if full {
-			op.Qty, op.Value = edge.Qty, edge.Value
-			ops = append(ops, op)
-			continue
+	if returnQty.Equal(outQty) {
+		for _, edge := range open {
+			ops = append(ops, layerOp{LayerID: edge.LayerID, Kind: "return", Qty: edge.Qty, Value: edge.Value})
 		}
-		if i == len(edges)-1 {
-			op.Qty, op.Value = leftQty, leftValue
-			ops = append(ops, op)
-			break
+		return ops, nil
+	}
+	share := func(cumulative types.Decimal) (types.Decimal, error) {
+		scaled, err := cumulative.Mul(returnQty).Div(outQty, LedgerScale+6, LedgerRounding)
+		if err != nil {
+			return types.Decimal{}, err
 		}
-		scaledQty, err := edge.Qty.Mul(returnQty).Div(origQty, LedgerScale+6, LedgerRounding)
+		return round6(scaled)
+	}
+	cumQty, cumValue := zero, zero
+	prevQty, prevValue := zero, zero
+	leftValue := returnValue
+	for i, edge := range open {
+		cumQty, cumValue = cumQty.Add(edge.Qty), cumValue.Add(edge.Value)
+		atQty, err := share(cumQty)
 		if err != nil {
 			return nil, err
 		}
-		qty, err := round6(scaledQty)
-		if err != nil {
-			return nil, err
+		op := layerOp{LayerID: edge.LayerID, Kind: "return", Qty: atQty.Sub(prevQty)}
+		prevQty = atQty
+		if i == len(open)-1 {
+			op.Value = leftValue
+		} else {
+			atValue, err := share(cumValue)
+			if err != nil {
+				return nil, err
+			}
+			op.Value = atValue.Sub(prevValue)
+			prevValue = atValue
+			leftValue = leftValue.Sub(op.Value)
 		}
-		scaledValue, err := edge.Value.Mul(returnQty).Div(origQty, LedgerScale+6, LedgerRounding)
-		if err != nil {
-			return nil, err
-		}
-		value, err := round6(scaledValue)
-		if err != nil {
-			return nil, err
-		}
-		op.Qty, op.Value = qty, value
-		leftQty, leftValue = leftQty.Sub(qty), leftValue.Sub(value)
 		ops = append(ops, op)
 	}
 	return ops, nil

@@ -854,3 +854,43 @@ func TestConcurrentReturnsSerializeOnLocks(t *testing.T) {
 		t.Fatalf("second return error is %v, want lock wait timeout 1205", err)
 	}
 }
+
+// TestPartialReturnsNeverOverRestoreLayer replays the shrunk case of rapid
+// seed 17027849935691490920 (testdata/rapid/TestStockValueEqualsGLProperty):
+// receipts of 6 and 3, one issue of 7 across both layers, then returns of
+// 2, 3 and 2. Prorating each return against the original edges rounded
+// the 6-layer up three times and restored 6.000001; prorating against what
+// the issue still holds brings both layers back exactly.
+func TestPartialReturnsNeverOverRestoreLayer(t *testing.T) {
+	stockSvc, engine, masters, db := setup(t)
+	seedStockBasics(t, masters)
+	first := testMovement()
+	first.Quantity = types.Quantity{Value: dec("6"), UoM: "each"}
+	first.UnitCost = dec("1.00")
+	_, firstApplied := postMovement(t, db, stockSvc, engine, first)
+	second := first
+	second.VoucherID = uuid.NewString()
+	second.Quantity = types.Quantity{Value: dec("3"), UoM: "each"}
+	second.UnitCost = dec("6.40")
+	_, secondApplied := postMovement(t, db, stockSvc, engine, second)
+	_, issueApplied := postMovement(t, db, stockSvc, engine, issueOf(first, "7"))
+	for _, qty := range []string{"2", "3", "2"} {
+		back := first
+		back.VoucherID = uuid.NewString()
+		back.VoucherType = "stock_return"
+		back.Quantity = types.Quantity{Value: dec(qty), UoM: "each"}
+		back.UnitCost = types.Decimal{}
+		back.ReversesRowID = issueApplied.RowID
+		postMovement(t, db, stockSvc, engine, back)
+	}
+	if got := layerResidual(t, db, firstApplied.RowID); got != "6.000000" {
+		t.Fatalf("first layer residual is %s, want 6.000000", got)
+	}
+	if got := layerResidual(t, db, secondApplied.RowID); got != "3.000000" {
+		t.Fatalf("second layer residual is %s, want 3.000000", got)
+	}
+	bin, _ := binOf(t, stockSvc, db, first)
+	if got := bin.Qty.String(); got != "9.000000" {
+		t.Fatalf("bin holds %s, want 9.000000", got)
+	}
+}

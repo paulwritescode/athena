@@ -494,7 +494,11 @@ func (s *Service) planReturn(ctx context.Context, tx *sql.Tx, p *PlannedMovement
 	if err != nil {
 		return err
 	}
-	restore, err := prorateRestore(edges, orig.Qty.Neg(), p.BaseQty, value)
+	open, err := openEdges(ctx, tx, m.ReversesRowID, edges)
+	if err != nil {
+		return err
+	}
+	restore, err := prorateRestore(open, p.BaseQty, value)
 	if err != nil {
 		return err
 	}
