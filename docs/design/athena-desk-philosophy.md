@@ -204,11 +204,31 @@ The right column: [athena-context-column.md](athena-context-column.md).
 | Remove or hide columns | Done (Columns menu) |
 | Search and filters | Done on the server: search box, status filter, Advanced filter, saved lists |
 | Paging for large data | Done by keyset paging with a real total. Rows are fetched 25 to 200 at a time instead of virtual scrolling, so the page never holds more than 200 rows |
-| Reorder columns, freeze columns | Planned |
-| Keyboard navigation, mouse and keyboard selection, copy cells | Planned |
-| Total row | Planned: page totals for number and money columns, exact decimals |
-| Dynamic row height | Planned: a compact and a comfortable density |
+| Reorder columns | Done (drag a header) |
+| Freeze columns | Planned: needs measured sticky offsets for the select and number cells |
+| Keyboard navigation, copy cells | Done (arrows, Home, End, Ctrl or Cmd+C); range selection is planned |
+| Total row | Done: exact page totals for number and money columns |
+| Dynamic row height | Done: Compact and Comfortable densities |
 | Inline filter row, fuzzy match, number ranges ("50000:60000") | Planned: needs a per-column filter that compiles to the server expression language |
 | Sort by column, custom sort value | Planned: needs an `order_by` on `ListRecords`; paging is by Record ID today, so sorting must be added server side first |
 | Inline editing, custom cell editors | Planned: needs an update path that carries the revision and the field rules |
 | Tree rows | Planned: tree Record Types exist on the server |
+
+### Palette: slate (2026-11-30)
+The neutral family is Tailwind **slate**, not zinc, in both themes: foreground slate-950, muted text slate-500 (slate-400 in dark), borders slate-200, hover and secondary fills slate-100 (slate-800 in dark). Dark surfaces keep the depth order and take a slate tint: chrome oklch 0.11, canvas 0.155, cards 0.19, floating 0.21, all at hue 264 to 265. Light chrome is slate-100. Surfaces that are white are **true white** (`oklch(1 0 0)`): the canvas, cards, popovers and the lifted sidebar tile. The accent presets are unchanged; Ink's accent is now slate-900.
+
+### Corners: G1, G2 and G3 (2026-11-30)
+A plain `border-radius` is G1: a straight edge turns into a circle at once, which shows as a faint hitch where the line meets the curve. G2 and G3 ease into the bend, the way Apple's hardware and iOS icons do.
+| | G2 | G3 |
+| --- | --- | --- |
+| Feel | A smooth, seamless curve (the iOS squircle). In Figma about 60% corner smoothing. | A longer, more fluid curve that starts bending earlier. About 80 to 100% smoothing. |
+| Athena uses it for | Cards, buttons, inputs, badges, menus, popovers, the context cards, the sidebar's active tile | The large containers: the inset canvas card, dialogs, sheets and drawers |
+| CSS | `corner-shape: squircle` (`--corner-g2`) | `corner-shape: superellipse(3)` (`--corner-g3`) |
+Rules:
+- Radii stay as they are (`--radius` and its family). Only the curve changes. Where a rounded box sits inside another, the inner radius is the outer minus the padding, so nested curves keep one visual gap.
+- Circles and pills stay circles: avatars, checkboxes, radios, switches and anything `rounded-full`.
+- G2 is applied to every rounded box through one rule in `web/src/style.css`; G3 is applied by `data-slot` to the large containers. Browsers without `corner-shape` (today Chrome and Edge have it) show the plain radius, which is the same box with a G1 corner. No layout depends on the curve.
+- Do not hand-draw SVG masks for corners; one CSS property keeps borders, shadows and clipping on the same curve.
+
+### Tables, second pass (2026-11-30)
+Added to the Frappe list above: **Reorder columns** (drag a header; remembered per browser; "Reset column order" in the Columns menu), **Row height** (Compact or Comfortable in the Columns menu), **Keyboard** (arrows, Home and End move between rows; Enter opens or selects), **Copy** (Ctrl or Cmd+C copies the focused row, or every ticked row, as tab-separated text), and a **Total row** (exact sums of number and money columns over the rows on the page, labelled "Total on this page"). Still planned: freeze columns, inline filter row, sort, inline editing, tree rows.

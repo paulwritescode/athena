@@ -24,7 +24,7 @@ const open = defineModel<boolean>('open', { default: true })
     </header>
     <div class="grid transition-[grid-template-rows] duration-(--duration-base) ease-(--ease-out)" :class="open ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'">
       <div class="min-h-0 overflow-hidden" :inert="!open">
-        <div class="px-3 pb-3"><slot /></div>
+        <div class="px-3 pb-2.5"><slot /></div>
       </div>
     </div>
   </section>

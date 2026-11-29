@@ -10,7 +10,7 @@ defineProps<{ items: MetricItem[]; activeKey: string }>()
 defineEmits<{ pick: [key: string] }>()
 </script>
 <template>
-  <div v-if="items.length > 1" class="mb-3 flex flex-wrap items-center gap-1.5" role="group" aria-label="Quick counts">
+  <div v-if="items.length > 1" class="mb-2 flex flex-wrap items-center gap-1.5" role="group" aria-label="Quick counts">
     <button
       v-for="item in items"
       :key="item.key"

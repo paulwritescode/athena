@@ -130,6 +130,7 @@ export function buildRecordColumns(input: RecordColumnsInput): DataTableColumn<R
       label: field.label,
       hideOnMobile: index > 1,
       numeric: alignRight.has(field.type),
+      total: alignRight.has(field.type),
       center: field.type === 'Checkbox',
     }
     if (field.name === primary) {

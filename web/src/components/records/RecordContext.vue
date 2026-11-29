@@ -6,11 +6,10 @@
 // Optional fields with no value are left out until they have one.
 import { computed, ref, type Component } from 'vue'
 import { toast } from 'vue-sonner'
-import ActionButton from '@/components/ActionButton.vue'
 import ContextCard from '@/components/shell/ContextCard.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
 import WorkspaceImage from '@/components/WorkspaceImage.vue'
-import { ChevronDown, ChevronUp, CircleCheck, Copy, Pencil, Plus, Trash2, Undo2, X } from '@/icons'
+import { ArrowRight, ChevronDown, ChevronUp, CircleCheck, Copy, Pencil, Plus, Trash2, Undo2, X } from '@/icons'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 
 export type ContextFact = { label: string; text: string; icon: Component; long?: boolean }
@@ -41,6 +40,10 @@ const lineIcons: Record<ContextLineKind, Component> = { created: Plus, changed: 
 // Five lines show; the full history is on the record ("See all").
 const shown = computed(() => props.activity.slice(0, 5))
 const propertiesOpen = ref(true)
+// The label column is as wide as the longest label (about 6 px a character at
+// 12 px), between 6.5 and 11 rem, so labels never cut and value icons still
+// line up in one rail.
+const labelWidth = computed(() => `${Math.min(11, Math.max(6.5, Math.max(0, ...props.facts.map((fact) => fact.label.length)) * 0.52 + 0.6))}rem`)
 const activityOpen = ref(true)
 
 async function copy(text: string) {
@@ -55,11 +58,14 @@ const iconButton = 'text-muted-foreground hover:bg-accent hover:text-foreground 
 </script>
 <template>
   <div class="flex flex-col gap-2" data-record-context>
+    <!-- The record: the title bar carries where you are, the stepper and the one
+         primary action in the same place on every record; under it the name,
+         its state and its properties together. -->
     <section class="bg-card rounded-lg border shadow-(--context-card-shadow)" aria-label="Record">
-      <header class="flex h-8 items-center gap-1.5 pr-1.5 pl-3">
+      <header class="flex h-9 items-center gap-1 pr-1.5 pl-3">
         <component :is="listIcon" class="text-muted-foreground size-3.5 shrink-0" aria-hidden="true" />
         <span class="text-foreground/80 min-w-0 flex-1 truncate text-xs font-medium">{{ listLabel }}</span>
-        <span v-if="position" class="text-muted-foreground mr-1 text-xs tabular-nums">{{ position }}</span>
+        <span v-if="position" class="text-muted-foreground mr-0.5 text-xs tabular-nums">{{ position }}</span>
         <Tooltip>
           <TooltipTrigger as-child>
             <button :class="iconButton" :disabled="!canPrev" aria-label="Previous record" @click="$emit('prev')"><ChevronUp class="size-3.5" aria-hidden="true" /></button>
@@ -72,6 +78,14 @@ const iconButton = 'text-muted-foreground hover:bg-accent hover:text-foreground 
           </TooltipTrigger>
           <TooltipContent>Next record</TooltipContent>
         </Tooltip>
+        <Tooltip v-if="canOpen">
+          <TooltipTrigger as-child>
+            <button class="bg-primary text-primary-foreground hover:bg-primary/90 focus-visible:ring-ring ml-1 flex h-6 items-center gap-1 rounded-md px-2 text-xs font-medium outline-none transition-colors focus-visible:ring-2" aria-label="Open record" @click="$emit('open')">
+              Open <ArrowRight class="size-3.5" aria-hidden="true" />
+            </button>
+          </TooltipTrigger>
+          <TooltipContent>Open the full record</TooltipContent>
+        </Tooltip>
         <Tooltip>
           <TooltipTrigger as-child>
             <button :class="iconButton" aria-label="Close details" @click="$emit('close')"><X class="size-3.5" aria-hidden="true" /></button>
@@ -79,37 +93,44 @@ const iconButton = 'text-muted-foreground hover:bg-accent hover:text-foreground 
           <TooltipContent>Close details</TooltipContent>
         </Tooltip>
       </header>
-      <div class="flex flex-col gap-2 border-t px-3 py-3">
+      <div class="flex flex-col gap-1.5 border-t px-3 pt-3 pb-2">
         <h3 class="text-[15px] leading-snug font-semibold [overflow-wrap:anywhere]">{{ title }}</h3>
-        <div v-if="status || meta" class="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <StatusBadge v-if="status" :status="status.key" :label="status.label" />
-          <span v-if="meta" class="text-muted-foreground text-xs" :title="metaTitle">{{ meta }}</span>
+        <div v-if="status"><StatusBadge :status="status.key" :label="status.label" /></div>
+      </div>
+      <div class="px-3 pb-2.5">
+        <button
+          class="text-foreground/80 hover:text-foreground focus-visible:ring-ring -ml-1 mb-0.5 flex h-6 items-center gap-1 rounded-md px-1 text-xs font-medium outline-none transition-colors focus-visible:ring-2"
+          :aria-expanded="propertiesOpen"
+          @click="propertiesOpen = !propertiesOpen"
+        >
+          Properties
+          <ChevronDown class="text-muted-foreground size-3 transition-transform duration-(--duration-base) ease-(--ease-out)" :class="propertiesOpen ? undefined : '-rotate-90'" aria-hidden="true" />
+        </button>
+        <div class="grid transition-[grid-template-rows] duration-(--duration-base) ease-(--ease-out)" :class="propertiesOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'">
+          <div class="min-h-0 overflow-hidden" :inert="!propertiesOpen">
+            <dl v-if="facts.length > 0" class="-mx-1.5 flex flex-col" :style="{ '--label-width': labelWidth }">
+              <div v-for="fact in facts" :key="fact.label" class="group/fact hover:bg-muted/60 grid min-h-[30px] grid-cols-[var(--label-width)_minmax(0,1fr)_1.25rem] items-center gap-x-2 rounded-md px-1.5 py-0.5 text-xs transition-colors">
+                <dt class="text-muted-foreground truncate whitespace-nowrap" :title="fact.label">{{ fact.label }}</dt>
+                <dd class="flex min-w-0 gap-2" :class="fact.long ? 'items-start' : 'items-center'">
+                  <component :is="fact.icon" class="text-muted-foreground size-3.5 shrink-0" aria-hidden="true" />
+                  <!-- One line, cut with an ellipsis and the whole text in the tooltip; only Long text may wrap, to three lines. -->
+                  <span class="min-w-0" :class="fact.long ? 'line-clamp-3 whitespace-pre-wrap [overflow-wrap:anywhere]' : 'truncate'" :title="fact.text">{{ fact.text }}</span>
+                </dd>
+                <button
+                  class="text-muted-foreground hover:text-foreground focus-visible:ring-ring flex size-5 items-center justify-center rounded-md opacity-0 transition-opacity outline-none group-hover/fact:opacity-100 focus-visible:opacity-100 focus-visible:ring-2"
+                  :aria-label="`Copy ${fact.label}`"
+                  @click="copy(fact.text)"
+                ><Copy class="size-3" aria-hidden="true" /></button>
+              </div>
+            </dl>
+            <p v-else class="text-muted-foreground px-0.5 py-1 text-xs">Nothing else is filled in yet.</p>
+          </div>
         </div>
-        <ActionButton v-if="canOpen" kind="primary" density="row" class="mt-1 w-fit self-start" label="Open record" icon="arrow-right" @press="$emit('open')" />
       </div>
     </section>
 
-    <ContextCard v-model:open="propertiesOpen" title="Properties">
-      <dl v-if="facts.length > 0" class="-mx-1.5 flex flex-col">
-        <div v-for="fact in facts" :key="fact.label" class="group/fact hover:bg-muted/60 grid min-h-8 grid-cols-[7.5rem_minmax(0,1fr)_1.25rem] items-center gap-x-2 rounded-md px-1.5 py-1 text-xs transition-colors">
-          <dt class="text-muted-foreground truncate whitespace-nowrap" :title="fact.label">{{ fact.label }}</dt>
-          <dd class="flex min-w-0 gap-2" :class="fact.long ? 'items-start' : 'items-center'">
-            <component :is="fact.icon" class="text-muted-foreground size-3.5 shrink-0" aria-hidden="true" />
-            <!-- One line, cut with an ellipsis and the whole text in the tooltip; only Long text may wrap, to three lines. -->
-            <span class="min-w-0" :class="fact.long ? 'line-clamp-3 whitespace-pre-wrap [overflow-wrap:anywhere]' : 'truncate'" :title="fact.text">{{ fact.text }}</span>
-          </dd>
-          <button
-            class="text-muted-foreground hover:text-foreground focus-visible:ring-ring flex size-5 items-center justify-center rounded-md opacity-0 transition-opacity outline-none group-hover/fact:opacity-100 focus-visible:opacity-100 focus-visible:ring-2"
-            :aria-label="`Copy ${fact.label}`"
-            @click="copy(fact.text)"
-          ><Copy class="size-3" aria-hidden="true" /></button>
-        </div>
-      </dl>
-      <p v-else class="text-muted-foreground text-xs">Nothing else is filled in yet.</p>
-    </ContextCard>
-
     <ContextCard v-if="images.length > 0" :title="images.length > 1 ? `Images · ${images.length}` : 'Image'" :collapsible="false">
-      <div class="grid gap-3">
+      <div class="grid gap-2.5">
         <figure v-for="image in images" :key="image.path" class="flex flex-col gap-1.5">
           <WorkspaceImage :path="image.path" :alt="image.alt" contain class="bg-muted aspect-[4/3] w-full rounded-md border" />
           <figcaption class="text-muted-foreground text-xs">{{ image.alt || image.label }}</figcaption>
@@ -117,12 +138,14 @@ const iconButton = 'text-muted-foreground hover:bg-accent hover:text-foreground 
       </div>
     </ContextCard>
 
-    <ContextCard v-if="activity.length > 0 || activityNote" v-model:open="activityOpen" title="Activity">
+    <!-- Who last edited it belongs with what happened to it. -->
+    <ContextCard v-if="meta || activity.length > 0 || activityNote" v-model:open="activityOpen" title="Activity">
       <template #action>
         <button v-if="canOpen && activity.length > 0" class="text-muted-foreground hover:text-foreground focus-visible:ring-ring rounded-md px-1.5 text-xs outline-none transition-colors focus-visible:ring-2" @click="$emit('open')">See all</button>
       </template>
+      <p v-if="meta" class="text-muted-foreground mb-2 text-xs" :title="metaTitle">{{ meta }}</p>
       <p v-if="activityNote" class="text-muted-foreground text-xs">{{ activityNote }}</p>
-      <ol v-else class="flex flex-col gap-2">
+      <ol v-else class="flex flex-col gap-1.5">
         <li v-for="line in shown" :key="line.key" class="flex items-start gap-2 text-xs leading-5">
           <component :is="lineIcons[line.kind]" class="text-muted-foreground mt-[3px] size-3.5 shrink-0" aria-hidden="true" />
           <details v-if="line.changes.length > 1" class="min-w-0 flex-1">

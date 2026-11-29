@@ -99,7 +99,7 @@ const dirty = computed(() => loaded.value && draftSignature() !== savedSignature
 function fillFrom(appearance: Appearance) {
   preset.value = appearance.preset || 'ink'
   chartPalette.value = appearance.chartPalette || (appearance.chartColors.length > 0 ? 'custom' : 'match')
-  accentHex.value = appearance.preset === 'custom' && appearance.accent ? oklchToHex(appearance.accent) : oklchToHex('oklch(0.21 0.006 285.885)')
+  accentHex.value = appearance.preset === 'custom' && appearance.accent ? oklchToHex(appearance.accent) : oklchToHex('oklch(0.208 0.042 265.755)')
   charts.value = [0, 1, 2, 3, 4].map((i) => {
     const raw = appearance.chartColors[i] ?? ''
     if (!raw) return ''
@@ -155,9 +155,9 @@ function paneVars(dark: boolean): Record<string, string> | undefined {
   if (preset.value === 'custom' && preview) {
     const primary = dark ? preview.dark : preview.light
     vars['--primary'] = primary
-    vars['--primary-foreground'] = dark ? 'oklch(0.21 0.006 285.885)' : 'oklch(0.985 0 0)'
+    vars['--primary-foreground'] = dark ? 'oklch(0.208 0.042 265.755)' : 'oklch(0.984 0.003 247.858)'
     vars['--sidebar-primary'] = primary
-    vars['--sidebar-primary-foreground'] = dark ? 'oklch(0.21 0.006 285.885)' : 'oklch(0.985 0 0)'
+    vars['--sidebar-primary-foreground'] = dark ? 'oklch(0.208 0.042 265.755)' : 'oklch(0.984 0.003 247.858)'
   }
   if (chartPalette.value === 'custom' && candidate.value) {
     if (preset.value === 'custom') Object.assign(vars, dark ? MATCH_RAMP_VARS_DARK : MATCH_RAMP_VARS)

@@ -57,3 +57,36 @@ describe('table search wiring', () => {
     expect(el.querySelector('input')).toBeNull()
   })
 })
+describe('total row and keyboard', () => {
+  const rows = [
+    { id: 'a', name: 'Alpha', amount: '10.10' },
+    { id: 'b', name: 'Beta', amount: '20.20' },
+    { id: 'c', name: 'Gamma', amount: '0.01' },
+  ]
+  const columns = [
+    { accessorKey: 'name', header: 'Name' },
+    { accessorKey: 'amount', header: 'Amount', meta: { numeric: true, total: true } },
+  ]
+  it('sums the marked columns in exact decimals', async () => {
+    const el = await mountTable({ columns, data: rows, getRowId: (row: { id: string }) => row.id })
+    const total = el.querySelector('[data-total-row]')
+    expect(total?.textContent).toContain('Total on this page')
+    expect(total?.textContent).toContain('30.31')
+  })
+  it('shows no total row when no column asks for one', async () => {
+    const el = await mountTable({ columns: [{ accessorKey: 'name', header: 'Name' }], data: rows, getRowId: (row: { id: string }) => row.id })
+    expect(el.querySelector('[data-total-row]')).toBeNull()
+  })
+  it('moves focus between rows with the arrow keys', async () => {
+    const el = await mountTable({ columns, data: rows, clickable: true, getRowId: (row: { id: string }) => row.id })
+    const body = [...el.querySelectorAll<HTMLElement>('tbody > tr[data-row-id]')]
+    expect(body).toHaveLength(3)
+    body[0]!.focus()
+    body[0]!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }))
+    expect(document.activeElement).toBe(body[1])
+    body[1]!.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }))
+    expect(document.activeElement).toBe(body[2])
+    body[2]!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }))
+    expect(document.activeElement).toBe(body[1])
+  })
+})

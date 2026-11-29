@@ -157,7 +157,7 @@ function createFromDialog(input: NewRecordTypeInput, complete: (saved: boolean) 
 </script>
 
 <template>
-  <div data-page-main class="min-w-0 flex-1 p-4 pb-20 sm:min-h-0 sm:overflow-y-auto sm:p-6 lg:p-8">
+  <div data-page-main class="min-w-0 flex-1 p-4 pb-20 sm:min-h-0 sm:overflow-y-auto sm:p-5 lg:p-6">
     <!-- The persistent Build caption (§7): quiet, always there in Build so
     the mode is never ambiguous. Hidden from assistive tech: the mode
     switch already announces the mode. -->

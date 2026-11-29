@@ -623,7 +623,7 @@ function stepContext(by: number) {
 const contextMeta = computed(() => {
   const record = contextRecord.value
   if (!record) return ''
-  return `Updated ${relativeTime(record.updatedAt)}${record.modifiedBy ? ` by ${record.modifiedBy}` : ''}`
+  return `Last edited ${relativeTime(record.updatedAt)}${record.modifiedBy ? ` by ${record.modifiedBy}` : ''}`
 })
 const contextMetaTitle = computed(() => (contextRecord.value ? formatWhenFull(contextRecord.value.updatedAt) : ''))
 const contextStatus = computed(() => {
@@ -1889,7 +1889,7 @@ async function applySettle() {
       <div class="view-head"><div><h1>{{ recordType.label }}</h1><p v-if="recordType.description" class="lead">{{ recordType.description }}</p></div><ActionButton v-if="canCreate" kind="primary" label="New record" icon="plus" @press="openRecord('new')" /></div>
       <PullToRefresh :refreshing="loading" @refresh="load(false)">
         <TableMetrics :items="metricItems" :active-key="appliedListId" @pick="pickMetric" />
-        <div class="mb-3 flex flex-wrap items-center gap-2">
+        <div class="mb-2 flex flex-wrap items-center gap-2">
           <ActionButton kind="secondary" density="row" label="Advanced filter" icon="list-filter" :counter="advancedExpr !== '' ? 1 : null" @press="openAdvanced" />
           <ActionButton v-if="advancedExpr !== ''" kind="quiet" density="row" label="Clear filter" icon="x" @press="clearAdvanced" />
         </div>

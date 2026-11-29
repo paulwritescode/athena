@@ -9,10 +9,17 @@
 // sorting and columns move into one drawer and selection is a long-press
 // with a bottom action bar. Column meta: label (stacked row name),
 // hideOnMobile (drops from stacked rows), numeric (right-aligned tabular),
-// center, hideable (in the Columns list, default true).
+// center, hideable (in the Columns list, default true), total (a Total row
+// sums the column over the rows on the page, in exact decimals). Resizable
+// tables with a width key also let people drag headers to reorder columns and
+// pick Compact or Comfortable rows; both are remembered per browser. Rows take
+// the arrow keys, and Ctrl or Cmd+C copies the row (or every ticked row) as
+// tab-separated text.
 <script setup lang="ts" generic="TData extends RowData">
 import { computed, onUnmounted, ref, useSlots, watch } from 'vue'
 import { useMediaQuery } from '@vueuse/core'
+import { toast } from 'vue-sonner'
+import { addDecimalStrings } from '@/decimals'
 import {
   FlexRender,
   useTable,
@@ -34,6 +41,9 @@ import {
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
@@ -54,7 +64,7 @@ import type { Component } from 'vue'
 export type TableFilterOption = { value: string; label: string }
 export type TableFilter = { id: string; label: string; options: TableFilterOption[]; selected: string[]; hint?: GlossaryKey }
 export type ServerPaging = { page: number; total?: number | null; hasNext: boolean }
-export type DataTableColumnMeta = { label?: string; hideOnMobile?: boolean; numeric?: boolean; center?: boolean; hideable?: boolean }
+export type DataTableColumnMeta = { label?: string; hideOnMobile?: boolean; numeric?: boolean; center?: boolean; hideable?: boolean; total?: boolean }
 
 const features = dataTableFeatures
 type DataColumn<T extends RowData> = DataTableColumn<T>
@@ -193,10 +203,63 @@ watch(columnSizing, (value) => {
   }
 }, { deep: true })
 
+// Column order (drag a header) and row height, remembered beside the widths.
+function loadPref<T>(suffix: string, fallback: T, valid: (value: unknown) => value is T): T {
+  if (!props.widthKey || typeof globalThis.localStorage === 'undefined') return fallback
+  try {
+    const parsed: unknown = JSON.parse(globalThis.localStorage.getItem(`${props.widthKey}:${suffix}`) ?? 'null')
+    return valid(parsed) ? parsed : fallback
+  } catch {
+    return fallback
+  }
+}
+function savePref(suffix: string, value: unknown) {
+  if (!props.widthKey || typeof globalThis.localStorage === 'undefined') return
+  try {
+    globalThis.localStorage.setItem(`${props.widthKey}:${suffix}`, JSON.stringify(value))
+  } catch {
+    // Private browsing must never break the table.
+  }
+}
+const columnOrder = ref<string[]>(loadPref('order', [], (value): value is string[] => Array.isArray(value) && value.every((item) => typeof item === 'string')))
+const density = ref<'compact' | 'comfortable'>(loadPref('density', 'comfortable', (value): value is 'compact' | 'comfortable' => value === 'compact' || value === 'comfortable'))
+const rowPad = computed(() => (density.value === 'compact' ? 'py-1' : 'py-2'))
+const reorderable = computed(() => props.resizable && props.widthKey !== '' && !isPhone.value)
+function orderedColumns(): DataColumn<TData>[] {
+  const visible = props.columns.filter((column) => !hiddenIds.value.has(columnId(column)))
+  if (columnOrder.value.length === 0) return visible
+  const rank = (column: DataColumn<TData>) => {
+    const at = columnOrder.value.indexOf(columnId(column))
+    return at === -1 ? Number.MAX_SAFE_INTEGER : at
+  }
+  // Columns the saved order has not seen keep their default place, after it.
+  return visible.map((column, index) => ({ column, index })).sort((a, b) => rank(a.column) - rank(b.column) || a.index - b.index).map((item) => item.column)
+}
+let dragId = ''
+const dropTarget = ref('')
+function moveColumn(from: string, to: string) {
+  if (!from || !to || from === to) return
+  const ids = orderedColumns().map(columnId)
+  const fromAt = ids.indexOf(from)
+  const toAt = ids.indexOf(to)
+  if (fromAt === -1 || toAt === -1) return
+  ids.splice(toAt, 0, ...ids.splice(fromAt, 1))
+  columnOrder.value = ids
+  savePref('order', ids)
+}
+function resetColumnOrder() {
+  columnOrder.value = []
+  savePref('order', [])
+}
+function setDensity(value: unknown) {
+  if (value !== 'compact' && value !== 'comfortable') return
+  density.value = value
+  savePref('density', value)
+}
 const sorting = ref<SortingState>([])
 const table = useTable({
   features,
-  get columns() { return props.columns.filter((column) => !hiddenIds.value.has(columnId(column))) },
+  get columns() { return orderedColumns() },
   get data() { return props.data },
   getRowId: (row: TData, index: number) => rowKey(row, index),
   columnResizeMode: 'onChange',
@@ -438,6 +501,54 @@ const tableWidth = computed(() => {
   const fixed = (hasBulk.value ? 40 : 0) + (props.showRowNumbers ? 48 : 0) + (hasRowActions.value ? 48 : 0)
   return `${table.getTotalSize() + fixed}px`
 })
+// Keyboard: arrows move between rows, Home and End jump to the first and last.
+function onRowArrow(event: KeyboardEvent) {
+  const row = event.currentTarget as HTMLElement | null
+  if (!row) return
+  const rows = [...(row.parentElement?.querySelectorAll<HTMLElement>(':scope > tr[tabindex]') ?? [])]
+  const at = rows.indexOf(row)
+  const target = event.key === 'ArrowDown' ? rows[at + 1] : event.key === 'ArrowUp' ? rows[at - 1] : event.key === 'Home' ? rows[0] : rows[rows.length - 1]
+  if (!target) return
+  event.preventDefault()
+  target.focus()
+}
+// Copy: the focused row, or every ticked row, as tab-separated cell text.
+async function copyRows(event: KeyboardEvent) {
+  if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== 'c') return
+  if (window.getSelection()?.toString()) return
+  const focused = (event.target as HTMLElement | null)?.closest<HTMLElement>('tbody > tr[data-row-id]')
+  const ids = selected.value.size > 0 ? [...selected.value] : focused?.dataset.rowId ? [focused.dataset.rowId] : []
+  if (ids.length === 0) return
+  const body = (event.currentTarget as HTMLElement).querySelector('tbody')
+  const lines = ids.flatMap((id) => {
+    const row = body?.querySelector<HTMLElement>(`tr[data-row-id="${CSS.escape(id)}"]`)
+    if (!row) return []
+    return [[...row.querySelectorAll<HTMLElement>('td[data-cell="data"]')].map((cell) => (cell.innerText ?? '').replace(/\s+/g, ' ').trim()).join('\t')]
+  })
+  if (lines.length === 0) return
+  event.preventDefault()
+  try {
+    await navigator.clipboard.writeText(lines.join('\n'))
+    toast.success(lines.length === 1 ? 'Copied the row' : `Copied ${lines.length} rows`)
+  } catch {
+    toast.error('Could not copy. Select the text and copy it by hand.')
+  }
+}
+// Total row: exact sums of the columns marked total, over the rows on this page.
+const totals = computed(() => {
+  const sums = new Map<string, string>()
+  for (const column of table.getAllLeafColumns()) {
+    if (!(column.columnDef.meta as DataTableColumnMeta | undefined)?.total) continue
+    let sum = '0'
+    let any = false
+    for (const row of pageRows.value) {
+      const value = String(row.getValue(column.id) ?? '').trim()
+      if (/^-?\d+(\.\d+)?$/.test(value)) { sum = addDecimalStrings(sum, value); any = true }
+    }
+    if (any) sums.set(column.id, sum)
+  }
+  return sums
+})
 const bodyColumnCount = computed(() => table.getAllColumns().length + (hasBulk.value ? 1 : 0) + (props.showRowNumbers ? 1 : 0) + (hasRowActions.value ? 1 : 0))
 const activeFilterCount = computed(() => props.filters.reduce((count, filter) => count + filter.selected.length, 0) + (props.search.trim() !== '' ? 1 : 0))
 </script>
@@ -512,6 +623,16 @@ const activeFilterCount = computed(() => props.filters.reduce((count, filter) =>
                 >
                   {{ column.label }}
                 </DropdownMenuCheckboxItem>
+                <template v-if="reorderable">
+                  <DropdownMenuSeparator />
+                  <DropdownMenuLabel class="text-muted-foreground text-xs font-normal">Row height</DropdownMenuLabel>
+                  <DropdownMenuRadioGroup :model-value="density" @update:model-value="setDensity">
+                    <DropdownMenuRadioItem value="compact">Compact</DropdownMenuRadioItem>
+                    <DropdownMenuRadioItem value="comfortable">Comfortable</DropdownMenuRadioItem>
+                  </DropdownMenuRadioGroup>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem :disabled="columnOrder.length === 0" @select="resetColumnOrder">Reset column order</DropdownMenuItem>
+                </template>
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
@@ -519,7 +640,7 @@ const activeFilterCount = computed(() => props.filters.reduce((count, filter) =>
         </div>
       </template>
     </div>
-    <div class="datatable-frame datatable-stacked overflow-auto rounded-lg border bg-card" :class="{ 'is-selecting': selectMode }">
+    <div class="datatable-frame datatable-stacked overflow-auto rounded-lg border bg-card" :class="{ 'is-selecting': selectMode }" @keydown="copyRows">
       <Table :style="tableWidth ? { width: tableWidth } : undefined" :class="resizable ? 'datatable-grid' : undefined">
         <colgroup v-if="resizable">
           <col v-if="hasBulk" style="width: 40px" />
@@ -546,7 +667,14 @@ const activeFilterCount = computed(() => props.filters.reduce((count, filter) =>
               v-for="header in headerGroup.headers"
               :key="header.id"
               :colspan="header.colSpan"
-              :class="['text-muted-foreground relative px-4 font-medium', numericColumn(header.column) ? 'text-right tabular-nums' : centerColumn(header.column) ? 'text-center' : undefined]"
+              :draggable="reorderable && !header.isPlaceholder"
+              :title="reorderable ? 'Drag to move this column' : undefined"
+              :class="['text-muted-foreground relative px-4 font-medium', numericColumn(header.column) ? 'text-right tabular-nums' : centerColumn(header.column) ? 'text-center' : undefined, dropTarget === header.column.id ? 'shadow-[inset_2px_0_0_var(--primary)]' : undefined]"
+              @dragstart="dragId = header.column.id"
+              @dragover.prevent="dropTarget = header.column.id"
+              @dragleave="dropTarget = ''"
+              @drop.prevent="moveColumn(dragId, header.column.id); dropTarget = ''; dragId = ''"
+              @dragend="dropTarget = ''; dragId = ''"
             >
               <Button
                 v-if="!header.isPlaceholder && header.column.getCanSort()"
@@ -598,6 +726,7 @@ const activeFilterCount = computed(() => props.filters.reduce((count, filter) =>
               v-for="(row, index) in pageRows"
               :key="row.id"
               :tabindex="clickable && !(selectMode && isPhone) ? 0 : undefined"
+              :data-row-id="row.id"
               :data-state="isSelected(row.id) ? 'selected' : undefined"
               :data-active="activeId !== '' && row.id === activeId ? 'true' : undefined"
               :aria-current="activeId !== '' && row.id === activeId ? 'true' : undefined"
@@ -606,6 +735,10 @@ const activeFilterCount = computed(() => props.filters.reduce((count, filter) =>
                 clickable && !(selectMode && isPhone) ? 'cursor-pointer focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none' : undefined,
               ]"
               @click="onRowClick($event, row.original as TData, row.id)"
+              @keydown.down="onRowArrow"
+              @keydown.up="onRowArrow"
+              @keydown.home="onRowArrow"
+              @keydown.end="onRowArrow"
               @keydown.enter="onRowKeydown($event, row.original as TData, row.id)"
               @keydown.space.prevent="onRowKeydown($event, row.original as TData, row.id)"
               @touchstart="onTouchStart(row.id)"
@@ -629,7 +762,8 @@ const activeFilterCount = computed(() => props.filters.reduce((count, filter) =>
                 v-for="cell in row.getAllCells()"
                 :key="cell.id"
                 :data-label="stackLabel(cell.column)"
-                :class="['px-4 py-2', hiddenOnMobile(cell.column) ? 'datatable-hide-mobile' : undefined, numericColumn(cell.column) ? 'text-right tabular-nums' : centerColumn(cell.column) ? 'text-center' : 'text-left']"
+                data-cell="data"
+                :class="['px-4', rowPad, hiddenOnMobile(cell.column) ? 'datatable-hide-mobile' : undefined, numericColumn(cell.column) ? 'text-right tabular-nums' : centerColumn(cell.column) ? 'text-center' : 'text-left']"
               >
                 <FlexRender :cell="cell" />
               </TableCell>
@@ -658,6 +792,19 @@ const activeFilterCount = computed(() => props.filters.reduce((count, filter) =>
                   </DropdownMenuContent>
                 </DropdownMenu>
               </TableCell>
+            </TableRow>
+            <TableRow v-if="totals.size > 0" class="bg-muted/40 hover:bg-muted/40 border-t font-medium" data-total-row>
+              <TableCell v-if="hasBulk" class="datatable-select-cell" />
+              <TableCell v-if="showRowNumbers" class="datatable-rownum-cell" />
+              <TableCell
+                v-for="(column, columnIndex) in table.getAllLeafColumns()"
+                :key="`total:${column.id}`"
+                :class="['px-4', rowPad, numericColumn(column) ? 'text-right tabular-nums' : 'text-left']"
+              >
+                <span v-if="totals.has(column.id)" class="tabular-nums">{{ totals.get(column.id) }}</span>
+                <span v-else-if="columnIndex === 0" class="text-muted-foreground text-xs font-normal">Total on this page</span>
+              </TableCell>
+              <TableCell v-if="hasRowActions" class="datatable-actions-cell" />
             </TableRow>
           </template>
           <TableEmpty v-else-if="filtered || hasActiveFilters" :colspan="bodyColumnCount">

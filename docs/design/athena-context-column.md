@@ -13,31 +13,30 @@ A page-owned region to the right of the work. It exists only while a page has so
 | Gap between cards | 8 px | One step of the spacing scale; never a divider line. |
 | Card radius | 8 px (`rounded-lg`) | One step tighter than the 12 px canvas card it sits on. |
 | Card edge | 1 px `--border`, `--card` fill | Hairline, no heavier border. |
-| Card title row | 32 px tall, 12 px left padding, 6 px right padding | Title and actions share one baseline. |
-| Card body | 12 px side padding, 12 px bottom | Content lines up under the title's first letter. |
-| Property row | min 32 px, 6 px side padding inside a −6 px margin | Linear's rows sit about 35 px apart in the capture. The hover tint reaches the card padding edge; text stays on the 12 px line. |
+| Card title row | 32 px tall (the record card's title bar is 36 px), 12 px left padding, 6 px right padding | Title and actions share one baseline. |
+| Card body | 12 px side padding, 10 px bottom | Content lines up under the title's first letter. Spacing stays tight: 8 px between cards, 6 px between activity lines, 30 px property rows. |
+| Property row | min 30 px, 6 px side padding inside a −6 px margin | Linear's rows sit about 35 px apart in the capture. The hover tint reaches the card padding edge; text stays on the 12 px line. |
 | Activity line | 20 px line height, 8 px between lines | One sentence per line. |
 
 ## Sections, in order
-1. **Record card.** List icon and name (12 px medium), the row position ("1 of 25"), step up, step down and close. Under a hairline: the title (15 px semibold, wraps anywhere), the status badge and one muted line ("Updated 7w ago by Amina", full stamp in a tooltip), then the one primary action.
-2. **Properties.** Label and value rows. Fields with no value are left out; the card says "Nothing else is filled in yet" when none remain.
-3. **Image or Images.** A figure per image field, 4:3, contained, with its alt text as the caption. Not collapsible.
-4. **Activity.** The last five lines, "See all" at the far right of the title row opening the record's full history.
-5. **Progress (planned).** Mini figures and a breakdown, below.
+Information is grouped by what a person does with it: the thing and its facts together, then what happened to it.
+1. **The record card.** The **title bar** (36 px) says where you are and holds every control, in the same place on every record: list icon and name (12 px medium), the row position ("1 of 25"), step up, step down, the one primary action **Open** (a 24 px filled button, right of the steppers), then close. Under a hairline: the record's name (15 px semibold), its status badge, and its **Properties** (collapsible, label and value rows). The name and its properties are one card; nothing about who edited sits between them.
+2. **Image or Images.** A figure per image field, 4:3, contained, with its alt text as the caption. Not collapsible.
+3. **Activity.** Who last edited comes first as one muted line ("Last edited 4h ago by Amina"), then the last five events. "See all" at the far right of the title row opens the record's full history.
+4. **Progress (planned).** Mini figures and a breakdown, below.
 
-A section the page has nothing for is absent, not empty. Collapsible cards carry a 12 px chevron right after the title; collapsed state does not persist yet.
+A section the page has nothing for is absent, not empty. Collapsible parts carry a 12 px chevron right after the title; collapsed state does not persist yet.
 
 ## Alignment of icons
 - Every icon in the column is 14 px (`size-3.5`), stroke as the Lucide default, `--muted-foreground`. Header icons and row icons use the same size, so a column of icons reads as one rail.
-- In Properties the label column is a fixed 120 px, so every value icon starts at the same x. Value text starts 8 px after its icon.
+- In Properties the label column is as wide as the longest label (6.5 to 11 rem), so every value icon starts at the same x. Value text starts 8 px after its icon.
 - **One line, always.** A label never wraps and a value never wraps: both are cut with an ellipsis and the whole text is in the tooltip (Linear does the same: "Cloud Solutions Architect — NoSQL Assessm…"). Only a Long text field may wrap, to three lines. Nothing in the column is centred; text, icons and buttons align to the left edge.
 - In Activity the icon sits 3 px below the line top, which centres it on the first line's x-height. Text never wraps under the icon.
 - Icon-only buttons are 24 px square with a 6 px radius; their icon is still 14 px. Two icon buttons are never closer than 4 px.
 - Icons carry meaning by shape. Colour is only for status and destructive states, through the status tokens, always with words.
 
 ## Placement of buttons
-- Row stepper (up, down) and close: top right of the record card, in that order, ghost icon buttons with tooltips. The position text sits just left of them.
-- One primary action per column ("Open record"), its natural width and left-aligned, inside the record card under the title and meta. It never moves.
+- Everything that acts on the record lives in the title bar, left to right: position text, step up, step down, **Open** (the one primary action, filled, 24 px tall), close. The bar is the same on every record, so Open is always in the same place.
 - Section actions (a "+", "See all"): top right of that card's title row. "See all" is 12 px muted text, not a button outline.
 - Copy: appears on row hover or focus at the right of a property row, 20 px, 12 px icon. It confirms with a toast.
 - Destructive actions are never in the column. They stay on the record.
@@ -73,9 +72,10 @@ Nothing in Records needs a chart yet, so none exists. When a Record Type exposes
 **Minified metadata** is a single strip of up to three items, 12 px with 14 px icons and 12 px between items: status, owner, and a date or amount. It appears under the record title, and may appear as the second line of a table row. Everything else stays in Properties.
 
 ## Shadow
-- Cards: the hairline plus `0 1px 2px oklch(0 0 0 / 4%)` in light (`--context-card-shadow`). In dark there is no shadow; the edge comes from the lighter card surface and the 10% white border.
-- The column itself has no shadow and no divider.
-- The canvas card around it has no shadow in either theme. Larger shadows stay on floating layers (menus, sheets, dialogs).
+White cards on the white canvas need a drop shadow to read as cards, and dark cards need one to lift off the canvas, so both themes carry it (`--context-card-shadow`):
+- Light: `0 1px 2px` and `0 6px 16px -4px`, both in slate-900 at 6% and 10%, plus the hairline. Cards stay pure white (`oklch(1 0 0)`).
+- Dark: `0 1px 2px` at 40% black and `0 8px 20px -6px` at 50% black, plus the 10% white hairline.
+- The column itself has no shadow and no divider. The canvas card around it has none either. Floating layers (menus, sheets, dialogs) keep their own larger shadows.
 
 ## Motion
 Per the desk philosophy: transform and opacity only, ease-out to enter, reduced motion honoured by the global rule.
