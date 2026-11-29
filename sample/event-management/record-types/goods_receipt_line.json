@@ -5,8 +5,33 @@
   "kind": "child",
   "parentRecordTypeKey": "goods_receipt",
   "fields": [
-    {"key": "ingredient", "label": "Ingredient", "type": "Link", "required": true, "targetRecordTypeKey": "ingredient"},
-    {"key": "quantity", "label": "Quantity", "type": "Number", "required": true, "min": "0"},
-    {"key": "unit", "label": "Unit", "type": "Text", "required": true}
+    {
+      "key": "ingredient",
+      "label": "Ingredient",
+      "type": "Link",
+      "required": true,
+      "targetRecordTypeKey": "ingredient"
+    },
+    {
+      "key": "quantity",
+      "label": "Quantity",
+      "type": "Number",
+      "required": true,
+      "min": "0"
+    },
+    {
+      "key": "unit",
+      "label": "Unit",
+      "type": "Text",
+      "required": true
+    },
+    {
+      "key": "unit_cost",
+      "label": "Unit cost",
+      "type": "Money",
+      "required": true,
+      "currency": "KES",
+      "scale": 2
+    }
   ]
 }

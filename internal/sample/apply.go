@@ -8,6 +8,7 @@ import (
 	"time"
 
 	athenav1 "athena-erp/gen/athena/v1"
+	"athena-erp/internal/ledger"
 	"athena-erp/internal/server"
 )
 
@@ -18,6 +19,18 @@ type Report struct {
 	Accounts    int
 	Periods     int
 	Settings    int
+	Rules       int
+	// Seeded counts the records the seed saved, by Record Type key.
+	Seeded Counts
+}
+
+// Total is how many records the seed saved, child lines included.
+func (r Report) Total() int {
+	n := 0
+	for _, count := range r.Seeded {
+		n += count
+	}
+	return n
 }
 
 // ErrNotEmpty is returned when the Workspace already holds Record Types or
@@ -51,6 +64,11 @@ func Apply(ctx context.Context, k *server.Kernel, s *Sample) (Report, error) {
 			return report, fmt.Errorf("save Record Type %q: %w", key, err)
 		}
 		report.RecordTypes++
+	}
+	counts, rules, err := seedWorkspace(ctx, k, s)
+	report.Seeded, report.Rules = counts, rules
+	if err != nil {
+		return report, fmt.Errorf("seed: %w", err)
 	}
 	return report, nil
 }
@@ -98,6 +116,16 @@ func applyMasters(ctx context.Context, k *server.Kernel, m Masters, report *Repo
 	for _, c := range centres {
 		if _, err := l.SaveCostCentre(ctx, &athenav1.SaveCostCentreRequest{CostCentre: &athenav1.CostCentre{Name: c.Name, Label: c.Label, Company: c.Company, Parent: c.Parent, IsGroup: c.IsGroup}}); err != nil {
 			return fmt.Errorf("cost centre %s: %w", c.Name, err)
+		}
+	}
+	for _, d := range m.Dimensions {
+		if _, err := l.SaveDimension(ctx, &athenav1.SaveDimensionRequest{Dimension: &athenav1.DimensionDefinition{Name: d.Name, Label: d.Label, Members: d.Members}}); err != nil {
+			return fmt.Errorf("dimension %s: %w", d.Name, err)
+		}
+	}
+	for _, f := range m.UoMFamilies {
+		if err := k.SaveUoMFamily(ctx, ledger.UoMFamily{Name: f.Name, Label: f.Label, BaseUnit: f.BaseUnit}); err != nil {
+			return fmt.Errorf("unit family %s: %w", f.Name, err)
 		}
 	}
 	fy := m.FiscalYear

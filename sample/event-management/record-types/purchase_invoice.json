@@ -1,7 +1,7 @@
 {
   "key": "purchase_invoice",
   "label": "Purchase invoice",
-  "description": "One supplier invoice. Submitting numbers and posts it. KRA eTIMS e-invoicing stays out of beta (Z1).",
+  "description": "One supplier invoice. Submitting numbers and posts it.",
   "kind": "document",
   "class": "posting",
   "submittable": true,

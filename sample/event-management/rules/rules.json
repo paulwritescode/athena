@@ -1,0 +1,16 @@
+{
+  "comment": "fixtureLinks name seeded records whose ids replace the FIXTURE_ tokens in a Rule's fixtures when it is saved, because a fixture's links must exist (the Rules are saved once the seed has made them). Rules the applier saves through RuleService. Posting Rules post through the kernel's engine (ADR-0023); builder Rules carry condition trees (ADR-0034) and are saved after the seed so the seed itself is not blocked by them.",
+  "fixtureLinks": {
+    "FIXTURE_CLIENT": "client:zuri",
+    "FIXTURE_SUPPLIER": "supplier:fresh",
+    "FIXTURE_EVENT": "event:launch",
+    "FIXTURE_INGREDIENT": "ingredient:rice"
+  },
+  "posting": [
+    {"key": "sales_invoice_post", "label": "Post a sales invoice", "recordType": "sales_invoice", "file": "sales_invoice_post.star"},
+    {"key": "purchase_invoice_post", "label": "Post a purchase invoice", "recordType": "purchase_invoice", "file": "purchase_invoice_post.star"},
+    {"key": "payment_post", "label": "Post a payment", "recordType": "payment", "file": "payment_post.star"},
+    {"key": "goods_receipt_stock", "label": "Book received ingredients into stock", "recordType": "goods_receipt", "file": "goods_receipt_stock.star"},
+    {"key": "stock_issue_stock", "label": "Book issued ingredients out of stock", "recordType": "stock_issue", "file": "stock_issue_stock.star"}
+  ]
+}

@@ -1,0 +1,5 @@
+{
+  "comment": "Invented name pools for the generated guest list. Every guest is a fixed pairing of one first and one last name by position; no entry is meant to be a real person.",
+  "first": ["Wanjiru", "Kamau", "Achieng", "Otieno", "Njeri", "Mwangi", "Akinyi", "Odhiambo", "Wambui", "Chebet", "Kiprop", "Amina", "Hassan", "Fatuma", "Juma", "Mutua", "Mumbua", "Nyambura", "Karanja", "Atieno", "Omondi", "Naliaka", "Wekesa", "Zawadi", "Baraka", "Imani", "Neema", "Faraja", "Jabali", "Tumaini"],
+  "last": ["Kariuki", "Maina", "Ochieng", "Wafula", "Mutiso", "Koech", "Rotich", "Abdi", "Ali", "Kimani", "Njoroge", "Owino", "Onyango", "Wangari", "Cheruiyot", "Barasa", "Mwende", "Kilonzo", "Gitau", "Waweru", "Okello", "Nyaga", "Muriithi", "Langat", "Bett", "Mohamed", "Salim", "Nduta", "Wairimu", "Simiyu"]
+}

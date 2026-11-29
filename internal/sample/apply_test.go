@@ -2,6 +2,7 @@ package sample
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"testing"
 
@@ -14,9 +15,16 @@ import (
 
 // openFresh opens a kernel on a new, empty throwaway database.
 func openFresh(t *testing.T) (*server.Kernel, context.Context) {
+	k, ctx, _ := openFreshDB(t)
+	return k, ctx
+}
+
+// openFreshDB is openFresh that also hands back the database, for tests
+// that read the books and the stock ledger directly.
+func openFreshDB(t *testing.T) (*server.Kernel, context.Context, *sql.DB) {
 	t.Helper()
 	auth.DefaultParams = auth.Params{MemoryKiB: 8 * 1024, Time: 1, Threads: 1}
-	_, cfg := testdb.NewWithConfig(t)
+	db, cfg := testdb.NewWithConfig(t)
 	endpoint, err := workspace.ParseDatabaseURL(cfg.FormatDSN())
 	if err != nil {
 		t.Fatal(err)
@@ -27,7 +35,7 @@ func openFresh(t *testing.T) (*server.Kernel, context.Context) {
 		t.Fatalf("open kernel: %v", err)
 	}
 	t.Cleanup(func() { _ = k.Close() })
-	return k, ctx
+	return k, ctx, db
 }
 
 func TestLoadEventManagement(t *testing.T) {

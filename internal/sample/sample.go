@@ -76,6 +76,8 @@ type Sample struct {
 	Order     []string
 	Lifetimes map[string]server.Lifetime
 	Masters   Masters
+	Rules     RuleSet
+	Seed      *Seed
 }
 
 // Load reads the named sample from the embedded definitions.
@@ -148,6 +150,12 @@ func loadFrom(root fs.FS, dir, name string) (*Sample, error) {
 		return nil, err
 	}
 	sample.Masters = masters
+	if sample.Rules, err = loadRules(root, dir, name, sample.Types); err != nil {
+		return nil, err
+	}
+	if sample.Seed, err = loadSeed(root, dir); err != nil {
+		return nil, fmt.Errorf("sample %q: %w", name, err)
+	}
 	order, err := saveOrder(keys, func(key string) []string {
 		return append(append([]string{}, linkTargets(sample.Types[key])...), parentOf(sample.Types[key])...)
 	})

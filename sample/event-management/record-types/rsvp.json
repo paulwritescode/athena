@@ -5,23 +5,86 @@
   "kind": "document",
   "class": "non_posting",
   "fields": [
-    {"key": "invitation", "label": "Invitation", "type": "Link", "required": true, "targetRecordTypeKey": "invitation", "unique": true},
     {
-      "key": "response", "label": "Response", "type": "Enum", "required": true, "defaultValue": "invited",
+      "key": "invitation",
+      "label": "Invitation",
+      "type": "Link",
+      "required": true,
+      "targetRecordTypeKey": "invitation",
+      "unique": true
+    },
+    {
+      "key": "response",
+      "label": "Response",
+      "type": "Enum",
+      "required": true,
+      "defaultValue": "invited",
       "enumValues": [
-        {"value": "invited", "label": "Invited"},
-        {"value": "yes", "label": "Yes"},
-        {"value": "no", "label": "No"},
-        {"value": "maybe", "label": "Maybe"}
+        {
+          "value": "invited",
+          "label": "Invited"
+        },
+        {
+          "value": "yes",
+          "label": "Yes"
+        },
+        {
+          "value": "no",
+          "label": "No"
+        },
+        {
+          "value": "maybe",
+          "label": "Maybe"
+        }
       ]
     },
-    {"key": "plus_ones", "label": "Plus-ones", "type": "Number", "min": "0"},
-    {"key": "dietary", "label": "Dietary need", "type": "Link", "targetRecordTypeKey": "dietary_requirement"},
-    {"key": "allergies_note", "label": "Allergies note", "type": "Long text"},
-    {"key": "needs_parking", "label": "Needs parking", "type": "Checkbox"},
-    {"key": "vehicle_registration", "label": "Vehicle registration", "type": "Text"},
-    {"key": "responded_on", "label": "Responded on", "type": "Date"},
-    {"key": "consent_given", "label": "Consent given", "type": "Checkbox"},
-    {"key": "consent_on", "label": "Consent on", "type": "Date"}
+    {
+      "key": "plus_ones",
+      "label": "Plus-ones",
+      "type": "Number",
+      "min": "0"
+    },
+    {
+      "key": "dietary",
+      "label": "Dietary need",
+      "type": "Link",
+      "targetRecordTypeKey": "dietary_requirement"
+    },
+    {
+      "key": "allergies_note",
+      "label": "Allergies note",
+      "type": "Long text"
+    },
+    {
+      "key": "needs_parking",
+      "label": "Needs parking",
+      "type": "Checkbox"
+    },
+    {
+      "key": "vehicle_registration",
+      "label": "Vehicle registration",
+      "type": "Text"
+    },
+    {
+      "key": "responded_on",
+      "label": "Responded on",
+      "type": "Date"
+    },
+    {
+      "key": "consent_given",
+      "label": "Consent given",
+      "type": "Checkbox"
+    },
+    {
+      "key": "consent_on",
+      "label": "Consent on",
+      "type": "Date"
+    },
+    {
+      "key": "meal_choice",
+      "label": "Meal choice",
+      "type": "Link",
+      "targetRecordTypeKey": "dish"
+    }
   ]
 }

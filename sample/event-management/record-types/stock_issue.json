@@ -3,12 +3,32 @@
   "label": "Stock issue to event",
   "description": "One issue of ingredients from stock to an event's kitchen. Submitting books it out of stock.",
   "kind": "document",
-  "class": "non_posting",
+  "class": "posting",
   "submittable": true,
   "fields": [
-    {"key": "event", "label": "Event", "type": "Link", "required": true, "targetRecordTypeKey": "event"},
-    {"key": "menu", "label": "Menu", "type": "Link", "targetRecordTypeKey": "menu"},
-    {"key": "issued_on", "label": "Issued on", "type": "Date", "required": true},
-    {"key": "issued_by", "label": "Issued by", "type": "Text"}
+    {
+      "key": "event",
+      "label": "Event",
+      "type": "Link",
+      "required": true,
+      "targetRecordTypeKey": "event"
+    },
+    {
+      "key": "menu",
+      "label": "Menu",
+      "type": "Link",
+      "targetRecordTypeKey": "menu"
+    },
+    {
+      "key": "issued_on",
+      "label": "Issued on",
+      "type": "Date",
+      "required": true
+    },
+    {
+      "key": "issued_by",
+      "label": "Issued by",
+      "type": "Text"
+    }
   ]
 }

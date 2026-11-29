@@ -455,11 +455,15 @@ func newCommand(args []string, out io.Writer) error {
 	}
 	fmt.Fprintf(out, "Created %s in %s\nDatabase: %s\n", result.Manifest.Name, result.Root, result.Manifest.Database.Name)
 	if chosen != nil {
-		report, err := applySample(ctx, chosen, result, loaded.Database.Driver, env[workspace.ServerURLEnv])
+		// Seeding saves a few hundred records and submits their vouchers; it
+		// gets its own time budget, not what is left of the creation minute.
+		sampleCtx, stopSample := context.WithTimeout(context.Background(), 15*time.Minute)
+		defer stopSample()
+		report, err := applySample(sampleCtx, chosen, result, loaded.Database.Driver, env[workspace.ServerURLEnv])
 		if err != nil {
 			return fmt.Errorf("the workspace %s was created, but applying the %s sample failed: %w\nThe workspace is half-filled; remove its database and directory and run athena new again", result.Manifest.Name, chosen.Name, err)
 		}
-		fmt.Fprintf(out, "Applied the %s sample (Pack %q): %d Record Types, %d accounts, %d periods\n", chosen.Name, chosen.Pack.Name, report.RecordTypes, report.Accounts, report.Periods)
+		fmt.Fprintf(out, "Applied the %s sample (Pack %q): %d Record Types, %d accounts, %d periods, %d posting Rules, %d records seeded\n", chosen.Name, chosen.Pack.Name, report.RecordTypes, report.Accounts, report.Periods, report.Rules, report.Total())
 	}
 	if result.GitInitialized {
 		fmt.Fprintln(out, "Git repository initialized on main. Commit and add a remote when ready.")

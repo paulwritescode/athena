@@ -5,8 +5,29 @@
   "kind": "master",
   "labelField": "name",
   "fields": [
-    {"key": "name", "label": "Name", "type": "Text", "required": true},
-    {"key": "description", "label": "Description", "type": "Long text"},
-    {"key": "price_per_serving", "label": "Price per serving", "type": "Money", "currency": "KES", "scale": 2}
+    {
+      "key": "name",
+      "label": "Name",
+      "type": "Text",
+      "required": true
+    },
+    {
+      "key": "description",
+      "label": "Description",
+      "type": "Long text"
+    },
+    {
+      "key": "price_per_serving",
+      "label": "Price per serving",
+      "type": "Money",
+      "currency": "KES",
+      "scale": 2
+    },
+    {
+      "key": "allergen",
+      "label": "Contains allergen",
+      "type": "Link",
+      "targetRecordTypeKey": "dietary_requirement"
+    }
   ]
 }

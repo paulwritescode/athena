@@ -1,7 +1,7 @@
 {
   "key": "sales_invoice",
   "label": "Sales invoice",
-  "description": "One invoice to a client. Submitting numbers and posts it. KRA eTIMS e-invoicing stays out of beta (Z1).",
+  "description": "One invoice to a client. Submitting numbers and posts it.",
   "kind": "document",
   "class": "posting",
   "submittable": true,

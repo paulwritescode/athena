@@ -16,6 +16,8 @@ type Masters struct {
 	Branches    []MasterBranch     `json:"branches"`
 	Departments []MasterDepartment `json:"departments"`
 	CostCentres []MasterCostCentre `json:"costCentres"`
+	Dimensions  []MasterDimension  `json:"dimensions"`
+	UoMFamilies []MasterUoMFamily  `json:"uomFamilies"`
 	FiscalYear  MasterFiscalYear   `json:"fiscalYear"`
 	Periods     []MasterPeriod     `json:"periods"`
 	// Book scopes the periods. The sample posts into the statutory book,
@@ -65,6 +67,16 @@ type MasterCostCentre struct {
 	IsGroup bool   `json:"isGroup"`
 }
 
+type MasterDimension struct {
+	Name    string   `json:"name"`
+	Label   string   `json:"label"`
+	Members []string `json:"members"`
+}
+type MasterUoMFamily struct {
+	Name     string `json:"name"`
+	Label    string `json:"label"`
+	BaseUnit string `json:"baseUnit"`
+}
 type MasterFiscalYear struct {
 	Name      string `json:"name"`
 	Label     string `json:"label"`
