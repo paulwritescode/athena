@@ -84,8 +84,8 @@ describe('View hides Build navigation', () => {
     document.body.innerHTML = ''
     await mountRecords(false)
     const text = document.body.textContent ?? ''
-    expect(text).toContain('Nothing to view yet')
+    expect(text).toContain('You do not have access to any records yet')
     expect(text).not.toContain('Go to Build')
-    expect(text).toContain('Lists appear here when someone shares them with you.')
+    expect(text).toContain('Ask an administrator to assign you a role')
   })
 })

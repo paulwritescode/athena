@@ -1495,13 +1495,13 @@ async function applySettle() {
 <template>
   <section class="page-content view-page">
     <div v-if="!recordType" class="empty-builder">
-      <h2>Nothing to view yet</h2>
+      <h2>{{ canBuild ? 'Nothing to view yet' : 'You do not have access to any records yet' }}</h2>
       <!-- View hides all Build navigation: only builders get the way back. -->
       <template v-if="canBuild">
         <p>Define the first form in Build, then add its records here.</p>
         <ActionButton kind="secondary" label="Go to Build" icon="hammer" @press="emit('back')" />
       </template>
-      <p v-else>Lists appear here when someone shares them with you.</p>
+      <p v-else>You are signed in, but no role gives you access to records. Ask an administrator to assign you a role, then refresh this page.</p>
     </div>
 
     <template v-else-if="editing">

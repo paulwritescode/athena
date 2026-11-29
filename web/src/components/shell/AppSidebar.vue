@@ -266,7 +266,7 @@ function badge(entry: PageEntry): string | null {
         </SidebarGroup>
         <SidebarGroup v-if="viewSections.length === 0">
           <SidebarGroupContent>
-            <p class="text-muted-foreground px-2 py-1 text-xs">No saved Record Types.</p>
+            <p class="text-muted-foreground px-2 py-1 text-xs">Nothing shared with you yet.</p>
           </SidebarGroupContent>
         </SidebarGroup>
         <SidebarGroup v-for="section in viewSections" :key="section.key">
