@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import PrimaryCell from '@/components/PrimaryCell.vue'
 import WorkspaceImage from '@/components/WorkspaceImage.vue'
-import { combineRecordFilter, recordFieldHeader, recordFieldText, buildRecordColumns, recordImageValue, stockCellText } from './recordColumns'
+import { combineRecordFilter, humanFields, looksLikeId, recordFieldHeader, recordFieldText, buildRecordColumns, recordImageValue, stockCellText } from './recordColumns'
 import type { Record as RecordMessage } from '@/gen/athena/v1/records_pb'
 import type { Field } from '@/types'
 
@@ -185,5 +185,34 @@ describe('buildRecordColumns', () => {
     const empty = cell({ row: { original: record({}) } })
     expect(empty.props).toMatchObject({ title: 'Untitled' })
     expect(empty.props).not.toHaveProperty('image')
+  })
+})
+
+describe('human-first columns', () => {
+  const uuid = '01a22861-6291-73e8-9686-a894da252a60'
+  const link = (name: string): Field => field({ name, type: 'Link', target_record_type: 'x' })
+  const row = (values: Record<string, string>) => ({ values: Object.fromEntries(Object.entries(values).map(([key, value]) => [key, { kind: { case: 'stringValue', value } }])) }) as unknown as RecordMessage
+
+  it('recognises record ids and nothing else', () => {
+    expect(looksLikeId(uuid)).toBe(true)
+    expect(looksLikeId(` ${uuid.toUpperCase()} `)).toBe(true)
+    expect(looksLikeId('Wanjiru Kariuki')).toBe(false)
+    expect(looksLikeId('')).toBe(false)
+  })
+  it('never shows an id as a Link value', () => {
+    const f = link('invitation')
+    expect(recordFieldText(f, row({ invitation: 'a' }), { a: uuid })).toBe('')
+    expect(recordFieldText(f, row({ invitation: 'a' }), { a: 'Wanjiru' })).toBe('Wanjiru')
+  })
+  it('drops a Link column that only resolves to ids, once resolved', () => {
+    const invitation = link('invitation')
+    const guest = link('guest')
+    const rows = [row({ invitation: 'a', guest: 'g1' }), row({ invitation: 'b', guest: 'g2' })]
+    const labels = { a: uuid, b: uuid, g1: 'Wanjiru', g2: 'Juma' }
+    expect(humanFields([invitation, guest], rows, labels).map((f) => f.name)).toEqual(['guest'])
+    // Still resolving: nothing is dropped yet.
+    expect(humanFields([invitation, guest], rows, { g1: 'Wanjiru', g2: 'Juma' }).map((f) => f.name)).toEqual(['invitation', 'guest'])
+    // No rows, no judgement.
+    expect(humanFields([invitation, guest], [], {}).map((f) => f.name)).toEqual(['invitation', 'guest'])
   })
 })

@@ -101,11 +101,20 @@ module.exports = async ({ goto, shot, waitFor, evaluate, setViewport, assert, cd
       await setViewport(w, h);
       await goto(`${base}/view/event_registrations`.replace('event_registrations', 'rsvp'));
       await waitFor(`!!${rowSel}`, `rows at ${w}`, 30000);
+      if (w === 1440) {
+        await waitFor(`[...document.querySelectorAll('[aria-label="Quick counts"] button')].length > 3`, 'quick counts', 30000);
+        await waitFor(`[...document.querySelectorAll('[aria-label="Quick counts"] button')].every((b) => !b.textContent.includes('—'))`, 'counts loaded', 30000);
+        const first = await evaluate(`[...document.querySelectorAll('tbody tr')].slice(0, 5).map((r) => r.cells[2] ? r.cells[2].textContent.trim() : '')`);
+        assert(first.every((t) => !/^[0-9a-f]{8}-[0-9a-f]{4}-/.test(t)), `an id leads the first column: ${first.join(' | ')}`);
+        console.log('FIRST COLUMN', JSON.stringify(first));
+      }
       await shot(`records-${THEME}-${w}`);
       await evaluate(`${rowSel}.click()`);
       if (w >= 1280) {
         await waitFor(`!!document.querySelector('[data-record-context]')`, `context column at ${w}`);
         await waitFor(`document.querySelector('[data-record-context]').textContent.includes('created this record')`, `activity sentence at ${w}`);
+        assert(await evaluate(`[...document.querySelectorAll('[data-record-context] dt')].every((dt) => dt.getBoundingClientRect().height < 22)`), 'a property label wraps to two lines');
+        assert(await evaluate(`[...document.querySelectorAll('[data-record-context] dd')].every((dd) => dd.getBoundingClientRect().height < 22)`), 'a property value wraps to two lines');
         const open = await evaluate(`getComputedStyle(document.querySelector('[data-context-column]')).display`);
         assert(open !== 'none', `column hidden at ${w}`);
         await shot(`records-selected-${THEME}-${w}`);

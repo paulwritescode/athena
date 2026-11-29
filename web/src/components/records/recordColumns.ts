@@ -25,16 +25,45 @@ const defaultWidths: Record<string, number> = {
 }
 const alignRight = new Set(['Number', 'Currency', 'Money', 'Quantity'])
 
+// People read names, not identifiers. A Record ID (a UUID) is never shown as a
+// value: Link cells that can only resolve to one show nothing, and a column
+// that holds nothing else drops out of the table (it stays reachable from the
+// record itself).
+const idPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+export function looksLikeId(text: string): boolean {
+  return idPattern.test(text.trim())
+}
 export function recordFieldText(field: Field, record: RecordMessage, linkLabels: Record<string, string>): string {
   const kind = record.values[field.name]?.kind
   if (kind?.case === 'boolValue') return kind.value ? 'Yes' : 'No'
   if (kind?.case === 'imageValue') return kind.value.altText
   if (kind?.case !== 'stringValue') return ''
   if (field.type === 'Enum') return field.values?.find((choice) => choice.value === kind.value)?.label ?? kind.value
-  if (field.type === 'Link') return linkLabels[kind.value] ?? ''
+  if (field.type === 'Link') {
+    const label = linkLabels[kind.value] ?? ''
+    return looksLikeId(label) ? '' : label
+  }
   return kind.value
 }
 
+/**
+ * The fields worth a column on this page: a Link field whose every linked
+ * Record resolved to an ID (it has no human label) is left out. Fields still
+ * resolving stay in, so columns do not flicker while labels load.
+ */
+export function humanFields(fields: Field[], records: RecordMessage[], linkLabels: Record<string, string>): Field[] {
+  return fields.filter((field) => {
+    if (field.type !== 'Link') return true
+    const ids = records.flatMap((record) => {
+      const kind = record.values[field.name]?.kind
+      return kind?.case === 'stringValue' && kind.value !== '' ? [kind.value] : []
+    })
+    if (ids.length === 0) return true
+    const resolved = ids.filter((id) => linkLabels[id] !== undefined)
+    if (resolved.length < ids.length) return true
+    return !resolved.every((id) => looksLikeId(linkLabels[id] ?? ''))
+  })
+}
 /** The image value behind a cell, or null when the field holds none. */
 export function recordImageValue(field: Field, record: RecordMessage): ImageFieldValue | null {
   const kind = record.values[field.name]?.kind

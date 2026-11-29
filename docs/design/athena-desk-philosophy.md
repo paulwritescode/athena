@@ -188,3 +188,27 @@ The top bar always says where you are: "Build > Settings", or "Records > Guest >
 
 ### Where each part is specified
 The right column: [athena-context-column.md](athena-context-column.md).
+
+### Tables (2026-11-30)
+- **People first.** A table never leads with a Record ID and never shows one as a value. A Link that can only resolve to an ID shows nothing, and a Link column that holds nothing else drops out of the table. The primary column is the label field, else the first field that reads as a name (a person, a title).
+- **Quick metrics.** A strip above the table shows "All 120" and one pill per saved list with its count ("Dietary needs (consent given) 42"). A Record Type with no saved lists shows one pill per choice of its first small choice field. A pill applies that list; the one applied reads as pressed. The server counts them (`ListRecords` with `include_total`), and they recount after a write. Neutral colours only.
+- **Density.** Rows are 36 to 40 px with one line of text; headers 36 px. The updated time is not a second line in the first column.
+- **Footer.** It shows the real total ("of 120") now that the server returns it.
+
+**What Frappe DataTable offers, and where Athena stands**
+| Frappe feature | Athena |
+| --- | --- |
+| Format any column (badges, links, images) | Done: status badges, image thumbnails, linked record names |
+| Resize columns | Done, remembered per person |
+| Row selection and bulk actions | Done |
+| Remove or hide columns | Done (Columns menu) |
+| Search and filters | Done on the server: search box, status filter, Advanced filter, saved lists |
+| Paging for large data | Done by keyset paging with a real total. Rows are fetched 25 to 200 at a time instead of virtual scrolling, so the page never holds more than 200 rows |
+| Reorder columns, freeze columns | Planned |
+| Keyboard navigation, mouse and keyboard selection, copy cells | Planned |
+| Total row | Planned: page totals for number and money columns, exact decimals |
+| Dynamic row height | Planned: a compact and a comfortable density |
+| Inline filter row, fuzzy match, number ranges ("50000:60000") | Planned: needs a per-column filter that compiles to the server expression language |
+| Sort by column, custom sort value | Planned: needs an `order_by` on `ListRecords`; paging is by Record ID today, so sorting must be added server side first |
+| Inline editing, custom cell editors | Planned: needs an update path that carries the revision and the field rules |
+| Tree rows | Planned: tree Record Types exist on the server |

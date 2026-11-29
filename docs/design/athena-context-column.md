@@ -8,14 +8,14 @@ A page-owned region to the right of the work. It exists only while a page has so
 ## Geometry
 | Part | Value | Why |
 | --- | --- | --- |
-| Column width | 320 px (`--context-column-width: 20rem`) | Linear's column is about 27% of a 1024 px capture. At 1440 px that would take 390 px from tables, so Athena stops at 320. |
+| Column width | 384 px (`--context-column-width: 24rem`) | Linear's column is about 27% of its window (275 of 1024 px in the capture, about 380 px at the app's real scale). At 1440 px that is 384, which still leaves tables 700 px. Labels and values need the room to stay on one line. |
 | Column padding | 8 px all round | Cards sit 8 px from the canvas edge, as the canvas sits 8 px from the window. |
 | Gap between cards | 8 px | One step of the spacing scale; never a divider line. |
 | Card radius | 8 px (`rounded-lg`) | One step tighter than the 12 px canvas card it sits on. |
 | Card edge | 1 px `--border`, `--card` fill | Hairline, no heavier border. |
 | Card title row | 32 px tall, 12 px left padding, 6 px right padding | Title and actions share one baseline. |
 | Card body | 12 px side padding, 12 px bottom | Content lines up under the title's first letter. |
-| Property row | min 28 px, 6 px side padding inside a −6 px margin | The hover tint reaches the card padding edge; text stays on the 12 px line. |
+| Property row | min 32 px, 6 px side padding inside a −6 px margin | Linear's rows sit about 35 px apart in the capture. The hover tint reaches the card padding edge; text stays on the 12 px line. |
 | Activity line | 20 px line height, 8 px between lines | One sentence per line. |
 
 ## Sections, in order
@@ -29,14 +29,15 @@ A section the page has nothing for is absent, not empty. Collapsible cards carry
 
 ## Alignment of icons
 - Every icon in the column is 14 px (`size-3.5`), stroke as the Lucide default, `--muted-foreground`. Header icons and row icons use the same size, so a column of icons reads as one rail.
-- In Properties the label column is a fixed 88 px, so every value icon starts at the same x. Value text starts 8 px after its icon.
+- In Properties the label column is a fixed 120 px, so every value icon starts at the same x. Value text starts 8 px after its icon.
+- **One line, always.** A label never wraps and a value never wraps: both are cut with an ellipsis and the whole text is in the tooltip (Linear does the same: "Cloud Solutions Architect — NoSQL Assessm…"). Only a Long text field may wrap, to three lines. Nothing in the column is centred; text, icons and buttons align to the left edge.
 - In Activity the icon sits 3 px below the line top, which centres it on the first line's x-height. Text never wraps under the icon.
 - Icon-only buttons are 24 px square with a 6 px radius; their icon is still 14 px. Two icon buttons are never closer than 4 px.
 - Icons carry meaning by shape. Colour is only for status and destructive states, through the status tokens, always with words.
 
 ## Placement of buttons
 - Row stepper (up, down) and close: top right of the record card, in that order, ghost icon buttons with tooltips. The position text sits just left of them.
-- One primary action per column ("Open record"), full width, inside the record card under the title and meta. It never moves.
+- One primary action per column ("Open record"), its natural width and left-aligned, inside the record card under the title and meta. It never moves.
 - Section actions (a "+", "See all"): top right of that card's title row. "See all" is 12 px muted text, not a button outline.
 - Copy: appears on row hover or focus at the right of a property row, 20 px, 12 px icon. It confirms with a toast.
 - Destructive actions are never in the column. They stay on the record.

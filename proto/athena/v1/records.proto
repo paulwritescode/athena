@@ -121,12 +121,18 @@ message ListRecordsRequest {
   // Case-insensitive text matched against the Record label and its text
   // fields. Empty lists everything.
   string query = 7;
+  // When true the response also carries the number of Records that match the
+  // parent, filter, query and read scope, ignoring paging. The Desk shows it
+  // as the table's quick metrics.
+  bool include_total = 8;
 }
 
 message ListRecordsResponse {
   repeated Record records = 1;
   // Empty when there are no more Records.
   string next_page_token = 2;
+  // Matching Records across all pages; set only when include_total was asked.
+  int64 total = 3;
 }
 
 message GetRecordRequest {

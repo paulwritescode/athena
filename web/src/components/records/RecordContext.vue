@@ -13,7 +13,7 @@ import WorkspaceImage from '@/components/WorkspaceImage.vue'
 import { ChevronDown, ChevronUp, CircleCheck, Copy, Pencil, Plus, Trash2, Undo2, X } from '@/icons'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 
-export type ContextFact = { label: string; text: string; icon: Component }
+export type ContextFact = { label: string; text: string; icon: Component; long?: boolean }
 export type ContextImage = { path: string; alt: string; label: string }
 export type ContextLineKind = 'created' | 'changed' | 'submitted' | 'cancelled' | 'deleted' | 'other'
 export type ContextLine = { key: string; kind: ContextLineKind; actor: string; text: string; when: string; whenFull: string; changes: string[] }
@@ -85,17 +85,18 @@ const iconButton = 'text-muted-foreground hover:bg-accent hover:text-foreground 
           <StatusBadge v-if="status" :status="status.key" :label="status.label" />
           <span v-if="meta" class="text-muted-foreground text-xs" :title="metaTitle">{{ meta }}</span>
         </div>
-        <ActionButton v-if="canOpen" kind="primary" density="row" class="mt-1 w-full" label="Open record" icon="arrow-right" @press="$emit('open')" />
+        <ActionButton v-if="canOpen" kind="primary" density="row" class="mt-1 w-fit self-start" label="Open record" icon="arrow-right" @press="$emit('open')" />
       </div>
     </section>
 
     <ContextCard v-model:open="propertiesOpen" title="Properties">
       <dl v-if="facts.length > 0" class="-mx-1.5 flex flex-col">
-        <div v-for="fact in facts" :key="fact.label" class="group/fact hover:bg-muted/60 grid min-h-7 grid-cols-[5.5rem_minmax(0,1fr)_1.25rem] items-center gap-x-2 rounded-md px-1.5 py-0.5 text-xs transition-colors">
-          <dt class="text-muted-foreground truncate">{{ fact.label }}</dt>
-          <dd class="flex min-w-0 items-center gap-2">
+        <div v-for="fact in facts" :key="fact.label" class="group/fact hover:bg-muted/60 grid min-h-8 grid-cols-[7.5rem_minmax(0,1fr)_1.25rem] items-center gap-x-2 rounded-md px-1.5 py-1 text-xs transition-colors">
+          <dt class="text-muted-foreground truncate whitespace-nowrap" :title="fact.label">{{ fact.label }}</dt>
+          <dd class="flex min-w-0 gap-2" :class="fact.long ? 'items-start' : 'items-center'">
             <component :is="fact.icon" class="text-muted-foreground size-3.5 shrink-0" aria-hidden="true" />
-            <span class="min-w-0 [overflow-wrap:anywhere]">{{ fact.text }}</span>
+            <!-- One line, cut with an ellipsis and the whole text in the tooltip; only Long text may wrap, to three lines. -->
+            <span class="min-w-0" :class="fact.long ? 'line-clamp-3 whitespace-pre-wrap [overflow-wrap:anywhere]' : 'truncate'" :title="fact.text">{{ fact.text }}</span>
           </dd>
           <button
             class="text-muted-foreground hover:text-foreground focus-visible:ring-ring flex size-5 items-center justify-center rounded-md opacity-0 transition-opacity outline-none group-hover/fact:opacity-100 focus-visible:opacity-100 focus-visible:ring-2"

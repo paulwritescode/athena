@@ -584,7 +584,7 @@ const activeFilterCount = computed(() => props.filters.reduce((count, filter) =>
             <TableRow v-for="index in 5" :key="index" class="hover:bg-transparent">
               <TableCell v-if="hasBulk" class="datatable-select-cell px-3 text-center"><Skeleton class="mx-auto size-4" /></TableCell>
               <TableCell v-if="showRowNumbers" class="datatable-rownum-cell"><Skeleton class="ml-auto h-4 w-6" /></TableCell>
-              <TableCell v-for="column in table.getAllColumns()" :key="column.id" class="pt-3 pr-4 pb-3 pl-4">
+              <TableCell v-for="column in table.getAllColumns()" :key="column.id" class="px-4 py-2">
                 <Skeleton class="h-5 w-full" />
               </TableCell>
               <TableCell v-if="hasRowActions" class="datatable-actions-cell pr-4 text-right"><Skeleton class="ml-auto size-6" /></TableCell>
@@ -629,11 +629,11 @@ const activeFilterCount = computed(() => props.filters.reduce((count, filter) =>
                 v-for="cell in row.getAllCells()"
                 :key="cell.id"
                 :data-label="stackLabel(cell.column)"
-                :class="['pt-3 pr-4 pb-3 pl-4', hiddenOnMobile(cell.column) ? 'datatable-hide-mobile' : undefined, numericColumn(cell.column) ? 'text-right tabular-nums' : centerColumn(cell.column) ? 'text-center' : 'text-left']"
+                :class="['px-4 py-2', hiddenOnMobile(cell.column) ? 'datatable-hide-mobile' : undefined, numericColumn(cell.column) ? 'text-right tabular-nums' : centerColumn(cell.column) ? 'text-center' : 'text-left']"
               >
                 <FlexRender :cell="cell" />
               </TableCell>
-              <TableCell v-if="hasRowActions" data-label="" class="datatable-actions-cell py-3 pr-4 pl-0 text-right" @click.stop>
+              <TableCell v-if="hasRowActions" data-label="" class="datatable-actions-cell py-2 pr-4 pl-0 text-right" @click.stop>
                 <DropdownMenu v-if="actionsFor(row.original as TData).length > 0">
                   <DropdownMenuTrigger as-child>
                     <Button variant="ghost" size="icon" class="size-8" :aria-label="`Actions for row ${rowNumberOnPage(index)}`" title="Row actions">

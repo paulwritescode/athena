@@ -95,7 +95,9 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { buildRecordColumns, combineRecordFilter, recordFieldText, recordImageValue } from '@/components/records/recordColumns'
+import { buildRecordColumns, combineRecordFilter, humanFields, looksLikeId, recordFieldText, recordImageValue } from '@/components/records/recordColumns'
+import TableMetrics, { type MetricItem } from '@/components/records/TableMetrics.vue'
+import { enumMetricSources, type MetricSource } from '@/components/records/tableMetrics'
 import { fieldTypeIcon } from '@/components/records/recordContextIcons'
 import { recordTypeIconFor } from '@/pages/registry'
 import RecordContext, { type ContextFact, type ContextImage, type ContextLine } from '@/components/records/RecordContext.vue'
@@ -116,6 +118,12 @@ import TextField from '@/components/fields/TextField.vue'
 import { Marker, MarkerContent, MarkerIcon } from '@/components/ui/marker'
 import { BookOpen, CalendarPlus, CircleAlert, Clock, Fingerprint, Hash, Layers, Pencil, Plus, Trash2, User } from '@/icons'
 import { toast } from 'vue-sonner'
+// A write to this Record Type: forget its remembered labels and recount the quick metrics.
+let metricsStale = false
+function afterWrite(recordTypeKey: string) {
+  forgetLabels(recordTypeKey)
+  metricsStale = true
+}
 
 // The template reads the shared books-entry words through these aliases.
 const outcomeLabel = postingOutcomeLabel
@@ -140,7 +148,7 @@ const pageTokens = ref<string[]>([''])
 const tableId = computed(() => props.recordType ? `records:${props.recordType.name}` : '')
 const pageSize = ref(25)
 watch(tableId, (id) => { pageSize.value = id ? loadPageSize(id, props.username) : 25 }, { immediate: true })
-const serverPaging = computed(() => ({ page: page.value, total: null as number | null, hasNext: hasNext.value }))
+const serverPaging = computed(() => ({ page: page.value, total: totalRecords.value, hasNext: hasNext.value }))
 const selectedIds = ref<string[]>([])
 // Revisions seen on loaded pages, for bulk deletes of rows still in view;
 // anything older is fetched before it is deleted.
@@ -175,6 +183,9 @@ const advancedTree = ref<ConditionTree | null>(null)
 const advancedExpr = ref('')
 const advancedError = ref('')
 const savedLists = ref<SavedList[]>([])
+const totalRecords = ref<number | null>(null)
+const metricCounts = ref<Record<string, number | null>>({})
+let metricsRequest = 0
 const appliedListId = ref('')
 const recordBuilderFields = computed<BuilderField[]>(() => builderFieldsFor(props.recordType?.fields ?? []))
 const recordBuilderVars = computed<Record<string, TreeField>>(() => {
@@ -213,6 +224,43 @@ async function loadSavedLists() {
   }
 }
 
+// Quick metrics: each saved list (else each choice of the first small choice
+// field) with how many Records it holds, counted by the server.
+const metricSources = computed<MetricSource[]>(() => {
+  const lists = savedLists.value.map((list): MetricSource => ({ key: list.id, label: list.name, tree: parseConditionTree(list.conditionTree), listId: list.id }))
+  return lists.length > 0 ? lists : enumMetricSources(props.recordType?.fields ?? [])
+})
+const metricItems = computed<MetricItem[]>(() => [
+  { key: '', label: 'All', count: metricCounts.value[''] ?? null },
+  ...metricSources.value.map((source) => ({ key: source.key, label: source.label, count: metricCounts.value[source.key] ?? null })),
+])
+function metricExpression(source: MetricSource): string {
+  try {
+    return source.tree ? compileTree(source.tree, recordBuilderVars.value) : ''
+  } catch {
+    return ''
+  }
+}
+async function loadMetrics() {
+  const type = props.recordType
+  const request = ++metricsRequest
+  if (!type) { metricCounts.value = {}; return }
+  const sources = metricSources.value.slice(0, 8)
+  const ask = (filter: string) => recordClient.listRecords({ recordTypeKey: type.name, pageSize: 1, filter, includeTotal: true }).then((res) => Number(res.total)).catch(() => null)
+  const counts = await Promise.all([ask(''), ...sources.map((source) => ask(metricExpression(source)))])
+  if (request !== metricsRequest) return
+  metricCounts.value = Object.fromEntries([['', counts[0] ?? null], ...sources.map((source, index) => [source.key, counts[index + 1] ?? null])])
+}
+// Recount when the list of metrics changes (a new Record Type, or its lists arrived).
+watch(() => metricSources.value.map((source) => source.key).join('|') + '@' + (props.recordType?.name ?? ''), () => { void loadMetrics() }, { immediate: true })
+function pickMetric(key: string) {
+  if (key === '') { clearAdvanced(); return }
+  const source = metricSources.value.find((item) => item.key === key)
+  if (!source?.tree) return
+  advancedDraft.value = cloneTree(source.tree)
+  advancedError.value = ''
+  applyTree(source.tree, key)
+}
 function openAdvanced() {
   advancedDraft.value = cloneTree(advancedTree.value)
   advancedError.value = ''
@@ -276,11 +324,12 @@ async function load(reset = true) {
   loading.value = true
   loadError.value = ''
   try {
-    const res = await recordClient.listRecords({ recordTypeKey: recordType.name, pageSize: pageSize.value, pageToken: pageTokens.value[page.value - 1] ?? '', filter: appliedFilter.value, query: appliedQuery.value })
+    const res = await recordClient.listRecords({ recordTypeKey: recordType.name, pageSize: pageSize.value, pageToken: pageTokens.value[page.value - 1] ?? '', filter: appliedFilter.value, query: appliedQuery.value, includeTotal: true })
     if (request !== listRequest) return
     records.value = res.records
     for (const item of res.records) knownRevisions.set(item.id, item.revision)
     hasNext.value = res.nextPageToken !== ''
+    totalRecords.value = Number(res.total)
     if (res.nextPageToken && page.value === pageTokens.value.length) pageTokens.value.push(res.nextPageToken)
   } catch (err) {
     if (request !== listRequest) return
@@ -289,7 +338,10 @@ async function load(reset = true) {
     // and a toast per half-written expression would nag.
     if (!appliedFilter.value) toast.error(`Could not load records: ${loadError.value}`, { action: { label: 'Retry', onClick: () => { void load(false) } } })
   } finally {
-    if (request === listRequest) loading.value = false
+    if (request === listRequest) {
+      loading.value = false
+      if (metricsStale) { metricsStale = false; void loadMetrics() }
+    }
   }
 }
 
@@ -534,8 +586,14 @@ const contextTitle = computed(() => {
   const record = contextRecord.value
   const type = props.recordType
   if (!record || !type) return ''
-  const primary = type.fields.find((field) => field.name === type.label_field) ?? type.fields[0]
-  return (primary ? recordFieldText(primary, record, linkLabels.value) : '') || 'Untitled'
+  // The label field first, then the first field that reads as a name: never an ID.
+  const ordered = [...type.fields].sort((a, b) => Number(b.name === type.label_field) - Number(a.name === type.label_field))
+  for (const field of ordered) {
+    if (field.type === 'Image') continue
+    const text = recordFieldText(field, record, linkLabels.value)
+    if (text !== '' && !looksLikeId(text)) return text
+  }
+  return 'Untitled'
 })
 const contextFacts = computed<ContextFact[]>(() => {
   const record = contextRecord.value
@@ -544,7 +602,7 @@ const contextFacts = computed<ContextFact[]>(() => {
   const primary = type.label_field || type.fields[0]?.name
   return type.fields
     .filter((field) => field.name !== primary && field.type !== 'Image')
-    .map((field) => ({ label: field.label, text: recordFieldText(field, record, linkLabels.value), icon: fieldTypeIcon(field.type) }))
+    .map((field) => ({ label: field.label, text: recordFieldText(field, record, linkLabels.value), icon: fieldTypeIcon(field.type), long: field.type === 'Long text' }))
     .filter((fact) => fact.text !== '')
 })
 const contextImages = computed<ContextImage[]>(() => {
@@ -604,11 +662,11 @@ const contextActivityNote = computed(() => {
 })
 const tableColumns = computed(() => props.recordType
   ? buildRecordColumns({
-    fields: props.recordType.fields,
+    fields: humanFields(props.recordType.fields, records.value, linkLabels.value),
     submittable: submittable.value,
     linkLabels: linkLabels.value,
     primaryField: props.recordType.label_field,
-    updatedLine: (item) => formatWhen(item.updatedAt),
+    updatedLine: () => '',
     stockBalances: props.canStock ? stockBalances.value : undefined,
   })
   : [])
@@ -664,7 +722,7 @@ async function deleteOne(target: RecordMessage) {
     await recordClient.deleteRecord({ recordTypeKey: recordType.name, id: target.id, expectedRevision: target.revision })
     selectedIds.value = selectedIds.value.filter((id) => id !== target.id)
     knownRevisions.delete(target.id)
-    forgetLabels(recordType.name)
+    afterWrite(recordType.name)
     toast.success('Record deleted.')
     reloadAfterDelete()
   } catch (err) {
@@ -700,7 +758,7 @@ async function deleteSelected() {
   bulkDeleting.value = false
   confirmingBulkDelete.value = false
   selectedIds.value = []
-  forgetLabels(recordType.name)
+  afterWrite(recordType.name)
   if (failed === 0) toast.success(done === 1 ? 'Record deleted.' : `${done} records deleted.`)
   else if (done === 0) toast.error(failed === 1 ? 'Could not delete the record.' : `Could not delete ${failed} records.`)
   else toast.error(`Deleted ${done} of ${done + failed} records; the rest could not be deleted.`)
@@ -846,7 +904,7 @@ async function submit() {
   try {
     if (editing.value === 'new') {
       await recordClient.createRecord({ recordTypeKey: props.recordTypeKey, values, parentId: isChild.value ? parentId.value.trim() : '', name: allowsManualName.value ? manualName.value.trim() : '' })
-      forgetLabels(recordType.name)
+      afterWrite(recordType.name)
       toast.success('Record created.')
       void load(true)
       close()
@@ -855,7 +913,7 @@ async function submit() {
       const res = await recordClient.updateRecord({ recordTypeKey: props.recordTypeKey, id: current.id, expectedRevision: current.revision, values })
       const updated = res.record
       if (updated) open(updated)
-      forgetLabels(recordType.name)
+      afterWrite(recordType.name)
       toast.success('Record saved.')
       void load(false)
     }
@@ -894,7 +952,7 @@ async function runTransition(action: Transition, approvedHash = '') {
         void load(false)
       }
     }
-    forgetLabels(recordType.name)
+    afterWrite(recordType.name)
     toast.success(transitionText[action])
   } catch (err) {
     // A blocked books entry reads as a plain sentence; anything else keeps
@@ -935,7 +993,7 @@ async function remove() {
     await recordClient.deleteRecord({ recordTypeKey: recordType.name, id: current.id, expectedRevision: current.revision })
     knownRevisions.delete(current.id)
     selectedIds.value = selectedIds.value.filter((id) => id !== current.id)
-    forgetLabels(recordType.name)
+    afterWrite(recordType.name)
     toast.success('Record deleted.')
     reloadAfterDelete()
     close()
@@ -1830,19 +1888,9 @@ async function applySettle() {
     <template v-else>
       <div class="view-head"><div><h1>{{ recordType.label }}</h1><p v-if="recordType.description" class="lead">{{ recordType.description }}</p></div><ActionButton v-if="canCreate" kind="primary" label="New record" icon="plus" @press="openRecord('new')" /></div>
       <PullToRefresh :refreshing="loading" @refresh="load(false)">
+        <TableMetrics :items="metricItems" :active-key="appliedListId" @pick="pickMetric" />
         <div class="mb-3 flex flex-wrap items-center gap-2">
           <ActionButton kind="secondary" density="row" label="Advanced filter" icon="list-filter" :counter="advancedExpr !== '' ? 1 : null" @press="openAdvanced" />
-          <button
-            v-for="list in savedLists"
-            :key="list.id"
-            type="button"
-            class="h-8 rounded-3xl border px-3 text-sm"
-            :class="list.id === appliedListId ? 'border-transparent bg-primary text-primary-foreground' : 'border-border text-muted-foreground'"
-            :aria-pressed="list.id === appliedListId"
-            @click="applyList(list)"
-          >
-            {{ list.name }}
-          </button>
           <ActionButton v-if="advancedExpr !== ''" kind="quiet" density="row" label="Clear filter" icon="x" @press="clearAdvanced" />
         </div>
         <DataTable

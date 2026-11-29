@@ -310,3 +310,38 @@ func TestRecordChangeAndHistoryShareATransaction(t *testing.T) {
 		t.Fatalf("a failed create left %d records", len(list.GetRecords()))
 	}
 }
+func TestRecordListTotalCountsEveryPageOfTheSameQuery(t *testing.T) {
+	ctx := context.Background()
+	recordTypes, records := newServices(t)
+	saveRecordType(t, recordTypes, "customer", customerFields...)
+	for i := range 5 {
+		newCustomer(t, records, fmt.Sprintf("Customer %d", i))
+	}
+	first, err := records.ListRecords(ctx, &athenav1.ListRecordsRequest{RecordTypeKey: "customer", PageSize: 2, IncludeTotal: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if first.GetTotal() != 5 || len(first.GetRecords()) != 2 {
+		t.Fatalf("first page: total %d, records %d", first.GetTotal(), len(first.GetRecords()))
+	}
+	// The total stays the same from a later page, and follows a text query.
+	later, err := records.ListRecords(ctx, &athenav1.ListRecordsRequest{RecordTypeKey: "customer", PageSize: 2, PageToken: first.GetNextPageToken(), IncludeTotal: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if later.GetTotal() != 5 {
+		t.Fatalf("later page total %d, want 5", later.GetTotal())
+	}
+	matched, err := records.ListRecords(ctx, &athenav1.ListRecordsRequest{RecordTypeKey: "customer", PageSize: 1, Query: "Customer 3", IncludeTotal: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if matched.GetTotal() != 1 {
+		t.Fatalf("query total %d, want 1", matched.GetTotal())
+	}
+	// Without the flag the count is not run.
+	plain, _ := records.ListRecords(ctx, &athenav1.ListRecordsRequest{RecordTypeKey: "customer", PageSize: 2})
+	if plain.GetTotal() != 0 {
+		t.Fatalf("total without include_total: %d", plain.GetTotal())
+	}
+}

@@ -121,6 +121,16 @@ func (s recordService) ListRecords(ctx context.Context, req *athenav1.ListRecord
 		where += " AND (" + predicate + ")"
 		args = append(args, pargs...)
 	}
+	// The total ignores the keyset cursor, which is always the first
+	// predicate, so it counts every page of the same query.
+	var total int64
+	if req.GetIncludeTotal() {
+		countWhere := strings.Replace(where, "`id` > ?", "1 = 1", 1)
+		countQuery := fmt.Sprintf("SELECT COUNT(*) FROM %s WHERE %s", dialect.QuoteIdent(recordTypeTableName(recordType.Name)), countWhere)
+		if err := s.db.QueryRowContext(ctx, countQuery, args[1:]...).Scan(&total); err != nil {
+			return nil, internalError("count records", err)
+		}
+	}
 	query := fmt.Sprintf("SELECT %s FROM %s WHERE %s ORDER BY %s LIMIT ?", selectColumns(recordType), dialect.QuoteIdent(recordTypeTableName(recordType.Name)), where, dialect.QuoteIdent("id"))
 	rows, err := s.db.QueryContext(ctx, query, append(args, pageSize+1)...)
 	if err != nil {
@@ -139,7 +149,7 @@ func (s recordService) ListRecords(ctx context.Context, req *athenav1.ListRecord
 	if err := rows.Err(); err != nil {
 		return nil, internalError("list records", err)
 	}
-	res := &athenav1.ListRecordsResponse{}
+	res := &athenav1.ListRecordsResponse{Total: total}
 	if len(records) > pageSize {
 		records = records[:pageSize]
 		res.NextPageToken = encodeCursor(recordType.Name, records[pageSize-1].GetId())
