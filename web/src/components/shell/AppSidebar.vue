@@ -168,7 +168,7 @@ function badge(entry: PageEntry): string | null {
 <template>
   <div v-if="overlay" class="fixed inset-0 z-20 bg-black/30" aria-hidden="true" @click="emit('toggle')" />
   <FocusScope :trapped="overlay" :loop="overlay" as-child @mount-auto-focus="guardAutofocus">
-    <Sidebar ref="sidebarRef" collapsible="icon" :class="overlay ? 'z-30' : undefined">
+    <Sidebar ref="sidebarRef" variant="inset" collapsible="icon" :class="overlay ? 'z-30' : undefined">
       <SidebarHeader class="gap-3 px-3 pt-3 pb-1 group-data-[collapsible=icon]:px-2">
         <button class="hover:bg-sidebar-accent focus-visible:ring-ring flex w-full items-center gap-2.5 rounded-xl p-1.5 text-left outline-none transition-colors focus-visible:ring-2 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-1" aria-label="Athena home" @click="goHome()">
           <span class="bg-background flex size-8 shrink-0 items-center justify-center rounded-lg border"><WorkspaceMark :height="20" /></span>

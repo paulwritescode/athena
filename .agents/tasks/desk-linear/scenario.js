@@ -123,6 +123,14 @@ module.exports = async ({ goto, shot, waitFor, evaluate, setViewport, assert, cd
         await shot(`records-opened-${THEME}-${w}`);
       }
     }
+    // Shell checks on other screens: a Build page, the new-record form, a stub.
+    await setViewport(1440, 900);
+    await goto(`${base}/build/settings`);
+    await waitFor(`document.body.textContent.includes('Workspace preferences')`, 'settings', 30000);
+    await shot(`build-settings-${THEME}`);
+    await goto(`${base}/view/guest/new`);
+    await waitFor(`document.querySelector('form') !== null`, 'new guest form', 30000);
+    await shot(`new-record-${THEME}`);
     await expectNoErrors();
   } finally {
     if (server) server.kill('SIGTERM');

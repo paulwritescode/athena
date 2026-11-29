@@ -3,6 +3,7 @@
 **Status:** Implemented 2026-11-22 (tasks B1 to B4 shipped; §2.3 presets extended by B4b). Every token below is in `web/src/theme.css` or `web/src/typography.css`. Existing color values and the Satori, Inter and JetBrains Mono stacks are kept as they are (D-010).
 **Applies to:** every Desk page, every Pack task screen, every public page.
 **Who we design for:** the person doing the work: a cashier, a storekeeper, a clerk, a teacher, a farm hand. Not the developer, not the product owner, not the business analyst. If a screen needs a manual, it is not finished.
+**Desk surfaces, type and the context column (2026-11-30):** the working size is 13 px (body, nav, buttons), 12 px for captions, properties and activity, 11 px micro; dark chrome is darker than the canvas; the canvas is an inset card. See `docs/design/athena-desk-philosophy.md` (Surfaces, type and location) and `docs/design/athena-context-column.md`.
 **Desk philosophy:** `docs/design/athena-desk-philosophy.md` (2026-11-29). Linear’s three regions and Coursera’s light paper canvas, applied to tables, charts, forms, images, logs, and grouping. The shell in this file is still the two-column Desk. A later pass amends §3, §7, §16, and §18 to match the philosophy. Until then, tokens and components here win on implementation, and the philosophy wins on intent.
 
 ## 1. Principles (MUJI, applied to software)
@@ -117,15 +118,16 @@ Fonts are kept: **Satori** for headings only, **Inter** for everything else, **J
 
 | Role | Token | Font | Where |
 | --- | --- | --- | --- |
-| Page title (h1) | display-sm 28/1.2, 500 | Satori | One per page, top left of content |
+| Page title (h1) | display-sm 24/1.2, 500 | Satori | One per page, top left of content |
 | Section title (h2) | title-md 18/1.4, 400 | Satori | Card and form section headings |
 | Group title (h3) | title-sm 16/1.4, 600 | Inter | Field groups, drawer sections |
-| Body | body-sm 14/1.5 | Inter | All running text, field values |
+| Body | body-sm 13/1.5 | Inter | All running text, field values |
 | Large body | body-md 16/1.5 | Inter | Sign-in, empty states, mobile forms |
-| Label | caption 13/1.4, 500 | Inter | Field labels, table headers |
-| Supporting text | caption 13/1.4, 400, `--app-text-muted` | Inter | Help under a field, metadata |
+| Label | caption 12/1.4, 500 | Inter | Field labels, table headers |
+| Supporting text | caption 12/1.4, 400, `--app-text-muted` | Inter | Help under a field, metadata |
 | Numbers | body-sm with `font-variant-numeric: tabular-nums` | Inter | Amounts, quantities, dates in tables |
-| Code | code 14/1.5 | JetBrains Mono | Record IDs, keys, Rule source |
+| Code | code 13/1.5 | JetBrains Mono |
+| Counts and hints | micro 11/1.35 | Inter | Sidebar counts, keyboard hints | Record IDs, keys, Rule source |
 
 Emphasis comes from size, weight and space, in that order; color is the last resort and only `--foreground` versus `--app-text-muted`. No italics for emphasis, no all-caps except short badges, no underline except links.
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatWhen, formatWhenFull } from './times'
+import { formatWhen, formatWhenFull, relativeTime } from './times'
 
 function iso(year: number, month: number, day: number, hour = 13, minute = 36): string {
   return new Date(year, month - 1, day, hour, minute).toISOString()
@@ -35,5 +35,25 @@ describe('formatWhenFull', () => {
   it('carries seconds', () => {
     const full = formatWhenFull(iso(2026, 11, 21))
     expect(full).toMatch(/\d{1,2}:\d{2}:\d{2}/)
+  })
+})
+describe('relativeTime', () => {
+  const now = new Date('2026-11-30T12:00:00Z')
+  const ago = (ms: number) => new Date(now.getTime() - ms).toISOString()
+  const MIN = 60_000, HOUR = 60 * MIN, DAY = 24 * HOUR
+  it('reads as the short form the activity lines use', () => {
+    expect(relativeTime(ago(10_000), now)).toBe('just now')
+    expect(relativeTime(ago(5 * MIN), now)).toBe('5m ago')
+    expect(relativeTime(ago(3 * HOUR), now)).toBe('3h ago')
+    expect(relativeTime(ago(18 * DAY), now)).toBe('18d ago')
+    expect(relativeTime(ago(4 * DAY), now)).toBe('4d ago')
+    expect(relativeTime(ago(49 * DAY), now)).toBe('7w ago')
+    expect(relativeTime(ago(75 * DAY), now)).toBe('3mo ago')
+    expect(relativeTime(ago(800 * DAY), now)).toBe('2y ago')
+  })
+  it('treats the future and bad input quietly', () => {
+    expect(relativeTime(new Date(now.getTime() + HOUR).toISOString(), now)).toBe('just now')
+    expect(relativeTime('', now)).toBe('')
+    expect(relativeTime('nope', now)).toBe('')
   })
 })

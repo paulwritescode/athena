@@ -4,8 +4,9 @@ import { useContextColumn } from '@/composables/useContextColumn'
 
 // A page's claim on the right context column. Content shows only where the
 // column fits (1280 px and up); narrower screens keep the page's own sheet or
-// drawer. The title names the panel for assistive tech; the content draws its
-// own header inside the card.
+// drawer. The panel is a stack of ContextCards on the canvas, 8 px apart, and
+// enters with a short fade and slide (docs/design/athena-context-column.md,
+// Motion). The title names the panel for assistive tech.
 const props = defineProps<{ title: string }>()
 const column = useContextColumn()
 let release: (() => void) | null = null
@@ -17,12 +18,10 @@ onBeforeUnmount(() => { release?.(); release = null })
 </script>
 <template>
   <Teleport v-if="column.available.value && column.host.value" :to="column.host.value">
-    <section
-      data-context-panel
-      :aria-label="props.title"
-      class="bg-card flex h-full flex-col overflow-hidden rounded-2xl border shadow-[0_1px_2px_var(--app-shadow),0_8px_24px_-12px_var(--app-shadow)]"
-    >
-      <slot />
-    </section>
+    <Transition name="context-panel" appear>
+      <section data-context-panel :aria-label="props.title" class="flex flex-col gap-2 p-2">
+        <slot />
+      </section>
+    </Transition>
   </Teleport>
 </template>

@@ -158,3 +158,33 @@ This file is the philosophy. A later pass can amend the design system to match i
 - §7 app shell and §16 detail panels: the persistent context column beside the work, and the overlay sheet for confirmations and dirty short edits.
 - §18 light preview: the paper canvas inside the three regions.
 - New subsections for images (§4.4), logs (§4.5), and dashboard grouping (§4.6).
+
+## Surfaces, type and location (audit of Linear, 2026-11-30)
+Source: Linear's project and issue windows in light and dark (three screenshots). Sizes are ratios from scaled captures, set against Linear's published working scale of 13, 12 and 11 px.
+
+### Surfaces: which layer is the offset and which is the colour
+Linear has three layers, in this order from the window edge inward: the **chrome** (sidebar and the frame around the canvas), the **canvas** (an inset card with a 12 px radius and a hairline, 8 px from the top, right and bottom edges), and **cards** inside the canvas or the context column. The canvas is always lifted off the chrome.
+| Layer | Light | Dark |
+| --- | --- | --- |
+| Chrome (`--sidebar`) | oklch 0.963, a soft grey | oklch 0.125, the darkest layer |
+| Canvas (`--background`) | oklch 1.0, white | oklch 0.165, one step above chrome |
+| Cards (`--card`) | oklch 1.0 with a hairline | oklch 0.20, one step above canvas |
+| Floating (`--popover`) | oklch 1.0 with a shadow | oklch 0.21 |
+Athena had dark reversed: the sidebar was lighter (0.21) than the canvas (0.141). Corrected 2026-11-30. In both themes a higher layer is nearer the user: dark gets lighter as it comes forward, light gets whiter. The sidebar uses the `inset` variant so the canvas is a card on the chrome, one viewport tall, scrolling inside. The top bar lives inside the canvas card.
+
+### Type scale
+The desk works at 13 px, one step under the previous 14 px, because Linear's sidebar, tabs, breadcrumb and body all sit at 13 and its properties and activity at 12.
+| Token | Size | Use |
+| --- | --- | --- |
+| micro | 11/1.35 | Counts on dense rows, keyboard hints |
+| caption, small | 12/1.4 | Properties, activity, card titles (medium), captions, meta |
+| body-sm, base | 13/1.5 | Navigation, breadcrumb, table cells, inputs, buttons |
+| content | 15 | Record title in the column; long-form reading text |
+| display-sm (h1) | 24, Satori | One page title |
+`text-sm` in components follows body-sm (13 px). Nothing in the desk drops below 11 px.
+
+### Breadcrumb
+The top bar always says where you are: "Build > Settings", or "Records > Guest > New record". 44 px tall, 13 px text, 14 px icons. Parents are muted and highlight on hover; separators are chevrons at half strength; the last crumb is foreground and medium weight, with its icon in the accent token (`--primary` at 80%), so the line follows the Workspace preset and is neutral in Ink. The current crumb truncates first. Search lives in the sidebar from 640 px; the top bar carries only the location and the right-hand controls.
+
+### Where each part is specified
+The right column: [athena-context-column.md](athena-context-column.md).

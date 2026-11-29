@@ -74,7 +74,7 @@ import { docstates, fieldEditable, isCalculated, validateField, validateImageVal
 import { itemSpanClass, planSections, type PlannedSection } from '../forms/layout'
 import { gloss } from '../copy/glossary'
 import { forgetLabels, labelWithState, resolveRecords } from '../lookup'
-import { formatWhen, formatWhenFull } from '../times'
+import { formatWhen, formatWhenFull, relativeTime } from '../times'
 import { FieldValueSchema, type ActivityEvent, type FieldChange, type FieldState, type Record as RecordMessage, type RecordEvent, type RecordVersion, type FieldValue } from '../gen/athena/v1/records_pb'
 import type { LedgerRow, OpenItem, PostingGroupStatus, PostingLogEntry, PostingPlan, PostingPlanLine } from '../gen/athena/v1/ledger_pb'
 import { allocateDecimal, deriveSettlementSide, formatUnits, isZeroAmount, parseDecimalUnits, settleBlockedMessage, sumAmounts, trimAmount } from '../settle'
@@ -565,33 +565,36 @@ function stepContext(by: number) {
 const contextMeta = computed(() => {
   const record = contextRecord.value
   if (!record) return ''
-  return `Updated ${formatWhen(record.updatedAt)}${record.modifiedBy ? ` by ${record.modifiedBy}` : ''}`
+  return `Updated ${relativeTime(record.updatedAt)}${record.modifiedBy ? ` by ${record.modifiedBy}` : ''}`
 })
+const contextMetaTitle = computed(() => (contextRecord.value ? formatWhenFull(contextRecord.value.updatedAt) : ''))
 const contextStatus = computed(() => {
   const record = contextRecord.value
   if (!record || !submittable.value) return null
   return { key: ['draft', 'submitted', 'cancelled'][record.docstate] ?? '', label: stateLabels[record.docstate] ?? '' }
 })
-// One plain sentence per history row: who did what, in everyday words.
+// One line per history row: who, what they did in everyday words, and how
+// long ago. A single field change names the old and new value inline; a
+// bigger change opens to its list.
 const sentenceVerbs: Record<string, string> = { created: 'created this record', deleted: 'deleted this record', name_override: 'set the name by hand' }
-function activitySentence(event: RecordEvent): string {
+function activityLine(event: RecordEvent): ContextLine {
   const fields = event.changedFields.map((key) => labels.value.get(key) ?? key)
-  const verb = event.action === 'updated'
-    ? (fields.length > 0 ? `changed ${fields.join(', ')}` : 'changed this record')
-    : event.action === 'submitted' ? `${gloss('submitted').label.toLowerCase()} this record`
-      : event.action === 'cancelled' ? `${gloss('cancelled').label.toLowerCase()} this record`
-        : (sentenceVerbs[event.action] ?? event.action)
-  return `${event.actor} ${verb}`
+  const single = event.action === 'updated' && event.changes.length === 1 && !event.changes[0]!.masked && event.changes[0]!.oldValue !== undefined
+  let text: string
+  let kind: ContextLine['kind'] = 'other'
+  if (event.action === 'updated') {
+    kind = 'changed'
+    text = single ? `changed ${describeChange(event.changes[0]!).replace(': ', ' from ').replace(' → ', ' to ')}` : fields.length > 1 ? `changed ${fields.length} fields` : fields.length === 1 ? `changed ${fields[0]}` : 'changed this record'
+  } else if (event.action === 'submitted') { kind = 'submitted'; text = `${gloss('submitted').label.toLowerCase()} this record` }
+  else if (event.action === 'cancelled') { kind = 'cancelled'; text = `${gloss('cancelled').label.toLowerCase()} this record` }
+  else {
+    kind = event.action === 'created' ? 'created' : event.action === 'deleted' ? 'deleted' : 'other'
+    text = sentenceVerbs[event.action] ?? event.action
+  }
+  return { key: `${event.revision}:${event.action}:${event.at}`, kind, actor: event.actor, text, when: relativeTime(event.at), whenFull: formatWhenFull(event.at), changes: event.changes.map(describeChange) }
 }
-const clock = new Intl.DateTimeFormat(undefined, { timeStyle: 'short' })
-const dayStamp = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
-function isToday(at: Date): boolean { return at.toDateString() === new Date().toDateString() }
 const contextActivity = computed<ContextLine[]>(() => contextHistory.value.id === contextId.value
-  ? [...contextHistory.value.events].reverse().map((event) => {
-    const at = new Date(event.at)
-    const today = isToday(at)
-    return { key: `${event.revision}:${event.action}:${event.at}`, text: activitySentence(event), when: today ? clock.format(at) : dayStamp.format(at), today, changes: event.changes.map(describeChange) }
-  })
+  ? [...contextHistory.value.events].reverse().map(activityLine)
   : [])
 const contextActivityNote = computed(() => {
   if (!contextId.value || contextHistory.value.id !== contextId.value) return ''
@@ -1883,12 +1886,15 @@ async function applySettle() {
         </DataTable>
       </PullToRefresh>
       <ContextPanel v-if="contextRecord" :title="recordType.label">
+        <Transition name="context-swap" mode="out-in">
         <RecordContext
+          :key="contextId"
           :list-label="recordType.label"
           :list-icon="recordTypeIconFor(recordType.kind)"
           :title="contextTitle"
           :status="contextStatus"
           :meta="contextMeta"
+          :meta-title="contextMetaTitle"
           :facts="contextFacts"
           :images="contextImages"
           :activity="contextActivity"
@@ -1902,6 +1908,7 @@ async function applySettle() {
           @prev="stepContext(-1)"
           @next="stepContext(1)"
         />
+        </Transition>
       </ContextPanel>
       <ResponsiveDialog v-model:open="advancedOpen" title="Advanced filter" :wide="true">
         <p class="text-muted-foreground mb-2 text-sm">Show {{ recordType.label }} records matching the conditions. Saved lists apply one click from the chips above.</p>

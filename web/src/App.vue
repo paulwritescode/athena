@@ -17,6 +17,7 @@ import AppSidebar from './components/shell/AppSidebar.vue'
 import BottomNav from './components/shell/BottomNav.vue'
 import CommandPalette from './components/shell/CommandPalette.vue'
 import ContextColumn from './components/shell/ContextColumn.vue'
+import type { Crumb } from './components/shell/Crumbs.vue'
 import DeskTopBar from './components/shell/DeskTopBar.vue'
 import { useDeskRoute } from './composables/useDeskRoute'
 import { useOnlineStatus } from './composables/useOnlineStatus'
@@ -30,7 +31,7 @@ import OfflinePage from './pages/OfflinePage.vue'
 import SignInPage from './pages/SignInPage.vue'
 import type { NotificationTarget } from './notifications'
 import { sheetDepth } from './components/overlayPresence'
-import { visibleBuildEntries } from './pages/registry'
+import { pageEntry, recordTypeIconFor, visibleBuildEntries } from './pages/registry'
 import type { Page } from './types'
 
 const route = useDeskRoute()
@@ -98,15 +99,25 @@ const paletteOpen = ref(false)
 const buildEntries = computed(() => visibleBuildEntries(session.canBuild.value, session.user.value?.systemPermissions ?? []))
 // The selected Record Type while View shows Records, else null.
 const activeRecordType = computed(() => (route.mode.value === 'view' && route.page.value !== 'queue' && route.page.value !== 'count' ? route.selectedRecordType.value : null))
-// The top bar names nothing at depth 1 (the page h1 carries the one name);
-// an open Record adds its Record Type as the way back to the list.
-const breadcrumb = computed(() => {
-  if (route.mode.value !== 'view' || !route.recordRoute.value || !library.viewRecordType.value || library.unknownSelectedType.value) return null
-  const id = route.recordRoute.value
-  return {
-    parent: library.viewRecordType.value.label,
-    current: id === 'new' ? 'New record' : id.length > 12 ? `${id.slice(0, 8)}…` : id,
+// The top bar always says where you are: Build > page, or Records > Record
+// Type (> the open Record).
+const crumbs = computed<Crumb[]>(() => {
+  if (route.mode.value === 'build') {
+    const entry = pageEntry(route.page.value)
+    return [{ label: 'Build' }, ...(entry ? [{ label: entry.title, icon: entry.icon }] : [])]
   }
+  const stub = route.page.value === 'queue' || route.page.value === 'count' || route.page.value === 'reports' ? pageEntry(route.page.value) : undefined
+  if (stub) return [{ label: 'Records', onClick: goHome }, { label: stub.title, icon: stub.icon }]
+  const type = library.viewRecordType.value
+  if (!type || library.unknownSelectedType.value) return [{ label: 'Records' }]
+  const id = route.recordRoute.value
+  const list: Crumb = { label: type.label, icon: recordTypeIconFor(type.kind) }
+  if (!id) return [{ label: 'Records', onClick: goHome }, list]
+  return [
+    { label: 'Records', onClick: goHome },
+    { ...list, onClick: () => { route.recordRoute.value = '' } },
+    { label: id === 'new' ? 'New record' : id.length > 12 ? `${id.slice(0, 8)}…` : id },
+  ]
 })
 
 function go(key: Page) {
@@ -191,7 +202,7 @@ onMounted(async () => {
     />
     <SidebarInset class="min-w-0">
       <DeskTopBar
-        :breadcrumb="breadcrumb"
+        :crumbs="crumbs"
         :mode="route.mode.value"
         :can-build-desk="session.canBuildDesk.value"
         :user="session.user.value"
@@ -202,7 +213,6 @@ onMounted(async () => {
         :preview="preview"
         :preview-allowed="previewAllowed"
         :preview-denied-reason="previewDeniedReason"
-        @parent-click="route.recordRoute.value = ''"
         @set-mode="route.setMode"
         @open-palette="paletteOpen = true"
         @toggle-theme="theme.toggle"
@@ -214,7 +224,7 @@ onMounted(async () => {
         @preview-exit="preview.exit"
         @preview-retry="preview.load"
       />
-      <div class="flex min-h-0 min-w-0 flex-1 items-start">
+      <div class="flex min-h-0 min-w-0 flex-1">
         <PageSwitch :route="route" :session="session" :library="library" :preview="preview" />
         <ContextColumn />
       </div>

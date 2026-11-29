@@ -13,7 +13,7 @@ const column = useContextColumn()
     data-context-column
     aria-label="Details"
     :hidden="!column.open.value"
-    class="sticky top-14 hidden h-[calc(100svh-3.5rem)] w-[calc(var(--context-column-width)+var(--space-3))] shrink-0 self-start py-3 pr-3"
+    class="hidden min-h-0 w-(--context-column-width) shrink-0 overflow-y-auto overscroll-contain"
     :class="column.open.value ? 'min-[1280px]:block' : undefined"
   />
 </template>
