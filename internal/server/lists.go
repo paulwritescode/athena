@@ -198,10 +198,19 @@ func (s listService) GetList(ctx context.Context, req *v1.GetListRequest) (*v1.G
 }
 
 func (s listService) ListLists(ctx context.Context, req *v1.ListListsRequest) (*v1.ListListsResponse, error) {
-	if _, err := s.recordType(ctx, req.GetRecordTypeKey()); err != nil {
-		return nil, err
+	// An empty Record Type key lists every list the caller may read, for the
+	// Desk sidebar; a key lists that Record Type's lists and needs read on it.
+	all := req.GetRecordTypeKey() == ""
+	if !all {
+		if _, err := s.recordType(ctx, req.GetRecordTypeKey()); err != nil {
+			return nil, err
+		}
+		if err := canRead(ctx, req.GetRecordTypeKey()); err != nil {
+			return nil, err
+		}
 	}
-	if err := canRead(ctx, req.GetRecordTypeKey()); err != nil {
+	principal, err := accessFor(ctx)
+	if err != nil {
 		return nil, err
 	}
 	pageSize := int(req.GetPageSize())
@@ -210,23 +219,34 @@ func (s listService) ListLists(ctx context.Context, req *v1.ListListsRequest) (*
 	}
 	pageSize = min(pageSize, maxPageSize)
 	// UUIDv7 ids sort by creation time, so the key is the keyset cursor.
-	where, args := "record_type_key = ?", []any{req.GetRecordTypeKey()}
+	where, args := "1 = 1", []any{}
+	if !all {
+		where, args = "record_type_key = ?", []any{req.GetRecordTypeKey()}
+	}
 	if req.GetPageToken() != "" {
 		where += " AND id < ?"
 		args = append(args, req.GetPageToken())
 	}
-	rows, err := s.db.QueryContext(ctx, `SELECT id, name, record_type_key, condition_tree, condition_expr, columns, owner, revision FROM athena_lists WHERE `+where+` ORDER BY id DESC LIMIT ?`, append(args, pageSize+1)...)
+	// With no key the read check runs per row, so the cap is applied after it.
+	limit := pageSize + 1
+	if all {
+		limit = maxPageSize * 4
+	}
+	rows, err := s.db.QueryContext(ctx, `SELECT id, name, record_type_key, condition_tree, condition_expr, columns, owner, revision FROM athena_lists WHERE `+where+` ORDER BY id DESC LIMIT ?`, append(args, limit)...)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
 	var out []*v1.SavedList
-	for rows.Next() {
+	for rows.Next() && len(out) <= pageSize {
 		var doc v1.SavedList
 		var tree, compiled, columns string
 		var columnsNull sql.NullString
 		if err := rows.Scan(&doc.Id, &doc.Name, &doc.RecordTypeKey, &tree, &compiled, &columnsNull, &doc.Owner, &doc.Revision); err != nil {
 			return nil, err
+		}
+		if all && principal != nil && !principal.Can(doc.RecordTypeKey, auth.ActionRead) {
+			continue
 		}
 		doc.ConditionTree, doc.ConditionExpr = tree, compiled
 		if columnsNull.Valid {

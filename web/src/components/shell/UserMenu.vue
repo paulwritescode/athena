@@ -62,11 +62,10 @@ function pick(action: () => void) {
 <template>
   <DropdownMenu v-if="isDesktop">
     <DropdownMenuTrigger as-child>
-      <Button variant="ghost" size="sm" class="gap-2 px-2" :aria-label="`Signed in as ${name}`">
+      <Button variant="ghost" size="sm" class="gap-1.5 px-1.5" :aria-label="`Signed in as ${name}`">
         <Avatar size="sm">
           <AvatarFallback>{{ initials }}</AvatarFallback>
         </Avatar>
-        <span class="hidden max-w-28 truncate min-[1024px]:inline">{{ name }}</span>
         <ChevronDown class="text-muted-foreground hidden size-3.5 min-[1024px]:inline" aria-hidden="true" />
       </Button>
     </DropdownMenuTrigger>

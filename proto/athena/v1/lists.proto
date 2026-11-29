@@ -19,7 +19,9 @@ service ListService {
   // GetList returns one list. Needs read on its Record Type.
   rpc GetList(GetListRequest) returns (GetListResponse);
   // ListLists returns the Record Type's lists, newest first, with keyset
-  // paging over the list id. Needs read on the Record Type.
+  // paging over the list id. Needs read on the Record Type. An empty
+  // record_type_key returns the lists of every Record Type the caller can
+  // read (the Desk sidebar).
   rpc ListLists(ListListsRequest) returns (ListListsResponse);
   // DeleteList removes a list (expected_revision must match). Needs build.
   rpc DeleteList(DeleteListRequest) returns (DeleteListResponse);

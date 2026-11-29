@@ -266,3 +266,47 @@ func TestListRefusesHops(t *testing.T) {
 		t.Fatalf("message = %q", connectMessage(err))
 	}
 }
+
+func TestListListsAcrossRecordTypes(t *testing.T) {
+	types, records := newServices(t)
+	listTestType(t, types)
+	_, err := types.SaveRecordType(context.Background(), &athenav1.SaveRecordTypeRequest{RecordType: &athenav1.RecordType{
+		Key: "dish", Label: "Dish", Kind: "master",
+		Fields: []*athenav1.RecordTypeField{{Key: "name", Label: "Name", Type: "Text"}},
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	svc := listService{recordService: records}
+	ctx := context.Background()
+	for _, tc := range []struct{ name, key string }{{"Guests", "guest"}, {"Dishes", "dish"}} {
+		tree := `{"root":{"all":true,"conditions":[{"field":"doc.name","op":"is_not","values":["x"]}]}}`
+		if _, err := svc.SaveList(ctx, &athenav1.SaveListRequest{Name: tc.name, RecordTypeKey: tc.key, ConditionTree: tree}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	all, err := svc.ListLists(ctx, &athenav1.ListListsRequest{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(all.GetLists()) != 2 {
+		t.Fatalf("all lists: %+v", all.GetLists())
+	}
+	// A caller with no Grants sees none of them, and is not refused.
+	denied := auth.WithPrincipal(ctx, &auth.Principal{UserID: "u", Username: "pleb"})
+	none, err := svc.ListLists(denied, &athenav1.ListListsRequest{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(none.GetLists()) != 0 {
+		t.Fatalf("denied caller saw lists: %+v", none.GetLists())
+	}
+	// Paging still caps the page and hands back a token.
+	page, err := svc.ListLists(ctx, &athenav1.ListListsRequest{PageSize: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(page.GetLists()) != 1 || page.GetNextPageToken() == "" {
+		t.Fatalf("page: %+v", page)
+	}
+}

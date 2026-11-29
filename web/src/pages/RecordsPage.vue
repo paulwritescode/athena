@@ -101,6 +101,7 @@ import { recordTypeIconFor } from '@/pages/registry'
 import RecordContext, { type ContextFact, type ContextImage, type ContextLine } from '@/components/records/RecordContext.vue'
 import ContextPanel from '@/components/shell/ContextPanel.vue'
 import { useContextColumn } from '@/composables/useContextColumn'
+import { useSavedLists } from '@/composables/useSavedLists'
 import { loadPageSize, savePageSize } from '@/tablePrefs'
 import WorkspaceImage from '@/components/WorkspaceImage.vue'
 import ArtPlaceholder from '../forms/ArtPlaceholder.vue'
@@ -186,6 +187,17 @@ function cloneTree(tree: ConditionTree | null): ConditionTree | null {
   return tree ? (JSON.parse(JSON.stringify(tree)) as ConditionTree) : null
 }
 
+const sidebarLists = useSavedLists()
+// A list picked in the sidebar applies once this Record Type's lists have
+// loaded; a pick that belongs to another Record Type is dropped.
+function applyRequestedList() {
+  const id = sidebarLists.requestedListId.value
+  if (!id) return
+  const list = savedLists.value.find((item) => item.id === id)
+  if (list) applyList(list)
+  sidebarLists.clearRequest()
+}
+watch(sidebarLists.requestedListId, (id) => { if (id && savedLists.value.length > 0) applyRequestedList() })
 async function loadSavedLists() {
   const type = props.recordType
   savedLists.value = []
@@ -194,6 +206,7 @@ async function loadSavedLists() {
   try {
     const res = await listClient.listLists({ recordTypeKey: type.name, pageSize: 50 })
     savedLists.value = res.lists.filter((list) => parseConditionTree(list.conditionTree) !== null)
+    applyRequestedList()
   } catch {
     // The chips stay hidden; the lists still work on the Reports page.
     savedLists.value = []

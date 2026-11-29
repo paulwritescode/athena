@@ -101,7 +101,24 @@ module.exports = async ({ goto, shot, waitFor, evaluate, setViewport, assert, cd
       await waitFor(`document.body.textContent.includes('Recent')`, `${t} open`, 30000);
     }
     await waitFor(`document.body.textContent.includes('Recent')`, 'recent group');
+    await waitFor(`[...document.querySelectorAll('[data-slot="sidebar"] button')].some((b) => b.textContent.includes('Saved lists'))`, 'saved lists caption', 30000);
+    const captions = await evaluate(`[...document.querySelectorAll('[data-slot="sidebar"] button[aria-expanded]')].map((b) => b.textContent.trim())`);
+    for (const word of ['Records', 'Saved lists', 'Related records']) assert(captions.some((c) => c.startsWith(word)), `caption ${word} missing: ${captions.join(' | ')}`);
+    assert(!(await evaluate(`document.querySelector('[data-slot="sidebar"] [data-slot="sidebar-footer"]').textContent.includes('administrator')`)), 'user card still in the footer');
+    assert(!(await evaluate(`[...document.querySelectorAll('header button')].some((b) => b.textContent.trim().startsWith('Administrator'))`)), 'name still in the header');
     await shot(`sidebar-view-${THEME}`);
+    await evaluate(`(() => { const c = document.querySelector('[data-slot="sidebar-content"]'); const r = [...c.querySelectorAll('button[aria-expanded]')].find((b) => b.textContent.includes('Saved lists')); c.scrollTop = r.offsetTop - 80; return true })()`);
+    await shot(`sidebar-view-lists-${THEME}`);
+    await evaluate(`(() => { const c = document.querySelector('[data-slot="sidebar-content"]'); c.scrollTop = c.scrollHeight; return true })()`);
+    await shot(`sidebar-view-related-${THEME}`);
+    const labels = await evaluate(`[...document.querySelectorAll('[data-slot="sidebar"] [data-sidebar="menu-button"]')].map((b) => b.textContent.trim().replace(/\\s+/g, ' '))`);
+    console.log('LABELS', JSON.stringify(labels));
+    await evaluate(`[...document.querySelectorAll('[data-slot="sidebar"] [data-sidebar="menu-button"]')].find((b) => b.textContent.includes('RSVP yes, details missing')).click()`);
+    await waitFor(`location.pathname.endsWith('/rsvp')`, 'saved list opens its record type');
+    await waitFor(`[...document.querySelectorAll('button[aria-pressed="true"]')].some((b) => b.textContent.includes('RSVP yes, details missing'))`, 'saved list applied', 30000);
+    await shot(`sidebar-list-applied-${THEME}`);
+    await goto(`${base}/view/event`);
+    await waitFor(`document.body.textContent.includes('Recent')`, 'back on event');
     assert(await evaluate(`[...document.querySelectorAll('[data-slot="sidebar"] p')].some((p) => p.textContent.trim() === 'Recent')`), 'recent caption');
     await goto(`${base}/build/settings`);
     await waitFor(`document.body.textContent.includes('Workspace preferences')`, 'settings', 30000);

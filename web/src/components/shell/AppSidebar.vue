@@ -4,21 +4,20 @@
 // lists Home, the saved Record Types grouped by Pack, then the stubs.
 // Headed groups collapse; the open state is remembered per user.
 <script setup lang="ts">
-import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, ref, useTemplateRef, watch, type Component } from 'vue'
 import { onKeyStroke } from '@vueuse/core'
 import { FocusScope } from 'reka-ui'
 import WorkspaceMark from '@/components/WorkspaceMark.vue'
 import { identity } from '@/identity'
-import { House, PanelLeftClose, PanelLeftOpen, Search } from '@/icons'
+import { House, ListFilter, PanelLeftClose, PanelLeftOpen, Search } from '@/icons'
 import SidebarCaption from '@/components/shell/SidebarCaption.vue'
-import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { loadRecentTypes, pushRecentType, saveRecentTypes } from '@/components/shell/recentRecordTypes'
 import PreviewAsGroup from '@/components/shell/PreviewAsGroup.vue'
 import type { PreviewState } from '@/composables/usePreview'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarHeader, SidebarGroupContent, SidebarMenu, SidebarMenuBadge, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar'
-import { isEntryVisible, loadCollapsedGroups, pageEntry, recordTypeGroups, recordTypeIconFor, saveCollapsedGroups, visibleBuildGroups, visibleViewStubs, type PageEntry } from '@/pages/registry'
+import { isEntryVisible, loadCollapsedGroups, pageEntry, recordTypeIconFor, saveCollapsedGroups, visibleBuildGroups, visibleViewStubs, type PageEntry } from '@/pages/registry'
+import type { SavedList } from '@/gen/athena/v1/lists_pb'
 import type { Page, RecordType } from '@/types'
 
 const props = defineProps<{
@@ -39,15 +38,16 @@ const props = defineProps<{
   preview: PreviewState
   previewAllowed: boolean
   previewDeniedReason: string
+  // Every saved list the person can read, across Record Types.
+  savedLists: SavedList[]
 }>()
-const emit = defineEmits<{ home: []; navigate: [page: Page]; recordType: [name: string]; toggle: []; openPalette: []; previewSelect: [name: string]; previewExit: []; previewRetry: [] }>()
+const emit = defineEmits<{ home: []; navigate: [page: Page]; recordType: [name: string]; toggle: []; openPalette: []; savedList: [list: SavedList]; previewSelect: [name: string]; previewExit: []; previewRetry: [] }>()
 
 const buildGroups = computed(() => visibleBuildGroups(props.canBuild, props.permissions))
 const ungroupedBuild = computed(() => buildGroups.value.find((group) => group.key === null)?.entries ?? [])
 const headedBuildGroups = computed(() =>
   buildGroups.value.filter((group): group is { key: string; label: string; entries: typeof group.entries } => group.key !== null),
 )
-const rtGroups = computed(() => recordTypeGroups(props.viewRecordTypes))
 // View stubs in §15 order: Work queue, Reports when visible, Count.
 const viewStubEntries = computed(() => {
   const stubs = [...visibleViewStubs()]
@@ -91,7 +91,41 @@ function countOf(type: RecordType): string | null {
   if (type.count_hidden || !type.record_count) return null
   return type.record_count > 999 ? '999+' : String(type.record_count)
 }
-const initial = computed(() => props.username.trim().charAt(0).toUpperCase() || '?')
+// View groups say what each thing is: Records are what people work with,
+// Saved lists are questions already asked of a Record Type, Related records
+// are the lines that belong to another record, Settings hold one record each.
+type SidebarItem = { key: string; label: string; hint: string; count: string | null; icon: Component; typeName: string; active: boolean; list: SavedList | null }
+type SidebarSection = { key: string; label: string; items: SidebarItem[] }
+function typeItem(type: RecordType, hint = ''): SidebarItem {
+  return { key: `type:${type.name}`, label: type.label, hint, count: countOf(type), icon: recordTypeIconFor(type.kind), typeName: type.name, active: type.name === props.activeRecordType, list: null }
+}
+const viewSections = computed<SidebarSection[]>(() => {
+  const types = props.viewRecordTypes
+  const byName = new Map(types.map((type) => [type.name, type]))
+  const sections: SidebarSection[] = []
+  const records = types.filter((type) => type.kind === 'master' || type.kind === 'document')
+  if (records.length > 0) sections.push({ key: 'records', label: 'Records', items: records.map((type) => typeItem(type)) })
+  const lists = props.savedLists
+    .filter((list) => byName.has(list.recordTypeKey))
+    .map((list): SidebarItem => ({ key: `list:${list.id}`, label: list.name, hint: byName.get(list.recordTypeKey)?.label ?? '', count: null, icon: ListFilter, typeName: list.recordTypeKey, active: false, list }))
+  if (lists.length > 0) sections.push({ key: 'saved-lists', label: 'Saved lists', items: lists })
+  const related = types
+    .filter((type) => type.kind === 'child')
+    .map((type) => ({ type, parent: byName.get(type.parent_record_type ?? '')?.label ?? '' }))
+    .sort((a, b) => a.parent.localeCompare(b.parent) || a.type.label.localeCompare(b.type.label))
+  if (related.length > 0) sections.push({ key: 'related', label: 'Related records', items: related.map(({ type, parent }) => typeItem(type, parent ? `Part of ${parent}` : '')) })
+  const settings = types.filter((type) => type.kind === 'setting')
+  if (settings.length > 0) sections.push({ key: 'settings', label: 'Settings', items: settings.map((type) => typeItem(type)) })
+  return sections
+})
+function pickItem(item: SidebarItem) {
+  if (item.list) {
+    if (props.overlay) emit('toggle')
+    emit('savedList', item.list)
+  } else {
+    goRecordType(item.typeName)
+  }
+}
 const sidebarRef = useTemplateRef('sidebarRef')
 watch(() => props.overlay, (open) => {
   if (!open) return
@@ -226,25 +260,28 @@ function badge(entry: PageEntry): string | null {
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
-        <SidebarGroup v-if="rtGroups.length === 0">
+        <SidebarGroup v-if="viewSections.length === 0">
           <SidebarGroupContent>
             <p class="text-muted-foreground px-2 py-1 text-xs">No saved Record Types.</p>
           </SidebarGroupContent>
         </SidebarGroup>
-        <SidebarGroup v-for="group in rtGroups" :key="group.key">
-          <Collapsible :open="groupOpen(group.key)" @update:open="(open: boolean) => setGroupOpen(group.key, open)">
+        <SidebarGroup v-for="section in viewSections" :key="section.key">
+          <Collapsible :open="groupOpen(section.key)" @update:open="(open: boolean) => setGroupOpen(section.key, open)">
             <CollapsibleTrigger as-child>
-              <SidebarCaption :label="group.label" :count="group.types.length" :open="groupOpen(group.key)" />
+              <SidebarCaption :label="section.label" :count="section.items.length" :open="groupOpen(section.key)" />
             </CollapsibleTrigger>
             <!-- The caption sits --space-2 above its first item. -->
             <CollapsibleContent class="mt-2">
               <SidebarGroupContent>
                 <SidebarMenu>
-                  <SidebarMenuItem v-for="recordType in group.types" :key="recordType.name">
-                    <SidebarMenuButton :is-active="recordType.name === activeRecordType" :tooltip="recordType.label" @click="goRecordType(recordType.name)">
-                      <component :is="recordTypeIconFor(recordType.kind)" aria-hidden="true" />
-                      <span>{{ recordType.label }}</span>
-                      <SidebarMenuBadge v-if="countOf(recordType)" class="text-sidebar-foreground/50 font-normal">{{ countOf(recordType) }}</SidebarMenuBadge>
+                  <SidebarMenuItem v-for="item in section.items" :key="item.key">
+                    <SidebarMenuButton :is-active="item.active" :tooltip="item.hint ? `${item.label} · ${item.hint}` : item.label" :class="item.hint ? 'h-auto py-1.5' : undefined" @click="pickItem(item)">
+                      <component :is="item.icon" aria-hidden="true" />
+                      <span class="flex min-w-0 flex-col">
+                        <span class="truncate">{{ item.label }}</span>
+                        <span v-if="item.hint" class="text-sidebar-foreground/55 truncate text-xs leading-tight font-normal">{{ item.hint }}</span>
+                      </span>
+                      <SidebarMenuBadge v-if="item.count" class="text-sidebar-foreground/50 font-normal">{{ item.count }}</SidebarMenuBadge>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
                 </SidebarMenu>
@@ -267,26 +304,15 @@ function badge(entry: PageEntry): string | null {
       </template>
     </SidebarContent>
     <SidebarFooter class="border-sidebar-border border-t px-3 py-2 group-data-[collapsible=icon]:px-2">
-      <div v-if="expanded" class="flex items-center gap-2 px-1">
-        <Avatar size="sm"><AvatarFallback>{{ initial }}</AvatarFallback></Avatar>
-        <span class="min-w-0 flex-1">
-          <span class="block truncate text-sm leading-tight font-medium">{{ username }}</span>
-          <span class="text-muted-foreground block truncate text-xs leading-tight">{{ mode === 'build' ? 'Building' : 'Working' }}</span>
-        </span>
-        <Tooltip>
-          <TooltipTrigger as-child>
-            <button class="text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground focus-visible:ring-ring flex size-8 shrink-0 items-center justify-center rounded-lg outline-none transition-colors focus-visible:ring-2" aria-label="Collapse sidebar" @click="emit('toggle')">
-              <PanelLeftClose class="size-4" aria-hidden="true" />
-            </button>
-          </TooltipTrigger>
-          <TooltipContent side="top">Collapse sidebar</TooltipContent>
-        </Tooltip>
-      </div>
-      <SidebarMenu v-else>
+      <SidebarMenu>
         <SidebarMenuItem>
-          <SidebarMenuButton tooltip="Expand sidebar" aria-label="Expand sidebar" @click="emit('toggle')">
-            <PanelLeftOpen aria-hidden="true" />
-            <span>Expand</span>
+          <SidebarMenuButton
+            :tooltip="expanded ? 'Collapse sidebar' : 'Expand sidebar'"
+            :aria-label="expanded ? 'Collapse sidebar' : 'Expand sidebar'"
+            @click="emit('toggle')"
+          >
+            <component :is="expanded ? PanelLeftClose : PanelLeftOpen" aria-hidden="true" />
+            <span>{{ expanded ? 'Collapse' : 'Expand' }}</span>
           </SidebarMenuButton>
         </SidebarMenuItem>
       </SidebarMenu>

@@ -22,6 +22,7 @@ import { useDeskRoute } from './composables/useDeskRoute'
 import { useOnlineStatus } from './composables/useOnlineStatus'
 import { usePreview } from './composables/usePreview'
 import { useRecordTypes } from './composables/useRecordTypes'
+import { useSavedLists } from './composables/useSavedLists'
 import { useSession } from './composables/useSession'
 import { useSwipeNav } from './composables/useSwipeNav'
 import { useTheme } from './composables/useTheme'
@@ -56,6 +57,16 @@ watch(() => route.mode.value, (mode) => {
   if (mode !== 'build') preview.exit()
 })
 watch(online, (up) => { if (up) void session.recheck() })
+const sidebarLists = useSavedLists()
+// The View sidebar groups saved lists with the Record Types; load them once
+// signed in, and again each time View opens so a new list shows up.
+watch([() => session.authState.value, () => route.mode.value], ([auth, mode]) => {
+  if (auth === 'signed-in' && mode === 'view') void sidebarLists.load()
+}, { immediate: true })
+function openSavedList(list: { id: string; recordTypeKey: string }) {
+  sidebarLists.request(list.id)
+  route.openRecordType(list.recordTypeKey)
+}
 const theme = useTheme()
 // The Appearance page offers the theme beside the Workspace choices.
 provide('athena-theme', theme)
@@ -167,6 +178,8 @@ onMounted(async () => {
       :preview="preview"
       :preview-allowed="previewAllowed"
       :preview-denied-reason="previewDeniedReason"
+      :saved-lists="sidebarLists.lists.value"
+      @saved-list="openSavedList"
       @home="goHome"
       @navigate="go"
       @record-type="route.openRecordType"

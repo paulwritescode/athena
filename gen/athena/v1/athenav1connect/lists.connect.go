@@ -100,7 +100,9 @@ type ListServiceClient interface {
 	// GetList returns one list. Needs read on its Record Type.
 	GetList(context.Context, *v1.GetListRequest) (*v1.GetListResponse, error)
 	// ListLists returns the Record Type's lists, newest first, with keyset
-	// paging over the list id. Needs read on the Record Type.
+	// paging over the list id. Needs read on the Record Type. An empty
+	// record_type_key returns the lists of every Record Type the caller can
+	// read (the Desk sidebar).
 	ListLists(context.Context, *v1.ListListsRequest) (*v1.ListListsResponse, error)
 	// DeleteList removes a list (expected_revision must match). Needs build.
 	DeleteList(context.Context, *v1.DeleteListRequest) (*v1.DeleteListResponse, error)
@@ -130,7 +132,9 @@ type ListServiceHandler interface {
 	// GetList returns one list. Needs read on its Record Type.
 	GetList(context.Context, *v1.GetListRequest) (*v1.GetListResponse, error)
 	// ListLists returns the Record Type's lists, newest first, with keyset
-	// paging over the list id. Needs read on the Record Type.
+	// paging over the list id. Needs read on the Record Type. An empty
+	// record_type_key returns the lists of every Record Type the caller can
+	// read (the Desk sidebar).
 	ListLists(context.Context, *v1.ListListsRequest) (*v1.ListListsResponse, error)
 	// DeleteList removes a list (expected_revision must match). Needs build.
 	DeleteList(context.Context, *v1.DeleteListRequest) (*v1.DeleteListResponse, error)
