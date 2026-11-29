@@ -207,7 +207,7 @@ func checkDefinition(ctx context.Context, q *sql.Tx, def *athenav1.RuleDefinitio
 // checkBuilderDefinition validates a builder Rule: the tree compiles
 // against the Record Type, validation and guard carry a message, and every
 // derivation set names a field with a fitting expression.
-func checkBuilderDefinition(ctx context.Context, q querier, out checkedRule, kind rules.Type) (checkedRule, error) {
+func checkBuilderDefinition(ctx context.Context, q *sql.Tx, out checkedRule, kind rules.Type) (checkedRule, error) {
 	if kind != rules.Validation && kind != rules.Derivation && kind != rules.Guard {
 		return out, invalid("only validation, derivation and guard Rules come from the builder")
 	}
@@ -227,7 +227,11 @@ func checkBuilderDefinition(ctx context.Context, q querier, out checkedRule, kin
 	for _, v := range env.vars {
 		vars[v.Name] = v
 	}
-	compiled, err := expr.CompileTree(tree, vars)
+	links, err := linkHops(ctx, q, *out.rt)
+	if err != nil {
+		return out, err
+	}
+	compiled, err := expr.CompileTreeLinks(tree, vars, links)
 	if err != nil {
 		return out, invalid(err.Error())
 	}

@@ -230,7 +230,7 @@ func compareLinks() map[string]*Hop {
 	return map[string]*Hop{
 		"doc.event": {
 			Vars: map[string]Variable{
-				"doc.title":    {Name: "doc.title", Kind: String},
+				"doc.title":     {Name: "doc.title", Kind: String},
 				"doc.starts_at": {Name: "doc.starts_at", Kind: Date},
 			},
 			Links: map[string]*Hop{
@@ -329,11 +329,11 @@ func TestTreeCompareErrors(t *testing.T) {
 func TestTreeRefParseRefusals(t *testing.T) {
 	vars := compareVars()
 	for _, src := range []string{
-		`doc.name == doc.qty`,      // kinds differ
-		`doc.total == doc.euro`,    // currencies differ
-		`doc.name == doc.nope`,     // unknown ref
+		`doc.name == doc.qty`,           // kinds differ
+		`doc.total == doc.euro`,         // currencies differ
+		`doc.name == doc.nope`,          // unknown ref
 		`doc.qty.contains(doc.min_qty)`, // contains takes a literal
-		`doc.paid == doc.paid`,     // bool has no ref compare
+		`doc.paid == doc.paid`,          // bool has no ref compare
 	} {
 		if _, err := ParseTree(src, vars); err == nil || !strings.Contains(err.Error(), "not a builder expression") {
 			t.Errorf("%q: err = %v, want not-a-builder refusal", src, err)

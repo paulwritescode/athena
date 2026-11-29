@@ -65,6 +65,9 @@ func (s listService) SaveList(ctx context.Context, req *v1.SaveListRequest) (_ *
 	if err := json.Unmarshal([]byte(req.GetConditionTree()), &tree); err != nil {
 		return nil, connect.NewError(connect.CodeInvalidArgument, "the condition tree is not valid JSON")
 	}
+	if tree.UsesHops() {
+		return nil, connect.NewError(connect.CodeInvalidArgument, "lists cannot filter across links yet")
+	}
 	env, err := newExprEnvironment(ctx, s.db, recordType, nil)
 	if err != nil {
 		return nil, err
@@ -506,6 +509,9 @@ func (s listService) QueueMessages(ctx context.Context, req *v1.QueueMessagesReq
 		var tree expr.Tree
 		if err := json.Unmarshal([]byte(req.GetAudienceTree()), &tree); err != nil {
 			return nil, connect.NewError(connect.CodeInvalidArgument, "the audience tree is not valid JSON")
+		}
+		if tree.UsesHops() {
+			return nil, connect.NewError(connect.CodeInvalidArgument, "the audience cannot cross links yet")
 		}
 		audience, err := expr.CompileTree(tree, vars)
 		if err != nil {

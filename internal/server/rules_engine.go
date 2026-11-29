@@ -266,7 +266,15 @@ func (r ruleRun) runBuilder(ctx context.Context) rules.Outcome {
 	if err != nil {
 		return fail("config", err.Error())
 	}
-	program, err := env.env.Compile(r.rule.ConditionExpr)
+	decls, err := hopDecls(ctx, r.tx, *r.def, r.rule.ConditionExpr)
+	if err != nil {
+		return fail("compile", err.Error())
+	}
+	extended, err := expr.NewEnv(append(append([]expr.Variable{}, env.vars...), decls...)...)
+	if err != nil {
+		return fail("compile", err.Error())
+	}
+	program, err := extended.Compile(r.rule.ConditionExpr)
 	if err != nil {
 		return fail("compile", err.Error())
 	}
@@ -277,17 +285,28 @@ func (r ruleRun) runBuilder(ctx context.Context) rules.Outcome {
 	if err != nil {
 		return fail("eval", err.Error())
 	}
+	hopValues, reads, err := hopScopeValues(ctx, r.tx, *r.def, r.doc.Values, program.Deps)
+	if err != nil {
+		var over *rules.HostError
+		if errors.As(err, &over) {
+			return fail(over.Code, over.Err.Error())
+		}
+		return fail("eval", err.Error())
+	}
+	for path, value := range hopValues {
+		evaluation.scope.Values[path] = value
+	}
 	holds, err := evaluation.runBool(program)
 	if err != nil {
 		return fail("eval", err.Error())
 	}
 	if r.rule.Type != rules.Derivation {
 		if holds {
-			return rules.Outcome{Status: rules.OK, Duration: ruleNow().UTC().Sub(start)}
+			return rules.Outcome{Status: rules.OK, Duration: ruleNow().UTC().Sub(start), Reads: reads}
 		}
-		return rules.Outcome{Status: rules.Rejected, Code: rules.CodeRejected, Message: r.rule.Message, Duration: ruleNow().UTC().Sub(start)}
+		return rules.Outcome{Status: rules.Rejected, Code: rules.CodeRejected, Message: r.rule.Message, Duration: ruleNow().UTC().Sub(start), Reads: reads}
 	}
-	out := rules.Outcome{Status: rules.OK, Duration: ruleNow().UTC().Sub(start)}
+	out := rules.Outcome{Status: rules.OK, Duration: ruleNow().UTC().Sub(start), Reads: reads}
 	if !holds {
 		return out
 	}

@@ -125,6 +125,36 @@ type Tree struct {
 	Root Group `json:"root"`
 }
 
+// UsesHops reports whether the tree names a link-hop path (doc.a.b or
+// deeper) on either side of any condition. Hosts that cannot run hops
+// (lists, which have no join) refuse such trees at save.
+func (t Tree) UsesHops() bool {
+	isHop := func(path string) bool {
+		segs := strings.Split(path, ".")
+		return len(segs) > 2 && segs[0] == "doc"
+	}
+	var walk func(g Group) bool
+	walk = func(g Group) bool {
+		for _, c := range g.Conditions {
+			if isHop(c.Field) {
+				return true
+			}
+			for _, ref := range c.Fields {
+				if isHop(ref) {
+					return true
+				}
+			}
+		}
+		for _, child := range g.Groups {
+			if walk(child) {
+				return true
+			}
+		}
+		return false
+	}
+	return walk(t.Root)
+}
+
 func (t Tree) validate() error {
 	return validateGroup(t.Root, true)
 }

@@ -57,7 +57,11 @@ spec are in `.agents/tasks/beta-f4/design.md` (draft).
   name/logo, list title, applied filter and render time; headers and
   page breaks are hand-rolled (gopdf has no auto-layout). Stylus cleared
   gopdf and `go.mod` carries it. Slice 1
-  is literals-only; field compare plus one Link hop follows before F5.
+  is literals-only. Slice 4 (2026-11-29) adds same-record field compare
+  everywhere and Link hops of at most two links in Rules only: the
+  engine loads each linked record once per run within the Starlark
+  read limit, and a missing or dangling link reads null. Lists and
+  queue audiences refuse hop trees at save because they have no join.
 - Dependency diligence (2026-11-24, in-branch): maroto v2.4.4 (MIT,
   Oct 2026) was evaluated first and REJECTED on size — +14.9 MB
   (+10.4 MB stripped) over the ~5 MB budget, measured against a
