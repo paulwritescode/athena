@@ -67,7 +67,8 @@ export function postingPreviewBlocked(err: unknown): string | null {
 import { computed, nextTick, reactive, ref, watch } from 'vue'
 import { create } from '@bufbuild/protobuf'
 import { Code, ConnectError } from '@connectrpc/connect'
-import { ledgerClient, listClient, recordClient } from '../api'
+import { ledgerClient, listClient, recordClient, stockClient } from '../api'
+import { createStockBalances } from '../stockBalances'
 import { keyMatchesRoute } from '../composables/useRecordTypes'
 import { docstates, fieldEditable, isCalculated, validateField, validateImageValue, validateManualName, type ImageFieldValue } from '../fieldRules'
 import { itemSpanClass, planSections, type PlannedSection } from '../forms/layout'
@@ -118,7 +119,7 @@ const amountText = ledgerAmount
 // URL: '' for the table, 'new' for the create form, or an record ID.
 // recordTypeKey is the key the address names; writes send it, and a record
 // type that does not match it never saves.
-const props = withDefaults(defineProps<{ recordType: RecordType | null; recordTypeKey: string; recordId: string; recordTypes?: RecordType[]; username?: string; canBuild?: boolean; canLedger?: boolean; canWriteLedger?: boolean }>(), { username: '', canBuild: false, canLedger: false, canWriteLedger: false })
+const props = withDefaults(defineProps<{ recordType: RecordType | null; recordTypeKey: string; recordId: string; recordTypes?: RecordType[]; username?: string; canBuild?: boolean; canLedger?: boolean; canWriteLedger?: boolean; canStock?: boolean }>(), { username: '', canBuild: false, canLedger: false, canWriteLedger: false, canStock: false })
 const emit = defineEmits<{ back: []; 'update:recordId': [id: string] }>()
 
 const records = ref<RecordMessage[]>([])
@@ -459,8 +460,17 @@ function can(action: string): boolean {
 const canCreate = computed(() => can('create') && (!isSetting.value || (records.value.length === 0 && !loading.value && !loadError.value)))
 
 // Link cells show the linked Record's label, never its ID. Labels load once
-// per page of Records and fill in as they arrive.
+// per page of Records and fill in as they arrive. Stock columns total each
+// Record's bins across companies and locations the same way; cells stay
+// empty while loading, without stock:read, or when the lookup fails.
 const linkLabels = ref<Record<string, string>>({})
+const stockBalances = ref<Record<string, { onHand: string; available: string }>>({})
+const loadStock = createStockBalances((req) => stockClient.listBins(req))
+watch([records, () => props.canStock], async ([items, canStock]) => {
+  if (!canStock || items.length === 0) return
+  const totals = await loadStock(items.map((record) => record.id))
+  if (totals) stockBalances.value = { ...stockBalances.value, ...totals }
+}, { immediate: true })
 watch(records, async (items) => {
   if (!props.recordType) return
   for (const field of props.recordType.fields) {
@@ -483,6 +493,7 @@ const tableColumns = computed(() => props.recordType
     linkLabels: linkLabels.value,
     primaryField: props.recordType.label_field,
     updatedLine: (item) => formatWhen(item.updatedAt),
+    stockBalances: props.canStock ? stockBalances.value : undefined,
   })
   : [])
 const recordFilters = computed<TableFilter[]>(() => submittable.value

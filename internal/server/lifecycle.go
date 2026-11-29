@@ -330,15 +330,11 @@ func (s recordService) postVoucher(ctx context.Context, tx *sql.Tx, d recordType
 	if err != nil {
 		return err
 	}
-	bare := make([]posting.Plan, len(plans))
-	for i := range plans {
-		bare[i] = plans[i].plan
-	}
 	// The hash is compared before the empty check, so an approval of a plan
 	// refuses when the Rules vanished after the preview instead of silently
 	// posting nothing.
 	if previewHash != "" {
-		hash, err := posting.HashPlans(bare)
+		hash, err := hashNamedPlans(plans)
 		if err != nil {
 			return internalError("hash posting plans", err)
 		}
@@ -355,8 +351,8 @@ func (s recordService) postVoucher(ctx context.Context, tx *sql.Tx, d recordType
 	for _, named := range plans {
 		opts := posting.PostOptions{Actor: actorName(ctx), Source: source, RequestID: requestID,
 			OperationID: operationID("submit", d.Name, id, revision, named.plan.Book)}
-		if _, err := engine.PostInTx(ctx, tx, named.plan, opts); err != nil {
-			return postingError(named.rule, err)
+		if err := s.postWithStock(ctx, tx, engine, &named, opts); err != nil {
+			return err
 		}
 		next, hookErr := s.createVoucherItems(ctx, tx, d.Name, id, named.plan, offset)
 		if hookErr != nil {
@@ -503,8 +499,8 @@ func (s recordService) reverseVoucher(ctx context.Context, tx *sql.Tx, recordTyp
 		}
 		opts := posting.ReverseOptions{Actor: actorName(ctx), Source: source, RequestID: requestID,
 			OperationID: operationID("cancel", recordType, id, group.revision, group.book)}
-		if _, err := engine.ReverseInTx(ctx, tx, recordType, id, group.revision, group.book, opts); err != nil {
-			return postingError("", err)
+		if err := s.reverseWithStock(ctx, tx, engine, recordType, id, group, opts); err != nil {
+			return err
 		}
 	}
 	return nil

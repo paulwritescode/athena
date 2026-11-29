@@ -67,6 +67,7 @@ var commands = []cliCommand{
 	{name: "ledger", short: "Manage the kernel's ledger masters.", run: func(args []string, out io.Writer) error { return ledgerCommand(args, out) }},
 	{name: "post", short: "Preview, submit and cancel voucher postings.", run: func(args []string, out io.Writer) error { return postCommand(args, out) }},
 	{name: "settle", short: "Apply and reverse settlements; list open items.", run: func(args []string, out io.Writer) error { return settleCommand(args, out) }},
+	{name: "stock", short: "Show balances and movements; hold, rebuild and check stock.", run: func(args []string, out io.Writer) error { return stockCommand(args, out) }},
 	{name: "jobs", short: "List jobs and schedule occurrences; run dead work again.", run: func(args []string, out io.Writer) error { return jobsCommand(args, out) }},
 	{name: "events", short: "List events and outbox deliveries; emit dead work again.", run: func(args []string, out io.Writer) error { return eventsCommand(args, out) }},
 	{name: "secrets", short: "Register secret references and rotate keys.", run: func(args []string, out io.Writer) error { return secretsCommand(args, out) }},
@@ -189,7 +190,7 @@ Usage:
       --unlock and --display-name.
   athena role list|show|save|delete|assign|revoke|explain [name] [--workspace slug] [--json]
       Manage Roles and their Grants. "save --file role.json" takes a JSON
-      Role: system permissions (build, audit, files:read, files:write, rules:read, rules:write, lists:send, ledger:read, ledger:write, ledger:close, settings:appearance, settings:workspace, settings:security, access:ownership, access:users, access:roles, access:assign, access:recover, access:sessions, access:explore) and Grants of actions
+      Role: system permissions (build, audit, files:read, files:write, rules:read, rules:write, lists:send, ledger:read, ledger:write, ledger:close, stock:read, stock:write, settings:appearance, settings:workspace, settings:security, access:ownership, access:users, access:roles, access:assign, access:recover, access:sessions, access:explore) and Grants of actions
       on a Record Type with a permission level and an optional row condition.
   athena access-log [--event name] [--limit N] [--workspace slug] [--json]
       Print sign-ins, failures, lockouts, denials and access changes.
@@ -223,6 +224,10 @@ Usage:
       losses post through the posting engine), unwind one in the current
       period, and list a party's open items. Run "athena settle" with no
       subcommand for every flag.
+  athena stock balance|ledger|reserve|release|rebuild|check [--workspace slug] [--json]
+      Show bin balances and stock movements, take and free holds, rebuild
+      balances and compare stock value to the books. Run "athena stock"
+      with no verb for every flag.
   athena jobs list|show|retry|occurrences [--workspace slug] [--json]
       List jobs newest first, show one with its payload and result, run dead
       work again as a new job (the dead row stays), and list schedule

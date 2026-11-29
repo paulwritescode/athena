@@ -243,6 +243,7 @@ func mountRPC(mux *http.ServeMux, config Config, db *sql.DB, telemetry bool, int
 	athenav1connect.RegisterJobServiceHandler(rpcServer, NewJobService(db))
 	athenav1connect.RegisterListServiceHandler(rpcServer, newListService(filesWorkspace(config), db, hooks, configWorkspaceSlug(config)))
 	athenav1connect.RegisterIntegrationServiceHandler(rpcServer, newIntegrationService(filesWorkspace(config), db, hooks, configWorkspaceSlug(config)))
+	athenav1connect.RegisterStockServiceHandler(rpcServer, newStockService(db))
 	connecthttp.Mount(mux, rpcServer)
 }
 

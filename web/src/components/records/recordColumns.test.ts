@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import PrimaryCell from '@/components/PrimaryCell.vue'
 import WorkspaceImage from '@/components/WorkspaceImage.vue'
-import { combineRecordFilter, recordFieldHeader, recordFieldText, buildRecordColumns, recordImageValue } from './recordColumns'
+import { combineRecordFilter, recordFieldHeader, recordFieldText, buildRecordColumns, recordImageValue, stockCellText } from './recordColumns'
 import type { Record as RecordMessage } from '@/gen/athena/v1/records_pb'
 import type { Field } from '@/types'
 
@@ -127,6 +127,21 @@ describe('buildRecordColumns', () => {
       field({ name: 'title', label: 'Title' }),
     ] })
     expect(columns.map((column) => column.header)).toEqual(['Image', 'Title'])
+  })
+
+  it('appends stock columns only with balances', () => {
+    const plain = buildRecordColumns({ ...base, fields: [field({ name: 'title' })] })
+    expect(plain.map((column) => column.id)).toEqual(['title'])
+    const balances = { r1: { onHand: '90', available: '70' } }
+    const stocked = buildRecordColumns({ ...base, fields: [field({ name: 'title' })], stockBalances: balances })
+    expect(stocked.map((column) => column.id)).toEqual(['title', 'stock-on-hand', 'stock-available'])
+    expect(stocked.map((column) => column.header)).toEqual(['title', 'On hand', 'Available'])
+    const row = { id: 'r1' } as unknown as RecordMessage
+    expect(stockCellText(balances, row, 'onHand')).toBe('90')
+    expect(stockCellText(balances, row, 'available')).toBe('70')
+    const missing = { id: 'r9' } as unknown as RecordMessage
+    expect(stockCellText(balances, missing, 'onHand')).toBe('')
+    expect(stockCellText(undefined, row, 'onHand')).toBe('')
   })
 
   it('picks the label field as primary, else the first field', () => {

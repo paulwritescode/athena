@@ -460,6 +460,34 @@ type Plan struct {
 	Book        string
 	PostingDate string
 	Lines       []PlanLine
+	// Stock lists the stock movements the voucher makes, in line order. The
+	// kernel prices them (receipt cost, moving average), appends their value
+	// legs to Lines and writes the stock rows in the same transaction
+	// (batch-2 G11, ADR-0032).
+	Stock []StockMove
+}
+
+// StockMove is one stock movement of a plan: the shape only, with the
+// stock service judging every value. A positive Quantity receives, a
+// negative one issues, and ReversesRow with a positive quantity returns
+// part of that issue row.
+type StockMove struct {
+	Company        string
+	Owner          string
+	ItemType       string
+	ItemID         string
+	ControlAccount string
+	OffsetAccount  string
+	Location       string
+	LotNo          string
+	SerialNo       string
+	Quantity       types.Decimal
+	QuantityUOM    string
+	UnitCost       types.Decimal
+	Valued         bool
+	MovementDate   string
+	ReversesRow    string
+	Dimensions     map[string]string
 }
 
 // PlanLine is one leg of a Plan. Exactly one of DebitBase and CreditBase is
@@ -651,7 +679,16 @@ func (s *state) collectResult(result starlark.Value) error {
 
 // planKeys are the only keys a plan dict may hold; anything else is a typo
 // the author must fix rather than a leg the engine silently drops.
-var planKeys = map[string]bool{"book": true, "posting_date": true, "lines": true}
+var planKeys = map[string]bool{"book": true, "posting_date": true, "lines": true, "stock": true}
+
+// stockMoveKeys are the only keys a stock move dict may hold.
+var stockMoveKeys = map[string]bool{
+	"company": true, "owner": true, "item_type": true, "item_id": true,
+	"control_account": true, "offset_account": true, "location": true,
+	"lot_no": true, "serial_no": true, "quantity": true, "quantity_uom": true,
+	"unit_cost": true, "valued": true, "movement_date": true,
+	"reverses_row": true, "dimensions": true,
+}
 
 // planLineKeys are the only keys a plan line dict may hold.
 var planLineKeys = map[string]bool{
@@ -681,7 +718,7 @@ func (s *state) collectPlan(result starlark.Value) error {
 			return fmt.Errorf("plan keys must be text")
 		}
 		if !planKeys[key] {
-			return fmt.Errorf("the plan has no key %q; it holds book, posting_date and lines", key)
+			return fmt.Errorf("the plan has no key %q; it holds book, posting_date, lines and stock", key)
 		}
 		seen[key] = item[1]
 	}
@@ -705,6 +742,7 @@ func (s *state) collectPlan(result starlark.Value) error {
 	if err := s.checkLen("the plan lines", lines.Len()); err != nil {
 		return err
 	}
+	var err error
 	plan := &Plan{Book: book, PostingDate: date, Lines: make([]PlanLine, 0, lines.Len())}
 	for i := range lines.Len() {
 		line, err := s.collectPlanLine(i, lines.Index(i))
@@ -715,6 +753,11 @@ func (s *state) collectPlan(result starlark.Value) error {
 	}
 	if err := s.countValues(len(plan.Lines) * 4); err != nil {
 		return err
+	}
+	if raw, ok := seen["stock"]; ok && raw != starlark.None {
+		if plan.Stock, err = s.collectStock(raw); err != nil {
+			return err
+		}
 	}
 	s.outcome.Plan = plan
 	return nil
@@ -819,6 +862,116 @@ func (s *state) collectPlanLine(index int, value starlark.Value) (PlanLine, erro
 		return line, err
 	}
 	return line, nil
+}
+
+// collectStock reads the stock list of a plan: shape and scalar kinds only.
+func (s *state) collectStock(value starlark.Value) ([]StockMove, error) {
+	list, ok := value.(*starlark.List)
+	if !ok {
+		return nil, fmt.Errorf("the plan's stock must be a list")
+	}
+	if err := s.checkLen("the plan stock", list.Len()); err != nil {
+		return nil, err
+	}
+	moves := make([]StockMove, 0, list.Len())
+	for i := range list.Len() {
+		move, err := s.collectStockMove(i, list.Index(i))
+		if err != nil {
+			return nil, err
+		}
+		moves = append(moves, move)
+	}
+	if err := s.countValues(len(moves) * 4); err != nil {
+		return nil, err
+	}
+	return moves, nil
+}
+
+func (s *state) collectStockMove(index int, value starlark.Value) (StockMove, error) {
+	var move StockMove
+	where := fmt.Sprintf("stock move %d", index+1)
+	dict, ok := value.(*starlark.Dict)
+	if !ok {
+		return move, fmt.Errorf("%s must be a dict, not %s", where, value.Type())
+	}
+	seen := map[string]starlark.Value{}
+	for _, item := range dict.Items() {
+		key, ok := starlark.AsString(item[0])
+		if !ok {
+			return move, fmt.Errorf("%s keys must be text", where)
+		}
+		if !stockMoveKeys[key] {
+			return move, fmt.Errorf("%s has no key %q", where, key)
+		}
+		seen[key] = item[1]
+	}
+	var err error
+	text := func(target *string, key string) {
+		if err != nil {
+			return
+		}
+		raw, ok := seen[key]
+		if !ok || raw == starlark.None {
+			return
+		}
+		text, ok := starlark.AsString(raw)
+		if !ok {
+			err = fmt.Errorf("%s %q must be text", where, key)
+			return
+		}
+		*target = text
+	}
+	text(&move.Company, "company")
+	text(&move.Owner, "owner")
+	text(&move.ItemType, "item_type")
+	text(&move.ItemID, "item_id")
+	text(&move.ControlAccount, "control_account")
+	text(&move.OffsetAccount, "offset_account")
+	text(&move.Location, "location")
+	text(&move.LotNo, "lot_no")
+	text(&move.SerialNo, "serial_no")
+	text(&move.QuantityUOM, "quantity_uom")
+	text(&move.MovementDate, "movement_date")
+	text(&move.ReversesRow, "reverses_row")
+	if err != nil {
+		return move, err
+	}
+	for key, target := range map[string]*types.Decimal{"quantity": &move.Quantity, "unit_cost": &move.UnitCost} {
+		if raw, ok := seen[key]; ok && raw != starlark.None {
+			if *target, err = s.planAmount(where, key, raw); err != nil {
+				return move, err
+			}
+		}
+	}
+	if raw, ok := seen["valued"]; ok && raw != starlark.None {
+		flag, ok := raw.(starlark.Bool)
+		if !ok {
+			return move, fmt.Errorf("%s valued must be true or false", where)
+		}
+		move.Valued = bool(flag)
+	}
+	if raw, ok := seen["dimensions"]; ok && raw != starlark.None {
+		dimensions, ok := raw.(*starlark.Dict)
+		if !ok {
+			return move, fmt.Errorf("%s dimensions must be a dict", where)
+		}
+		if err := s.checkLen(where+" dimensions", dimensions.Len()); err != nil {
+			return move, err
+		}
+		move.Dimensions = map[string]string{}
+		for _, item := range dimensions.Items() {
+			name, ok := starlark.AsString(item[0])
+			member, memberOK := starlark.AsString(item[1])
+			if !ok || !memberOK {
+				return move, fmt.Errorf("%s dimensions must be text to text", where)
+			}
+			move.Dimensions[name] = member
+		}
+		if err := s.countValues(len(move.Dimensions)); err != nil {
+			return move, err
+		}
+	}
+	return move, nil
 }
 
 // planAmount reads one decimal of a plan line: a decimal(), an integer, or

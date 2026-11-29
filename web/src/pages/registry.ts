@@ -92,6 +92,12 @@ export const pageEntries: PageEntry[] = [
     props: (ctx) => ({ canWrite: ctx.canWriteLedger, username: ctx.username }),
   },
   {
+    key: 'stock-check', title: 'Stock check', shortTitle: 'Stock', blurb: 'Stock value against the books.', icon: icon('clipboard-check'),
+    modes: ['build'], gate: { anyPermission: ['stock:read'] }, nav: true, group: 'operate',
+    load: () => import('@/pages/StockCheckPage.vue'),
+    props: (ctx) => ({ permissions: ctx.permissions, username: ctx.username }),
+  },
+  {
     key: 'reports', title: 'Reports', shortTitle: 'Reports', blurb: 'Lists and totals from your Records.', icon: icon('chart-column'),
     modes: ['build'], gate: { anyPermission: ['build', 'lists:send'] }, nav: true, group: 'operate',
     load: () => import('@/pages/ReportsPage.vue'),
