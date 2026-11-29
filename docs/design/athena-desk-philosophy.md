@@ -215,7 +215,7 @@ The right column: [athena-context-column.md](athena-context-column.md).
 | Tree rows | Planned: tree Record Types exist on the server |
 
 ### Palette: slate light, neutral near-black dark (2026-11-30)
-Light uses Tailwind **slate**: foreground slate-950, muted text slate-500, borders slate-200, hover and secondary fills slate-100, chrome slate-100. Surfaces that are white are **true white** (`oklch(1 0 0)`): the canvas, cards, popovers and the lifted sidebar tile.
+Light uses Tailwind **slate**: foreground slate-950, muted text slate-500, borders slate-200, secondary fills slate-100. The chrome (sidebar) is **slate-50**; the active sidebar row is **slate-100** with no border or ring, and hover is slate-100 at 60%. Surfaces that are white are **true white** (`oklch(1 0 0)`): the canvas, cards, popovers and the lifted sidebar tile.
 Dark takes the darkest values the depth order allows and carries **no blue tint**: every dark surface and text colour has chroma 0. Chrome oklch 0.085, canvas 0.125, cards 0.16, floating 0.18, hover and secondary fills 0.22, muted text 0.708, foreground 0.985. Slate's own dark steps (slate-950 and up) read navy on screen, so dark keeps slate's lightness steps and drops its hue. The accent presets are unchanged; Ink's light accent is slate-900.
 
 ### Icon tints (2026-11-30)
@@ -229,18 +229,21 @@ Icons carry a quiet hue so a list reads at a glance. The hues are a fixed set of
 | Activity | created and submitted green, changed blue, cancelled amber, deleted rose |
 A row's icon keeps its tint when hovered or active; the sidebar rule reads `--icon-tint`.
 
-### Corners: G1, G2 and G3 (2026-11-30)
-A plain `border-radius` is G1: a straight edge turns into a circle at once, which shows as a faint hitch where the line meets the curve. G2 and G3 ease into the bend, the way Apple's hardware and iOS icons do.
+### Corners: G1, G2 and G3, the Apple way (2026-11-30, rounder 2026-12-01)
+A plain `border-radius` is G1: a straight edge turns into a circle at once, which shows as a faint hitch where the line meets the curve. Apple's hardware and interfaces use continuous corners instead: the edge eases into the bend, so there is no seam. Athena follows Apple's corner philosophy as far as CSS allows.
 | | G2 | G3 |
 | --- | --- | --- |
-| Feel | A smooth, seamless curve (the iOS squircle). In Figma about 60% corner smoothing. | A longer, more fluid curve that starts bending earlier. About 80 to 100% smoothing. |
-| Athena uses it for | Cards, buttons, inputs, badges, menus, popovers, the context cards, the sidebar's active tile | The large containers: the inset canvas card, dialogs, sheets and drawers |
-| CSS | `corner-shape: squircle` (`--corner-g2`) | `corner-shape: superellipse(3)` (`--corner-g3`) |
-Rules:
-- Radii stay as they are (`--radius` and its family). Only the curve changes. Where a rounded box sits inside another, the inner radius is the outer minus the padding, so nested curves keep one visual gap.
-- Circles and pills stay circles: avatars, checkboxes, radios, switches and anything `rounded-full`.
-- G2 is applied to every rounded box through one rule in `web/src/style.css`; G3 is applied by `data-slot` to the large containers. Browsers without `corner-shape` (today Chrome and Edge have it) show the plain radius, which is the same box with a G1 corner. No layout depends on the curve.
-- Do not hand-draw SVG masks for corners; one CSS property keeps borders, shadows and clipping on the same curve.
+| Feel | The iOS squircle: a smooth curve with no visible seam. In Figma about 60% corner smoothing. | A longer, more fluid curve that starts bending earlier, for large surfaces. About 80 to 100% smoothing. |
+| CSS | `corner-shape: superellipse(2.3)` (`--corner-g2`). Apple's superellipse has an exponent near 5 and CSS reads `superellipse(k)` as exponent 2^k, so k = 2.3. | `corner-shape: superellipse(2.8)` (`--corner-g3`) |
+| Used for | Controls, inputs, badges, menus, popovers, every card, the sidebar tile | The inset canvas card, dialogs, sheets and drawers |
+**Rounder.** The base radius rose from 10 px to 14 px (`--radius: 0.875rem`), so the whole ladder grew by 40%: 8 px (sm), 11 px (md), 14 px (lg, cards and inputs), 20 px (xl, the canvas card), 25 px (2xl), 31 px (3xl) and 36 px (4xl, pills and large sheets). A continuous corner needs a larger radius than a circular one to look as round, which is why the number went up with the curve.
+Apple's rules, applied:
+- **Continuous everywhere, never mixed.** One curve family for the whole screen. A G1 corner beside a G2 one reads as a mistake.
+- **Concentric.** A shape inside another uses the outer radius minus the gap between them (a 20 px canvas with an 8 px margin holds a 12 px card), so the two curves run parallel and the gap looks even.
+- **A ladder, not one number.** The larger and more important the surface, the larger the radius: controls smallest, cards next, the canvas and floating sheets largest.
+- **Capsules for small controls.** A control whose height is under twice its radius becomes a capsule (pills, chips, the sidebar tile at 32 px). Capsules and circles are never squircled: avatars, checkboxes, radios, switches and `rounded-full` stay round.
+- **Corners are part of the surface.** Borders, shadows and clipping follow the same curve; no corner is drawn with a mask or an image.
+- **Fallback.** One rule in `web/src/style.css` applies G2 to every rounded box and G3 by `data-slot` to the large containers. Browsers without `corner-shape` show the plain radius, the same box with a G1 corner. No layout depends on the curve.
 
 ### Tables, second pass (2026-11-30)
 Added to the Frappe list above: **Reorder columns** (drag a header; remembered per browser; "Reset column order" in the Columns menu), **Row height** (Compact or Comfortable in the Columns menu), **Keyboard** (arrows, Home and End move between rows; Enter opens or selects), **Copy** (Ctrl or Cmd+C copies the focused row, or every ticked row, as tab-separated text), and a **Total row** (exact sums of number and money columns over the rows on the page, labelled "Total on this page"). Still planned: freeze columns, inline filter row, sort, inline editing, tree rows.

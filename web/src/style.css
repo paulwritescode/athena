@@ -529,7 +529,7 @@ table.datatable-stacked{display:block;width:100%;max-width:100%}
    unchanged. */
 :root{--corner-g2:round;--corner-g3:round}
 @supports (corner-shape:squircle){
-  :root{--corner-g2:squircle;--corner-g3:superellipse(3)}
+  :root{--corner-g2:superellipse(2.3);--corner-g3:superellipse(2.8)}
   *{corner-shape:var(--corner-g2)}
   [class*="rounded-full"],[data-slot="avatar"],[data-slot="avatar-fallback"],[data-slot="checkbox"],[data-slot="radio-group-item"],[data-slot="switch"],[data-slot="switch-thumb"]{corner-shape:round}
   [data-slot="sidebar-inset"],[data-slot="dialog-content"],[data-slot="alert-dialog-content"],[data-slot="sheet-content"],[data-slot="drawer-content"]{corner-shape:var(--corner-g3)}
