@@ -28,7 +28,7 @@ import {
   type SortingState,
   type Updater,
 } from '@tanstack/vue-table'
-import { ArrowDown, ArrowUp, ArrowUpDown, Check, ChevronDown, Ellipsis, Inbox, Minus, Plus, icon } from '@/icons'
+import { ArrowDown, ArrowUp, ArrowUpDown, Check, ChevronDown, ChevronRight, Ellipsis, Inbox, Minus, Plus, icon } from '@/icons'
 import ActionButton from '@/components/ActionButton.vue'
 import ActionGroup from '@/components/ActionGroup.vue'
 import BottomDrawer from '@/components/BottomDrawer.vue'
@@ -102,6 +102,8 @@ const props = withDefaults(defineProps<{
   resizable?: boolean
   widthKey?: string
   filtered?: boolean
+  /** Rows can open to show related rows (children) under them, through the expanded slot. */
+  expandable?: boolean
 }>(), {
   emptyIcon: () => Inbox,
   emptyTitle: 'Nothing here yet',
@@ -125,6 +127,7 @@ const props = withDefaults(defineProps<{
   resizable: false,
   widthKey: '',
   filtered: false,
+  expandable: false,
 })
 const emit = defineEmits<{
   rowClick: [row: TData]
@@ -255,6 +258,14 @@ function setDensity(value: unknown) {
   if (value !== 'compact' && value !== 'comfortable') return
   density.value = value
   savePref('density', value)
+}
+// Rows that show their related rows underneath (children, or a tree branch).
+const expandedIds = ref(new Set<string>())
+function toggleExpand(id: string) {
+  const next = new Set(expandedIds.value)
+  if (next.has(id)) next.delete(id)
+  else next.add(id)
+  expandedIds.value = next
 }
 const sorting = ref<SortingState>([])
 const table = useTable({
@@ -507,6 +518,11 @@ function onRowArrow(event: KeyboardEvent) {
   if (!row) return
   const rows = [...(row.parentElement?.querySelectorAll<HTMLElement>(':scope > tr[tabindex]') ?? [])]
   const at = rows.indexOf(row)
+  if (props.expandable && (event.key === 'ArrowRight' || event.key === 'ArrowLeft')) {
+    const id = row.dataset.rowId ?? ''
+    if (id && expandedIds.value.has(id) !== (event.key === 'ArrowRight')) { event.preventDefault(); toggleExpand(id) }
+    return
+  }
   const target = event.key === 'ArrowDown' ? rows[at + 1] : event.key === 'ArrowUp' ? rows[at - 1] : event.key === 'Home' ? rows[0] : rows[rows.length - 1]
   if (!target) return
   event.preventDefault()
@@ -549,7 +565,7 @@ const totals = computed(() => {
   }
   return sums
 })
-const bodyColumnCount = computed(() => table.getAllColumns().length + (hasBulk.value ? 1 : 0) + (props.showRowNumbers ? 1 : 0) + (hasRowActions.value ? 1 : 0))
+const bodyColumnCount = computed(() => table.getAllColumns().length + (props.expandable ? 1 : 0) + (hasBulk.value ? 1 : 0) + (props.showRowNumbers ? 1 : 0) + (hasRowActions.value ? 1 : 0))
 const activeFilterCount = computed(() => props.filters.reduce((count, filter) => count + filter.selected.length, 0) + (props.search.trim() !== '' ? 1 : 0))
 </script>
 
@@ -643,6 +659,7 @@ const activeFilterCount = computed(() => props.filters.reduce((count, filter) =>
     <div class="datatable-frame datatable-stacked overflow-auto rounded-lg border bg-card" :class="{ 'is-selecting': selectMode }" @keydown="copyRows">
       <Table :style="tableWidth ? { width: tableWidth } : undefined" :class="resizable ? 'datatable-grid' : undefined">
         <colgroup v-if="resizable">
+          <col v-if="expandable" style="width: 32px" />
           <col v-if="hasBulk" style="width: 40px" />
           <col v-if="showRowNumbers" style="width: 48px" />
           <col v-for="column in table.getAllLeafColumns()" :key="column.id" :style="{ width: `${column.getSize()}px` }" />
@@ -650,6 +667,7 @@ const activeFilterCount = computed(() => props.filters.reduce((count, filter) =>
         </colgroup>
         <TableHeader>
           <TableRow v-for="headerGroup in table.getHeaderGroups()" :key="headerGroup.id" class="hover:bg-transparent">
+            <TableHead v-if="expandable" class="w-8 px-1 max-sm:hidden" aria-label="Related rows" />
             <TableHead v-if="hasBulk" class="datatable-select-cell w-10 px-3 text-center" aria-label="Select rows on this page">
               <Checkbox
                 :model-value="allPageSelected ? true : somePageSelected ? 'indeterminate' : false"
@@ -722,9 +740,8 @@ const activeFilterCount = computed(() => props.filters.reduce((count, filter) =>
             <ErrorState title="These rows did not load" :message="error ?? 'Try again.'" @retry="emit('retry')" />
           </TableEmpty>
           <template v-else-if="pageRows.length > 0">
+            <template v-for="(row, index) in pageRows" :key="row.id">
             <TableRow
-              v-for="(row, index) in pageRows"
-              :key="row.id"
               :tabindex="clickable && !(selectMode && isPhone) ? 0 : undefined"
               :data-row-id="row.id"
               :data-state="isSelected(row.id) ? 'selected' : undefined"
@@ -735,6 +752,8 @@ const activeFilterCount = computed(() => props.filters.reduce((count, filter) =>
                 clickable && !(selectMode && isPhone) ? 'cursor-pointer focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none' : undefined,
               ]"
               @click="onRowClick($event, row.original as TData, row.id)"
+              @keydown.right="onRowArrow"
+              @keydown.left="onRowArrow"
               @keydown.down="onRowArrow"
               @keydown.up="onRowArrow"
               @keydown.home="onRowArrow"
@@ -746,6 +765,17 @@ const activeFilterCount = computed(() => props.filters.reduce((count, filter) =>
               @touchmove="cancelPress"
               @contextmenu="isPhone && hasBulk ? $event.preventDefault() : undefined"
             >
+              <TableCell v-if="expandable" data-label="" class="w-8 px-1 text-center max-sm:hidden" @click.stop>
+                <button
+                  class="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring flex size-6 items-center justify-center rounded-md outline-none transition-colors focus-visible:ring-2"
+                  :aria-expanded="expandedIds.has(row.id)"
+                  :aria-label="expandedIds.has(row.id) ? 'Hide related rows' : 'Show related rows'"
+                  tabindex="-1"
+                  @click="toggleExpand(row.id)"
+                >
+                  <ChevronRight class="size-3.5 transition-transform duration-(--duration-base) ease-(--ease-out)" :class="expandedIds.has(row.id) ? 'rotate-90' : undefined" aria-hidden="true" />
+                </button>
+              </TableCell>
               <TableCell v-if="hasBulk" data-label="" class="datatable-select-cell px-3 text-center" @click.stop>
                 <Checkbox
                   :model-value="isSelected(row.id)"
@@ -793,7 +823,14 @@ const activeFilterCount = computed(() => props.filters.reduce((count, filter) =>
                 </DropdownMenu>
               </TableCell>
             </TableRow>
+            <TableRow v-if="expandable && expandedIds.has(row.id)" class="bg-muted/30 hover:bg-muted/30" data-expanded-row>
+              <TableCell :colspan="bodyColumnCount" class="p-0">
+                <slot name="expanded" :row="row.original as TData" />
+              </TableCell>
+            </TableRow>
+            </template>
             <TableRow v-if="totals.size > 0" class="bg-muted/40 hover:bg-muted/40 border-t font-medium" data-total-row>
+              <TableCell v-if="expandable" class="max-sm:hidden" />
               <TableCell v-if="hasBulk" class="datatable-select-cell" />
               <TableCell v-if="showRowNumbers" class="datatable-rownum-cell" />
               <TableCell

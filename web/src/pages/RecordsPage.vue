@@ -97,9 +97,10 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { buildRecordColumns, combineRecordFilter, humanFields, looksLikeId, recordFieldText, recordImageValue } from '@/components/records/recordColumns'
 import TableMetrics, { type MetricItem } from '@/components/records/TableMetrics.vue'
+import ChildRecords from '@/components/records/ChildRecords.vue'
 import { enumMetricSources, type MetricSource } from '@/components/records/tableMetrics'
-import { fieldTypeIcon } from '@/components/records/recordContextIcons'
-import { recordTypeIconFor } from '@/pages/registry'
+import { fieldTypeIcon, fieldTypeTint } from '@/components/records/recordContextIcons'
+import { recordTypeIconFor, recordTypeTint } from '@/pages/registry'
 import RecordContext, { type ContextFact, type ContextImage, type ContextLine } from '@/components/records/RecordContext.vue'
 import ContextPanel from '@/components/shell/ContextPanel.vue'
 import { useContextColumn } from '@/composables/useContextColumn'
@@ -183,6 +184,14 @@ const advancedTree = ref<ConditionTree | null>(null)
 const advancedExpr = ref('')
 const advancedError = ref('')
 const savedLists = ref<SavedList[]>([])
+// Rows that can open to show related rows: child Record Types that name this
+// one as their parent, or a tree Record Type's own branches.
+const childTypes = computed<RecordType[]>(() => {
+  const type = props.recordType
+  if (!type) return []
+  const children = (props.recordTypes ?? []).filter((item) => item.kind === 'child' && item.parent_record_type === type.name)
+  return type.tree ? [type, ...children] : children
+})
 const totalRecords = ref<number | null>(null)
 const metricCounts = ref<Record<string, number | null>>({})
 let metricsRequest = 0
@@ -602,7 +611,7 @@ const contextFacts = computed<ContextFact[]>(() => {
   const primary = type.label_field || type.fields[0]?.name
   return type.fields
     .filter((field) => field.name !== primary && field.type !== 'Image')
-    .map((field) => ({ label: field.label, text: recordFieldText(field, record, linkLabels.value), icon: fieldTypeIcon(field.type), long: field.type === 'Long text' }))
+    .map((field) => ({ label: field.label, text: recordFieldText(field, record, linkLabels.value), icon: fieldTypeIcon(field.type), tint: fieldTypeTint(field.type), long: field.type === 'Long text' }))
     .filter((fact) => fact.text !== '')
 })
 const contextImages = computed<ContextImage[]>(() => {
@@ -1912,6 +1921,7 @@ async function applySettle() {
           :filtered="appliedFilter !== ''"
           clickable
           resizable
+          :expandable="childTypes.length > 0"
           :width-key="`athena-entry-columns:${recordType.name}`"
           empty-title="No records yet"
           empty-body="Create the first record to see it here."
@@ -1925,6 +1935,9 @@ async function applySettle() {
           @update:page-size="changePageSize"
           @retry="load(false)"
         >
+          <template #expanded="{ row }">
+            <ChildRecords :key="row.id" :parent-id="row.id" :types="childTypes" :self-tree="recordType.tree === true && childTypes.length === 1" />
+          </template>
           <template v-if="canCreate" #empty-action>
             <ActionButton kind="primary" label="Create the first record" icon="plus" @press="openRecord('new')" />
           </template>
@@ -1939,6 +1952,7 @@ async function applySettle() {
           :key="contextId"
           :list-label="recordType.label"
           :list-icon="recordTypeIconFor(recordType.kind)"
+          :list-tint="recordTypeTint(recordType.kind)"
           :title="contextTitle"
           :status="contextStatus"
           :meta="contextMeta"

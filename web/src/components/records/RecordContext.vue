@@ -12,7 +12,7 @@ import WorkspaceImage from '@/components/WorkspaceImage.vue'
 import { ArrowRight, ChevronDown, ChevronUp, CircleCheck, Copy, Pencil, Plus, Trash2, Undo2, X } from '@/icons'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 
-export type ContextFact = { label: string; text: string; icon: Component; long?: boolean }
+export type ContextFact = { label: string; text: string; icon: Component; tint?: string; long?: boolean }
 export type ContextImage = { path: string; alt: string; label: string }
 export type ContextLineKind = 'created' | 'changed' | 'submitted' | 'cancelled' | 'deleted' | 'other'
 export type ContextLine = { key: string; kind: ContextLineKind; actor: string; text: string; when: string; whenFull: string; changes: string[] }
@@ -20,6 +20,7 @@ export type ContextLine = { key: string; kind: ContextLineKind; actor: string; t
 const props = defineProps<{
   listLabel: string
   listIcon: Component
+  listTint?: string
   title: string
   status?: { key: string; label: string } | null
   // One muted line under the title: "Updated 7w ago by Amina".
@@ -37,6 +38,7 @@ const props = defineProps<{
 defineEmits<{ open: []; close: []; prev: []; next: [] }>()
 
 const lineIcons: Record<ContextLineKind, Component> = { created: Plus, changed: Pencil, submitted: CircleCheck, cancelled: Undo2, deleted: Trash2, other: Pencil }
+const lineTints: Record<ContextLineKind, string> = { created: 'text-tint-green', changed: 'text-tint-blue', submitted: 'text-tint-green', cancelled: 'text-tint-amber', deleted: 'text-tint-rose', other: 'text-muted-foreground' }
 // Five lines show; the full history is on the record ("See all").
 const shown = computed(() => props.activity.slice(0, 5))
 const propertiesOpen = ref(true)
@@ -63,7 +65,7 @@ const iconButton = 'text-muted-foreground hover:bg-accent hover:text-foreground 
          its state and its properties together. -->
     <section class="bg-card rounded-lg border shadow-(--context-card-shadow)" aria-label="Record">
       <header class="flex h-9 items-center gap-1 pr-1.5 pl-3">
-        <component :is="listIcon" class="text-muted-foreground size-3.5 shrink-0" aria-hidden="true" />
+        <component :is="listIcon" class="size-3.5 shrink-0" :class="listTint ?? 'text-muted-foreground'" aria-hidden="true" />
         <span class="text-foreground/80 min-w-0 flex-1 truncate text-xs font-medium">{{ listLabel }}</span>
         <span v-if="position" class="text-muted-foreground mr-0.5 text-xs tabular-nums">{{ position }}</span>
         <Tooltip>
@@ -112,7 +114,7 @@ const iconButton = 'text-muted-foreground hover:bg-accent hover:text-foreground 
               <div v-for="fact in facts" :key="fact.label" class="group/fact hover:bg-muted/60 grid min-h-[30px] grid-cols-[var(--label-width)_minmax(0,1fr)_1.25rem] items-center gap-x-2 rounded-md px-1.5 py-0.5 text-xs transition-colors">
                 <dt class="text-muted-foreground truncate whitespace-nowrap" :title="fact.label">{{ fact.label }}</dt>
                 <dd class="flex min-w-0 gap-2" :class="fact.long ? 'items-start' : 'items-center'">
-                  <component :is="fact.icon" class="text-muted-foreground size-3.5 shrink-0" aria-hidden="true" />
+                  <component :is="fact.icon" class="size-3.5 shrink-0" :class="fact.tint ?? 'text-muted-foreground'" aria-hidden="true" />
                   <!-- One line, cut with an ellipsis and the whole text in the tooltip; only Long text may wrap, to three lines. -->
                   <span class="min-w-0" :class="fact.long ? 'line-clamp-3 whitespace-pre-wrap [overflow-wrap:anywhere]' : 'truncate'" :title="fact.text">{{ fact.text }}</span>
                 </dd>
@@ -147,7 +149,7 @@ const iconButton = 'text-muted-foreground hover:bg-accent hover:text-foreground 
       <p v-if="activityNote" class="text-muted-foreground text-xs">{{ activityNote }}</p>
       <ol v-else class="flex flex-col gap-1.5">
         <li v-for="line in shown" :key="line.key" class="flex items-start gap-2 text-xs leading-5">
-          <component :is="lineIcons[line.kind]" class="text-muted-foreground mt-[3px] size-3.5 shrink-0" aria-hidden="true" />
+          <component :is="lineIcons[line.kind]" class="mt-[3px] size-3.5 shrink-0" :class="lineTints[line.kind]" aria-hidden="true" />
           <details v-if="line.changes.length > 1" class="min-w-0 flex-1">
             <summary class="cursor-pointer list-none [&::-webkit-details-marker]:hidden">
               <span class="text-foreground font-medium">{{ line.actor }}</span>

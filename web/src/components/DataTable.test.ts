@@ -90,3 +90,32 @@ describe('total row and keyboard', () => {
     expect(document.activeElement).toBe(body[1])
   })
 })
+describe('expandable rows', () => {
+  const rows = [{ id: 'a', name: 'Alpha' }, { id: 'b', name: 'Beta' }]
+  it('opens a row to show its related rows and closes it again', async () => {
+    const el = document.createElement('div')
+    document.body.appendChild(el)
+    const app = createApp({
+      components: { DataTable },
+      template: `<DataTable :columns="[{ accessorKey: 'name', header: 'Name' }]" :data="rows" :get-row-id="(r) => r.id" expandable><template #expanded="{ row }"><p class="kids">Children of {{ row.name }}</p></template></DataTable>`,
+      data: () => ({ rows }),
+    })
+    app.mount(el)
+    mounted.push({ unmount: () => app.unmount(), el })
+    await nextTick()
+    expect(el.querySelector('.kids')).toBeNull()
+    const toggle = el.querySelector<HTMLButtonElement>('tbody tr[data-row-id="a"] button[aria-expanded]')
+    expect(toggle?.getAttribute('aria-expanded')).toBe('false')
+    toggle!.click()
+    await nextTick()
+    expect(el.querySelector('.kids')?.textContent).toBe('Children of Alpha')
+    expect(el.querySelectorAll('.kids')).toHaveLength(1)
+    el.querySelector<HTMLButtonElement>('tbody tr[data-row-id="a"] button[aria-expanded]')!.click()
+    await nextTick()
+    expect(el.querySelector('.kids')).toBeNull()
+  })
+  it('shows no toggle unless the table is expandable', async () => {
+    const el = await mountTable({ columns: [{ accessorKey: 'name', header: 'Name' }], data: rows, getRowId: (row: { id: string }) => row.id })
+    expect(el.querySelector('tbody button[aria-expanded]')).toBeNull()
+  })
+})

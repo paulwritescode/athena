@@ -184,6 +184,26 @@ export function visibleViewStubs(): PageEntry[] {
 export { FileText as recordTypeIcon }
 // The sidebar tells Record Types apart by kind: a document is a page, a master
 // is a card, a child is its lines, a setting is a dial.
+// The matching quiet tint class: documents blue, masters teal, child lines
+// violet, settings amber.
+export function recordTypeTint(kind: RecordType['kind']): string {
+  switch (kind) {
+    case 'master': return 'text-tint-teal'
+    case 'child': return 'text-tint-violet'
+    case 'setting': return 'text-tint-amber'
+    default: return 'text-tint-blue'
+  }
+}
+// The same tint as a CSS value, for places that set it as a variable (the
+// sidebar icon rule reads --icon-tint).
+export function recordTypeTintVar(kind: RecordType['kind']): string {
+  switch (kind) {
+    case 'master': return 'var(--tint-teal)'
+    case 'child': return 'var(--tint-violet)'
+    case 'setting': return 'var(--tint-amber)'
+    default: return 'var(--tint-blue)'
+  }
+}
 export function recordTypeIconFor(kind: RecordType['kind']): Component {
   switch (kind) {
     case 'master': return IdCard

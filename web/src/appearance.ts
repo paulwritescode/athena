@@ -102,7 +102,7 @@ export const CHART_PALETTES = [
 ]
 
 const LIGHT_TEXT = 'oklch(0.984 0.003 247.858)'
-const DARK_TEXT = 'oklch(0.208 0.042 265.755)'
+const DARK_TEXT = 'oklch(0.16 0 0)'
 const STYLE_ID = 'athena-appearance'
 const CACHE_KEY = 'athena-appearance'
 
@@ -214,7 +214,7 @@ function luminance(c: Lab): number {
 }
 
 const LIGHT_TEXT_LAB: Lab = { l: 0.985, c: 0, h: 0 }
-const DARK_TEXT_LAB: Lab = { l: 0.208, c: 0.042, h: 265.755 }
+const DARK_TEXT_LAB: Lab = { l: 0.16, c: 0, h: 0 }
 
 function nearest(c: Lab, dark: boolean): Lab {
   const lightLum = luminance(LIGHT_TEXT_LAB)

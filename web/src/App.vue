@@ -31,7 +31,7 @@ import OfflinePage from './pages/OfflinePage.vue'
 import SignInPage from './pages/SignInPage.vue'
 import type { NotificationTarget } from './notifications'
 import { sheetDepth } from './components/overlayPresence'
-import { pageEntry, recordTypeIconFor, visibleBuildEntries } from './pages/registry'
+import { pageEntry, recordTypeIconFor, recordTypeTint, visibleBuildEntries } from './pages/registry'
 import type { Page } from './types'
 
 const route = useDeskRoute()
@@ -111,7 +111,7 @@ const crumbs = computed<Crumb[]>(() => {
   const type = library.viewRecordType.value
   if (!type || library.unknownSelectedType.value) return [{ label: 'Records' }]
   const id = route.recordRoute.value
-  const list: Crumb = { label: type.label, icon: recordTypeIconFor(type.kind) }
+  const list: Crumb = { label: type.label, icon: recordTypeIconFor(type.kind), tint: recordTypeTint(type.kind) }
   if (!id) return [{ label: 'Records', onClick: goHome }, list]
   return [
     { label: 'Records', onClick: goHome },

@@ -214,8 +214,20 @@ The right column: [athena-context-column.md](athena-context-column.md).
 | Inline editing, custom cell editors | Planned: needs an update path that carries the revision and the field rules |
 | Tree rows | Planned: tree Record Types exist on the server |
 
-### Palette: slate (2026-11-30)
-The neutral family is Tailwind **slate**, not zinc, in both themes: foreground slate-950, muted text slate-500 (slate-400 in dark), borders slate-200, hover and secondary fills slate-100 (slate-800 in dark). Dark surfaces keep the depth order and take a slate tint: chrome oklch 0.11, canvas 0.155, cards 0.19, floating 0.21, all at hue 264 to 265. Light chrome is slate-100. Surfaces that are white are **true white** (`oklch(1 0 0)`): the canvas, cards, popovers and the lifted sidebar tile. The accent presets are unchanged; Ink's accent is now slate-900.
+### Palette: slate light, neutral near-black dark (2026-11-30)
+Light uses Tailwind **slate**: foreground slate-950, muted text slate-500, borders slate-200, hover and secondary fills slate-100, chrome slate-100. Surfaces that are white are **true white** (`oklch(1 0 0)`): the canvas, cards, popovers and the lifted sidebar tile.
+Dark takes the darkest values the depth order allows and carries **no blue tint**: every dark surface and text colour has chroma 0. Chrome oklch 0.085, canvas 0.125, cards 0.16, floating 0.18, hover and secondary fills 0.22, muted text 0.708, foreground 0.985. Slate's own dark steps (slate-950 and up) read navy on screen, so dark keeps slate's lightness steps and drops its hue. The accent presets are unchanged; Ink's light accent is slate-900.
+
+### Icon tints (2026-11-30)
+Icons carry a quiet hue so a list reads at a glance. The hues are a fixed set of six tint tokens in `theme.css` (`--tint-blue`, `-teal`, `-green`, `-amber`, `-violet`, `-rose`; oklch lightness 0.56 to 0.62 in light, 0.74 to 0.80 in dark, chroma 0.08 to 0.10). They colour **icons only**, never text, fills or status, and always sit beside words, so the accent rule for text and surfaces is untouched.
+| Where | Tint |
+| --- | --- |
+| Record Type kind (sidebar, breadcrumb, context header) | document blue, master teal, child lines violet, setting amber |
+| Saved lists | rose |
+| Build groups | Build blue, Operate teal, Administer violet |
+| Property type (context column) | date amber, number and money teal, link blue, choice violet, checkbox green, email and phone rose, text muted |
+| Activity | created and submitted green, changed blue, cancelled amber, deleted rose |
+A row's icon keeps its tint when hovered or active; the sidebar rule reads `--icon-tint`.
 
 ### Corners: G1, G2 and G3 (2026-11-30)
 A plain `border-radius` is G1: a straight edge turns into a circle at once, which shows as a faint hitch where the line meets the curve. G2 and G3 ease into the bend, the way Apple's hardware and iOS icons do.
@@ -232,3 +244,6 @@ Rules:
 
 ### Tables, second pass (2026-11-30)
 Added to the Frappe list above: **Reorder columns** (drag a header; remembered per browser; "Reset column order" in the Columns menu), **Row height** (Compact or Comfortable in the Columns menu), **Keyboard** (arrows, Home and End move between rows; Enter opens or selects), **Copy** (Ctrl or Cmd+C copies the focused row, or every ticked row, as tab-separated text), and a **Total row** (exact sums of number and money columns over the rows on the page, labelled "Total on this page"). Still planned: freeze columns, inline filter row, sort, inline editing, tree rows.
+
+### Tables: children and trees (2026-11-30)
+A Record Type that has child Record Types (an Event and its schedule items, an invoice and its lines) or is a tree (rows with branches) shows a chevron at the start of every row. Opening a row shows its related rows underneath, in a compact table of the child type's human fields: names, never IDs, linked records by name, numbers right-aligned. The count sits beside the child type's name; 50 rows show, with "Showing 50 of N" and a pointer to the full list. Right and Left arrows open and close the focused row. Children load only when the row opens. A tree Record Type lists "<Type> under this one". Child rows are read only here; they are opened and edited from their own list.

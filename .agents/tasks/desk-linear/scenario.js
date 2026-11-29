@@ -132,6 +132,16 @@ module.exports = async ({ goto, shot, waitFor, evaluate, setViewport, assert, cd
         await shot(`records-opened-${THEME}-${w}`);
       }
     }
+    // Children: an Event opens to show its schedule items, with names and no ids.
+    await setViewport(1440, 900);
+    await goto(`${base}/view/event`);
+    await waitFor(`!!document.querySelector('tbody tr[data-row-id] button[aria-expanded]')`, 'expand toggle', 30000);
+    await evaluate(`document.querySelector('tbody tr[data-row-id] button[aria-expanded]').click()`);
+    await waitFor(`!!document.querySelector('[data-child-records] tbody tr')`, 'child rows', 30000);
+    const kids = await evaluate(`document.querySelector('[data-child-records]').textContent`);
+    assert(kids.includes('Event schedule item'), `child heading missing: ${kids.slice(0, 120)}`);
+    assert(!/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-/.test(kids), 'an id shows in the child rows');
+    await shot(`children-${THEME}`);
     // Shell checks on other screens: a Build page, the new-record form, a stub.
     await setViewport(1440, 900);
     await goto(`${base}/build/settings`);

@@ -155,7 +155,7 @@ function paneVars(dark: boolean): Record<string, string> | undefined {
   if (preset.value === 'custom' && preview) {
     const primary = dark ? preview.dark : preview.light
     vars['--primary'] = primary
-    vars['--primary-foreground'] = dark ? 'oklch(0.208 0.042 265.755)' : 'oklch(0.984 0.003 247.858)'
+    vars['--primary-foreground'] = dark ? 'oklch(0.16 0 0)' : 'oklch(0.984 0.003 247.858)'
     vars['--sidebar-primary'] = primary
     vars['--sidebar-primary-foreground'] = dark ? 'oklch(0.208 0.042 265.755)' : 'oklch(0.984 0.003 247.858)'
   }

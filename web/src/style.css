@@ -93,6 +93,8 @@
   --font-heading: var(--font-sans);
   --text-caption: var(--type-caption-size);
   --text-caption--line-height: var(--type-caption-line);
+  --color-tint-blue: var(--tint-blue); --color-tint-teal: var(--tint-teal); --color-tint-green: var(--tint-green);
+  --color-tint-amber: var(--tint-amber); --color-tint-violet: var(--tint-violet); --color-tint-rose: var(--tint-rose);
   --text-micro: var(--type-micro-size);
   --text-micro--line-height: var(--type-micro-line);
 }
