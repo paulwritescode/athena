@@ -113,7 +113,7 @@ const crumbs = computed<Crumb[]>(() => {
   const type = library.viewRecordType.value
   if (!type || library.unknownSelectedType.value) return [{ label: 'Records' }]
   const id = route.recordRoute.value
-  const list: Crumb = { label: type.label, icon: recordTypeIconFor(type.kind), tint: recordTypeTint(type.kind) }
+  const list: Crumb = { label: type.label, icon: recordTypeIconFor(type), tint: recordTypeTint(type) }
   if (!id) return [{ label: 'Home', onClick: goHome }, list]
   return [
     { label: 'Home', onClick: goHome },

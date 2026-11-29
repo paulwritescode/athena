@@ -11,7 +11,7 @@ import WorkspaceMark from '@/components/WorkspaceMark.vue'
 import { identity } from '@/identity'
 import { House, ListFilter, PanelLeftClose, PanelLeftOpen, Search } from '@/icons'
 import SidebarCaption from '@/components/shell/SidebarCaption.vue'
-import { groupByLabel } from '@/components/record-types/groupLabels'
+import { groupTypesByLabel } from '@/components/record-types/groupLabels'
 import { loadRecentTypes, pushRecentType, saveRecentTypes } from '@/components/shell/recentRecordTypes'
 import PreviewAsGroup from '@/components/shell/PreviewAsGroup.vue'
 import type { PreviewState } from '@/composables/usePreview'
@@ -106,30 +106,30 @@ function countOf(type: RecordType): string | null {
 type SidebarItem = { key: string; label: string; hint: string; count: string | null; icon: Component; tint: string; typeName: string; active: boolean; list: SavedList | null }
 type SidebarSection = { key: string; label: string; items: SidebarItem[] }
 function typeItem(type: RecordType, hint = ''): SidebarItem {
-  return { key: `type:${type.name}`, label: type.label, hint, count: countOf(type), icon: recordTypeIconFor(type.kind), tint: recordTypeTintVar(type.kind), typeName: type.name, active: type.name === props.activeRecordType, list: null }
+  return { key: `type:${type.name}`, label: type.label, hint, count: countOf(type), icon: recordTypeIconFor(type), tint: recordTypeTintVar(type), typeName: type.name, active: type.name === props.activeRecordType, list: null }
 }
+// The sidebar's groups are the labels people gave their Record Types, and
+// nothing else: each label holds its Record Types (child lines under their
+// owner's label) and the saved lists of those types. Whatever has no label
+// sits under "Records", or "Other" once labels exist.
 const viewSections = computed<SidebarSection[]>(() => {
   const types = props.viewRecordTypes
   const byName = new Map(types.map((type) => [type.name, type]))
-  const sections: SidebarSection[] = []
-  // Record Types that carry a label sit together under it, whatever their kind;
-  // the rest fall into Records, Related records and Settings as before.
-  const { groups: labelled, rest } = groupByLabel(types)
+  const { groups, rest } = groupTypesByLabel(types)
   const partOf = (type: RecordType) => { const parent = byName.get(type.parent_record_type ?? '')?.label; return type.kind === 'child' && parent ? `Part of ${parent}` : '' }
-  for (const group of labelled) sections.push({ key: `label:${group.label.toLowerCase()}`, label: group.label, items: group.items.map((type) => typeItem(type, partOf(type))) })
-  const records = rest.filter((type) => type.kind === 'master' || type.kind === 'document')
-  if (records.length > 0) sections.push({ key: 'records', label: labelled.length > 0 ? 'Other records' : 'Records', items: records.map((type) => typeItem(type)) })
-  const lists = props.savedLists
-    .filter((list) => byName.has(list.recordTypeKey))
-    .map((list): SidebarItem => ({ key: `list:${list.id}`, label: list.name, hint: byName.get(list.recordTypeKey)?.label ?? '', count: null, icon: ListFilter, tint: 'var(--tint-rose)', typeName: list.recordTypeKey, active: false, list }))
-  if (lists.length > 0) sections.push({ key: 'saved-lists', label: 'Saved lists', items: lists })
-  const related = rest
-    .filter((type) => type.kind === 'child')
-    .map((type) => ({ type, parent: byName.get(type.parent_record_type ?? '')?.label ?? '' }))
-    .sort((a, b) => a.parent.localeCompare(b.parent) || a.type.label.localeCompare(b.type.label))
-  if (related.length > 0) sections.push({ key: 'related', label: 'Related records', items: related.map(({ type, parent }) => typeItem(type, parent ? `Part of ${parent}` : '')) })
-  const settings = rest.filter((type) => type.kind === 'setting')
-  if (settings.length > 0) sections.push({ key: 'settings', label: 'Settings', items: settings.map((type) => typeItem(type)) })
+  const listItems = (members: RecordType[]): SidebarItem[] => {
+    const names = new Set(members.map((type) => type.name))
+    return props.savedLists
+      .filter((list) => names.has(list.recordTypeKey))
+      .map((list): SidebarItem => ({ key: `list:${list.id}`, label: list.name, hint: byName.get(list.recordTypeKey)?.label ?? '', count: null, icon: ListFilter, tint: 'var(--tint-rose)', typeName: list.recordTypeKey, active: false, list }))
+  }
+  const section = (key: string, label: string, members: RecordType[]): SidebarSection => ({
+    key,
+    label,
+    items: [...members.map((type) => typeItem(type, partOf(type))), ...listItems(members)],
+  })
+  const sections = groups.map((group) => section(`label:${group.label.toLowerCase()}`, group.label, group.types))
+  if (rest.length > 0) sections.push(section('records', groups.length > 0 ? 'Other' : 'Records', rest))
   return sections
 })
 function pickItem(item: SidebarItem) {
@@ -279,8 +279,8 @@ function badge(entry: PageEntry): string | null {
           <SidebarGroupContent>
             <SidebarMenu>
               <SidebarMenuItem v-for="recordType in recentTypes" :key="`recent:${recordType.name}`">
-                <SidebarMenuButton :is-active="recordType.name === activeRecordType" :tooltip="recordType.label" :style="{ '--icon-tint': recordTypeTintVar(recordType.kind) }" @click="goRecordType(recordType.name)">
-                  <component :is="recordTypeIconFor(recordType.kind)" aria-hidden="true" />
+                <SidebarMenuButton :is-active="recordType.name === activeRecordType" :tooltip="recordType.label" :style="{ '--icon-tint': recordTypeTintVar(recordType) }" @click="goRecordType(recordType.name)">
+                  <component :is="recordTypeIconFor(recordType)" aria-hidden="true" />
                   <span>{{ recordType.label }}</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>

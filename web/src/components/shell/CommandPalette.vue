@@ -6,7 +6,7 @@ import { computed, onMounted, onUnmounted } from 'vue'
 import { LogOut, Moon, Sun } from '@/icons'
 import ResponsiveDialog from '@/components/ResponsiveDialog.vue'
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator } from '@/components/ui/command'
-import { recordTypeIcon, visibleViewStubs, type PageEntry } from '@/pages/registry'
+import { recordTypeIconFor, recordTypeTintVar, visibleViewStubs, type PageEntry } from '@/pages/registry'
 import type { Page, RecordType } from '@/types'
 
 const props = defineProps<{ buildEntries: PageEntry[]; recordTypes: RecordType[]; isDark: boolean; mode: 'build' | 'view' }>()
@@ -58,7 +58,7 @@ function goRecordType(name: string) {
       </CommandGroup>
       <CommandGroup v-if="recordTypes.length > 0" heading="Records">
         <CommandItem v-for="recordType in recordTypes" :key="recordType.name" :value="`${recordType.label} ${recordType.name}`" @select="goRecordType(recordType.name)">
-          <component :is="recordTypeIcon" class="size-4" aria-hidden="true" />
+          <component :is="recordTypeIconFor(recordType)" class="size-4" :style="{ color: recordTypeTintVar(recordType) }" aria-hidden="true" />
           <span>{{ recordType.label }}</span>
         </CommandItem>
       </CommandGroup>

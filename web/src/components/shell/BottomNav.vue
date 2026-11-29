@@ -8,7 +8,7 @@
 import { computed, onMounted, onUnmounted, ref, type Component } from 'vue'
 import { Folder, House } from '@/icons'
 import BottomDrawer from '@/components/BottomDrawer.vue'
-import { groupByLabel } from '@/components/record-types/groupLabels'
+import { groupTypesByLabel } from '@/components/record-types/groupLabels'
 import { recordTypeIconFor, recordTypeTintVar, visibleViewStubs, type PageEntry } from '@/pages/registry'
 import type { Page, RecordType } from '@/types'
 type NavItem = { key: string; label: string; icon: Component; tint?: string; active: boolean; go: () => void }
@@ -41,7 +41,7 @@ function groupItem(label: string, types: RecordType[]): NavItem {
   return {
     key: `group:${label}`,
     label,
-    icon: only ? recordTypeIconFor(only.kind) : Folder,
+    icon: only ? recordTypeIconFor(only) : Folder,
     active: types.some((type) => type.name === props.activeRecordType),
     go: () => {
       if (only) emit('recordType', only.name)
@@ -59,9 +59,9 @@ const items = computed<NavItem[]>(() => {
       go: () => emit('navigate', entry.key),
     }))
   }
-  const { groups, rest } = groupByLabel(props.viewRecordTypes)
+  const { groups, rest } = groupTypesByLabel(props.viewRecordTypes)
   const list: NavItem[] = [{ key: 'home', label: 'Home', icon: House, active: props.activePage === 'home', go: () => emit('navigate', 'home') }]
-  for (const group of groups) list.push(groupItem(group.label, group.items))
+  for (const group of groups) list.push(groupItem(group.label, group.types))
   if (rest.length > 0) list.push(groupItem(groups.length > 0 ? 'Other' : 'Records', rest))
   for (const entry of visibleViewStubs()) {
     list.push({ key: entry.key, label: entry.shortTitle, icon: entry.icon, active: props.activePage === entry.key, go: () => emit('navigate', entry.key) })
@@ -115,7 +115,7 @@ function pick(type: RecordType) {
         :aria-current="type.name === activeRecordType ? 'page' : undefined"
         @click="pick(type)"
       >
-        <component :is="recordTypeIconFor(type.kind)" class="size-4" :style="{ color: recordTypeTintVar(type.kind) }" aria-hidden="true" />
+        <component :is="recordTypeIconFor(type)" class="size-4" :style="{ color: recordTypeTintVar(type) }" aria-hidden="true" />
         <span>{{ type.label }}</span>
         <span v-if="!type.count_hidden && type.record_count" class="text-muted-foreground ml-auto text-xs tabular-nums">{{ type.record_count }}</span>
       </button>

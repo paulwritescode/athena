@@ -9,7 +9,8 @@
 // hidden here is also checked on the server.
 import type { Component } from 'vue'
 import { icon } from '@/icons'
-import { FileText, IdCard, Layers, SlidersHorizontal } from '@/icons'
+import { FileText } from '@/icons'
+import { recordTypeVisual } from './recordTypeVisuals'
 import type { Page, RecordType } from '@/types'
 
 // The data a registry page may need, assembled by the page switch from desk
@@ -192,33 +193,20 @@ export function visibleViewStubs(): PageEntry[] {
 export { FileText as recordTypeIcon }
 // The sidebar tells Record Types apart by kind: a document is a page, a master
 // is a card, a child is its lines, a setting is a dial.
-// The matching quiet tint class: documents blue, masters teal, child lines
-// violet, settings amber.
-export function recordTypeTint(kind: RecordType['kind']): string {
-  switch (kind) {
-    case 'master': return 'text-tint-teal'
-    case 'child': return 'text-tint-violet'
-    case 'setting': return 'text-tint-amber'
-    default: return 'text-tint-blue'
-  }
+// The icon and quiet tint of a Record Type come from pages/recordTypeVisuals.ts:
+// a Record Type is recognised by its words (invoice, guest, menu, stock, venue,
+// ...) and falls back to the icon of its kind.
+export function recordTypeIconFor(type: Pick<RecordType, 'name' | 'label' | 'kind'>): Component {
+  return recordTypeVisual(type).icon
 }
-// The same tint as a CSS value, for places that set it as a variable (the
-// sidebar icon rule reads --icon-tint).
-export function recordTypeTintVar(kind: RecordType['kind']): string {
-  switch (kind) {
-    case 'master': return 'var(--tint-teal)'
-    case 'child': return 'var(--tint-violet)'
-    case 'setting': return 'var(--tint-amber)'
-    default: return 'var(--tint-blue)'
-  }
+// The tint as a class (text-tint-blue) and as a CSS value (var(--tint-blue)).
+// The class names are written out so the stylesheet keeps them.
+const tintClasses: Record<string, string> = { blue: 'text-tint-blue', teal: 'text-tint-teal', green: 'text-tint-green', amber: 'text-tint-amber', violet: 'text-tint-violet', rose: 'text-tint-rose' }
+export function recordTypeTint(type: Pick<RecordType, 'name' | 'label' | 'kind'>): string {
+  return tintClasses[recordTypeVisual(type).tint] ?? 'text-muted-foreground'
 }
-export function recordTypeIconFor(kind: RecordType['kind']): Component {
-  switch (kind) {
-    case 'master': return IdCard
-    case 'child': return Layers
-    case 'setting': return SlidersHorizontal
-    default: return FileText
-  }
+export function recordTypeTintVar(type: Pick<RecordType, 'name' | 'label' | 'kind'>): string {
+  return `var(--tint-${recordTypeVisual(type).tint})`
 }
 
 // Build sidebar groups in §15 order. Ungrouped entries (Overview) render

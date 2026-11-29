@@ -45,7 +45,7 @@ onMounted(() => { for (const section of sections.value) void load(section) })
   <div class="flex flex-col gap-3 px-4 py-3" data-child-records>
     <section v-for="section in sections" :key="section.type.name" :aria-label="section.type.label">
       <h4 class="mb-1.5 flex items-center gap-1.5 text-xs font-medium">
-        <component :is="recordTypeIconFor(section.type.kind)" class="size-3.5" :style="{ color: recordTypeTintVar(section.type.kind) }" aria-hidden="true" />
+        <component :is="recordTypeIconFor(section.type)" class="size-3.5" :style="{ color: recordTypeTintVar(section.type) }" aria-hidden="true" />
         <span>{{ selfTree ? `${section.type.label} under this one` : section.type.label }}</span>
         <span v-if="section.state === 'ready'" class="text-muted-foreground font-normal tabular-nums">{{ section.total }}</span>
       </h4>

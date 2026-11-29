@@ -12,7 +12,7 @@ import RecordTypeSummaryDrawer from '@/components/record-types/RecordTypeSummary
 import { filterRecordTypes, kindLabel, kindOptions, listSortValues, packLabel } from '@/components/record-types/recordTypeList'
 import { Badge } from '@/components/ui/badge'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
-import { recordTypeIcon as fallbackIcon } from '@/pages/registry'
+import { recordTypeIcon as fallbackIcon, recordTypeIconFor, recordTypeTintVar } from '@/pages/registry'
 import { formatWhen, formatWhenFull } from '@/times'
 import type { RecordType } from '@/types'
 
@@ -77,7 +77,7 @@ function muted(text: string) {
 const columns = [
   {
     id: 'name', header: 'Name', accessorFn: (type: RecordType) => listSortValues.name(type), meta: { label: 'Name' },
-    cell: ({ row }: { row: { original: RecordType } }) => h('span', { class: 'flex items-center gap-2' }, [h(fallbackIcon, { class: 'text-muted-foreground size-4 shrink-0', 'aria-hidden': true }), h('span', { class: 'font-medium' }, row.original.label || 'Untitled')]),
+    cell: ({ row }: { row: { original: RecordType } }) => h('span', { class: 'flex items-center gap-2' }, [h(recordTypeIconFor(row.original), { class: 'size-4 shrink-0', style: { color: recordTypeTintVar(row.original) }, 'aria-hidden': true }), h('span', { class: 'font-medium' }, row.original.label || 'Untitled')]),
   },
   {
     id: 'description', header: 'Description', accessorFn: (type: RecordType) => listSortValues.description(type), meta: { label: 'Description', hideOnMobile: true },

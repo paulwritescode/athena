@@ -263,9 +263,19 @@ Home is the first thing in View, at the bare `/view` address: the Workspace at a
 - **Recently opened:** the last lists the person opened.
 Every figure comes from the server (`ListRecords` with a total). Chart colours are the chart tokens only. A tile with nothing to say says so in one line. Planned: money tiles and trends over time, which need server-side totals and dates (the reports work, C6).
 
-### Labels group the sidebar (2026-12-01)
-A **label** is a short name ("Chickens", "Cows", "Front desk") the person who creates a Record Type may give it, at creation or later in its editor. The sidebar then puts every Record Type that shares a label under that label, whatever their kind; the unlabelled ones stay under "Records" (named "Other records" once labels exist), then Related records and Settings. Labels are free text, at most 40 characters, picked from the ones already in use or typed new, and sorted by name. A label changes only the sidebar: it is stored with the definition, never touches the table, and costs a revision like a description change. The Circle Space sample ships Events, Guests, Catering, Vendors and rentals, and Billing and stock.
+### Labels group the sidebar (2026-12-01, labels only 2026-12-02)
+A **label** is a short name ("Chickens", "Cows", "Front desk") the person who creates a Record Type may give it, at creation or later in its editor. **Labels are the only grouping in the View sidebar and the phone navigation.** Each label holds its Record Types and, under them, the saved lists of those types; child lines sit under their owner's label unless they carry their own. Whatever has no label sits under "Records" ("Other" once labels exist). There are no separate "Saved lists", "Related records" or "Settings" sections. Labels are free text, at most 40 characters, picked from the ones already in use or typed new, and sorted by name. A label changes only the navigation: it is stored with the definition, never touches the table, and costs a revision like a description change. The Circle Space sample ships Events, Guests, Catering, Vendors and rentals, and Billing and stock.
 
+### Record Type icons (2026-12-02)
+A Record Type's icon and quiet tint come from its words (key and label, plurals included), first match wins, in `web/src/pages/recordTypeVisuals.ts`; one that matches nothing takes the icon of its kind. Lines under a document ("Sales invoice line") always read as lines (an ordered list, violet) so they never look like the document itself.
+| Domain | Tint | Icons |
+| --- | --- | --- |
+| Money | green | invoice (receipt with text), payment (banknote), order (cart), bill and expense (receipt), tax (percent), price (tag), budget (wallet), account (bank) |
+| People | blue | guest, attendee, member, student, contact (people), employee and staff (person), client and customer (building), supplier (shop), vendor (handshake) |
+| Food | amber | caterer and recipe (chef hat), dish, menu and meal (cutlery), dietary and ingredient (wheat) |
+| Stock | teal | goods receipt (package ticked), stock, inventory and warehouse (boxes), product and item (package), rental (armchair) |
+| Events | violet | event (calendar), booking and schedule (calendar clock), venue, location, branch and room (pin), parking (car), seating (armchair), invitation (mail), RSVP (mail ticked) |
+Fallback by kind: master a card, document a page, child a stack, setting a dial. An explicit icon chosen by the person who builds the Record Type is planned.
 ### Detail sheets live in the context column (2026-12-01)
 On desktop (1280 px and up) every detail sheet (access users, jobs, rules, files, ledger masters, books entries, field settings, the settlement form) opens as a card in the right context column instead of a drawer over the page, so the list stays in view. A wide sheet asks the column for 34 rem instead of 24. From 640 to 1279 px it is still the right sheet with a dim overlay, and on phones it is still the bottom drawer, unchanged. One component, `DetailSheet`, picks the home.
 

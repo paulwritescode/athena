@@ -1955,8 +1955,8 @@ async function applySettle() {
         <RecordContext
           :key="contextId"
           :list-label="recordType.label"
-          :list-icon="recordTypeIconFor(recordType.kind)"
-          :list-tint="recordTypeTint(recordType.kind)"
+          :list-icon="recordTypeIconFor(recordType)"
+          :list-tint="recordTypeTint(recordType)"
           :title="contextTitle"
           :status="contextStatus"
           :meta="contextMeta"

@@ -94,7 +94,7 @@ const tile = 'bg-card rounded-xl border p-4 shadow-(--context-card-shadow)'
         @click="emit('openType', type.name)"
       >
         <span class="flex items-center gap-2 text-xs font-medium">
-          <component :is="recordTypeIconFor(type.kind)" class="size-3.5" :style="{ color: recordTypeTintVar(type.kind) }" aria-hidden="true" />
+          <component :is="recordTypeIconFor(type)" class="size-3.5" :style="{ color: recordTypeTintVar(type) }" aria-hidden="true" />
           <span class="text-muted-foreground truncate">{{ type.label }}</span>
         </span>
         <span class="text-3xl font-semibold tabular-nums">{{ (type.record_count ?? 0).toLocaleString('en-US') }}</span>
@@ -142,7 +142,7 @@ const tile = 'bg-card rounded-xl border p-4 shadow-(--context-card-shadow)'
         <ul v-if="recent.length > 0" class="space-y-0.5">
           <li v-for="type in recent" :key="type.name">
             <button type="button" class="hover:bg-accent focus-visible:ring-ring flex w-full items-center gap-2 rounded-md px-1.5 py-1.5 text-left text-xs outline-none transition-colors focus-visible:ring-2" @click="emit('openType', type.name)">
-              <component :is="recordTypeIconFor(type.kind)" class="size-3.5 shrink-0" :style="{ color: recordTypeTintVar(type.kind) }" aria-hidden="true" />
+              <component :is="recordTypeIconFor(type)" class="size-3.5 shrink-0" :style="{ color: recordTypeTintVar(type) }" aria-hidden="true" />
               <span class="min-w-0 flex-1 truncate">{{ type.label }}</span>
               <span class="text-muted-foreground tabular-nums">{{ type.count_hidden ? '' : (type.record_count ?? 0) }}</span>
             </button>
