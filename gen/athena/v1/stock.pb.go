@@ -182,7 +182,9 @@ type ListBinsRequest struct {
 	SerialNo string                 `protobuf:"bytes,7,opt,name=serial_no,json=serialNo,proto3" json:"serial_no,omitempty"`
 	PageSize int32                  `protobuf:"varint,8,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
 	// Opaque token from the previous page.
-	PageToken     string `protobuf:"bytes,9,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
+	PageToken string `protobuf:"bytes,9,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
+	// Several items at once (up to 500); combines with item_id.
+	ItemIds       []string `protobuf:"bytes,10,rep,name=item_ids,json=itemIds,proto3" json:"item_ids,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -278,6 +280,13 @@ func (x *ListBinsRequest) GetPageToken() string {
 		return x.PageToken
 	}
 	return ""
+}
+
+func (x *ListBinsRequest) GetItemIds() []string {
+	if x != nil {
+		return x.ItemIds
+	}
+	return nil
 }
 
 type ListBinsResponse struct {
@@ -1591,7 +1600,7 @@ const file_athena_v1_stock_proto_rawDesc = "" +
 	"\breserved\x18\v \x01(\tR\breserved\x12\x1c\n" +
 	"\tavailable\x18\f \x01(\tR\tavailable\x12\"\n" +
 	"\rvalue_on_hand\x18\r \x01(\tR\vvalueOnHand\x12#\n" +
-	"\rbase_currency\x18\x0e \x01(\tR\fbaseCurrency\"\xfa\x01\n" +
+	"\rbase_currency\x18\x0e \x01(\tR\fbaseCurrency\"\x95\x02\n" +
 	"\x0fListBinsRequest\x12\x18\n" +
 	"\acompany\x18\x01 \x01(\tR\acompany\x12\x12\n" +
 	"\x04book\x18\x02 \x01(\tR\x04book\x12\x14\n" +
@@ -1602,7 +1611,9 @@ const file_athena_v1_stock_proto_rawDesc = "" +
 	"\tserial_no\x18\a \x01(\tR\bserialNo\x12\x1b\n" +
 	"\tpage_size\x18\b \x01(\x05R\bpageSize\x12\x1d\n" +
 	"\n" +
-	"page_token\x18\t \x01(\tR\tpageToken\"c\n" +
+	"page_token\x18\t \x01(\tR\tpageToken\x12\x19\n" +
+	"\bitem_ids\x18\n" +
+	" \x03(\tR\aitemIds\"c\n" +
 	"\x10ListBinsResponse\x12'\n" +
 	"\x04bins\x18\x01 \x03(\v2\x13.athena.v1.StockBinR\x04bins\x12&\n" +
 	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"\xef\x06\n" +

@@ -246,3 +246,34 @@ func TestStockSubmitReplaysItsFirstResult(t *testing.T) {
 		t.Fatalf("ledger rows after replay = %d, want 2", got)
 	}
 }
+
+func TestApprovalHashCoversStockMoves(t *testing.T) {
+	plan := posting.Plan{VoucherType: "grn", VoucherID: "v1", Revision: 1, Event: posting.EventSubmit, Book: "main", PostingDate: "2026-06-15"}
+	move := rules.StockMove{Company: "acme", ItemType: "item", ItemID: "i1", Location: "wh_main",
+		Quantity: types.MustDecimal("5"), QuantityUOM: "each", UnitCost: types.MustDecimal("10"), Valued: true}
+	hash := func(m rules.StockMove) string {
+		h, err := hashNamedPlans([]namedPlan{{plan: plan, stock: []rules.StockMove{m}}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return h
+	}
+	base := hash(move)
+	same := move
+	same.Quantity = types.MustDecimal("5.00")
+	if hash(same) != base {
+		t.Fatal("equal quantities with different scale must hash alike")
+	}
+	changed := move
+	changed.Quantity = types.MustDecimal("6")
+	if hash(changed) == base {
+		t.Fatal("a changed stock quantity must change the approval hash")
+	}
+	bare, err := hashNamedPlans([]namedPlan{{plan: plan}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if bare == base {
+		t.Fatal("dropping the stock moves must change the approval hash")
+	}
+}

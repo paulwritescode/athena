@@ -59,6 +59,8 @@ message ListBinsRequest {
   int32 page_size = 8;
   // Opaque token from the previous page.
   string page_token = 9;
+  // Several items at once (up to 500); combines with item_id.
+  repeated string item_ids = 10;
 }
 
 message ListBinsResponse {

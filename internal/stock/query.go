@@ -17,6 +17,7 @@ type BinFilter struct {
 	Book     string
 	Owner    string
 	ItemID   string
+	ItemIDs  []string
 	Location string
 	LotNo    string
 	SerialNo string
@@ -49,6 +50,12 @@ func (s *Service) ListBins(ctx context.Context, db ledger.DB, filter BinFilter, 
 	addFilter("book", filter.Book)
 	addFilter("owner", filter.Owner)
 	addFilter("item_id", filter.ItemID)
+	if len(filter.ItemIDs) > 0 {
+		where = append(where, "item_id IN ("+strings.TrimSuffix(strings.Repeat("?,", len(filter.ItemIDs)), ",")+")")
+		for _, id := range filter.ItemIDs {
+			args = append(args, id)
+		}
+	}
 	addFilter("location_name", filter.Location)
 	addFilter("lot_no", filter.LotNo)
 	addFilter("serial_no", filter.SerialNo)

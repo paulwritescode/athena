@@ -114,6 +114,12 @@ func TestStockReadsRoundTrip(t *testing.T) {
 	if err != nil || len(bins.GetBins()) != 1 || bins.GetBins()[0].GetOnHand() != "10.000000" {
 		t.Fatalf("bins: %v %+v", err, bins)
 	}
+	if many, err := svc.ListBins(reader, &athenav1.ListBinsRequest{ItemIds: []string{itemID, uuid.NewString()}}); err != nil || len(many.GetBins()) != 1 {
+		t.Fatalf("bins by item_ids: %v %+v", err, many)
+	}
+	if none, err := svc.ListBins(reader, &athenav1.ListBinsRequest{ItemIds: []string{uuid.NewString()}}); err != nil || len(none.GetBins()) != 0 {
+		t.Fatalf("bins by unknown item_ids: %v %+v", err, none)
+	}
 	rows, err := svc.ListStockRows(reader, &athenav1.ListStockRowsRequest{Company: "acme", Book: "main"})
 	if err != nil || len(rows.GetRows()) != 1 || rows.GetRows()[0].GetValueBase() != "50.000000" {
 		t.Fatalf("rows: %v %+v", err, rows)

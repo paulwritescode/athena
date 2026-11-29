@@ -330,15 +330,11 @@ func (s recordService) postVoucher(ctx context.Context, tx *sql.Tx, d recordType
 	if err != nil {
 		return err
 	}
-	bare := make([]posting.Plan, len(plans))
-	for i := range plans {
-		bare[i] = plans[i].plan
-	}
 	// The hash is compared before the empty check, so an approval of a plan
 	// refuses when the Rules vanished after the preview instead of silently
 	// posting nothing.
 	if previewHash != "" {
-		hash, err := posting.HashPlans(bare)
+		hash, err := hashNamedPlans(plans)
 		if err != nil {
 			return internalError("hash posting plans", err)
 		}

@@ -901,15 +901,13 @@ func (s ledgerService) PreviewPosting(ctx context.Context, req *athenav1.Preview
 	}
 	masters := &ledger.Service{DB: tx, Dialect: dialect}
 	res := &athenav1.PreviewPostingResponse{Revision: record.GetRevision()}
-	bare := make([]posting.Plan, len(plans))
-	for i, named := range plans {
+	for _, named := range plans {
 		// A plan of stock moves alone has no legs until submit prices them.
 		if len(named.plan.Lines) > 0 || len(named.stock) == 0 {
 			if err := posting.ValidatePlan(ctx, tx, named.plan); err != nil {
 				return nil, postingError(named.rule, err)
 			}
 		}
-		bare[i] = named.plan
 		plan := &athenav1.PostingPlan{RuleKey: named.rule, RuleVersion: named.version, Book: named.plan.Book, PostingDate: named.plan.PostingDate}
 		for _, line := range named.plan.Lines {
 			account, err := masters.GetAccount(ctx, line.Account)
@@ -930,7 +928,7 @@ func (s ledgerService) PreviewPosting(ctx context.Context, req *athenav1.Preview
 		}
 		res.Plans = append(res.Plans, plan)
 	}
-	hash, err := posting.HashPlans(bare)
+	hash, err := hashNamedPlans(plans)
 	if err != nil {
 		return nil, internalError("hash posting plans", err)
 	}

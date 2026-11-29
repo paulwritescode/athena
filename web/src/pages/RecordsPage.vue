@@ -68,7 +68,7 @@ import { computed, nextTick, reactive, ref, watch } from 'vue'
 import { create } from '@bufbuild/protobuf'
 import { Code, ConnectError } from '@connectrpc/connect'
 import { ledgerClient, listClient, recordClient, stockClient } from '../api'
-import { addDecimalStrings } from '../decimals'
+import { createStockBalances } from '../stockBalances'
 import { keyMatchesRoute } from '../composables/useRecordTypes'
 import { docstates, fieldEditable, isCalculated, validateField, validateImageValue, validateManualName, type ImageFieldValue } from '../fieldRules'
 import { itemSpanClass, planSections, type PlannedSection } from '../forms/layout'
@@ -462,31 +462,11 @@ const canCreate = computed(() => can('create') && (!isSetting.value || (records.
 // empty while loading, without stock:read, or when the lookup fails.
 const linkLabels = ref<Record<string, string>>({})
 const stockBalances = ref<Record<string, { onHand: string; available: string }>>({})
-let stockRequest = 0
+const loadStock = createStockBalances((req) => stockClient.listBins(req))
 watch([records, () => props.canStock], async ([items, canStock]) => {
-  if (!canStock) return
-  const request = ++stockRequest
-  const settled = await Promise.allSettled(items.map(async (record) => {
-    let onHand = '0'
-    let available = '0'
-    let token = ''
-    for (;;) {
-      const res = await stockClient.listBins({ itemId: record.id, pageSize: 200, pageToken: token })
-      for (const bin of res.bins) {
-        onHand = addDecimalStrings(onHand, bin.onHand)
-        available = addDecimalStrings(available, bin.available)
-      }
-      if (!res.nextPageToken) break
-      token = res.nextPageToken
-    }
-    return [record.id, { onHand, available }] as const
-  }))
-  if (request !== stockRequest) return
-  const next = { ...stockBalances.value }
-  for (const result of settled) {
-    if (result.status === 'fulfilled') next[result.value[0]] = result.value[1]
-  }
-  stockBalances.value = next
+  if (!canStock || items.length === 0) return
+  const totals = await loadStock(items.map((record) => record.id))
+  if (totals) stockBalances.value = { ...stockBalances.value, ...totals }
 }, { immediate: true })
 watch(records, async (items) => {
   if (!props.recordType) return

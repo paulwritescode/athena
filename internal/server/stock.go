@@ -87,6 +87,9 @@ func (s stockService) ListBins(ctx context.Context, req *athenav1.ListBinsReques
 	if _, err := requireSystem(ctx, auth.PermissionStockRead); err != nil {
 		return nil, err
 	}
+	if len(req.GetItemIds()) > 500 {
+		return nil, connect.NewError(connect.CodeInvalidArgument, "item_ids holds at most 500 items")
+	}
 	after := ""
 	if req.GetPageToken() != "" {
 		decoded, err := decodeCursor(req.GetPageToken(), "stock_bins")
@@ -96,7 +99,7 @@ func (s stockService) ListBins(ctx context.Context, req *athenav1.ListBinsReques
 		after = decoded
 	}
 	bins, next, err := s.svc().ListBins(ctx, s.db, stock.BinFilter{
-		Company: req.GetCompany(), Book: req.GetBook(), Owner: req.GetOwner(), ItemID: req.GetItemId(),
+		Company: req.GetCompany(), Book: req.GetBook(), Owner: req.GetOwner(), ItemID: req.GetItemId(), ItemIDs: req.GetItemIds(),
 		Location: req.GetLocation(), LotNo: req.GetLotNo(), SerialNo: req.GetSerialNo(),
 	}, stockPageSize(req.GetPageSize()), after)
 	if err != nil {

@@ -2,7 +2,10 @@ package server
 
 import (
 	"context"
+	"crypto/sha256"
 	"database/sql"
+	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"time"
@@ -157,4 +160,54 @@ func stockLifecycleError(rule string, err error) error {
 		return postingError(rule, err)
 	}
 	return internalError("move stock", err)
+}
+
+// hashNamedPlans is the approval hash of a voucher's plans. It covers the
+// ledger plans (posting.HashPlans) and every stock move the Rules declared,
+// so a change to the movements between preview and submit refuses the
+// approval like a change to the legs does. Plans without stock hash exactly
+// as before.
+func hashNamedPlans(plans []namedPlan) (string, error) {
+	bare := make([]posting.Plan, len(plans))
+	moves := make([][]canonicalMove, len(plans))
+	hasStock := false
+	for i, named := range plans {
+		bare[i] = named.plan
+		for _, m := range named.stock {
+			moves[i] = append(moves[i], canonicalizeMove(m))
+		}
+		hasStock = hasStock || len(named.stock) > 0
+	}
+	hash, err := posting.HashPlans(bare)
+	if err != nil || !hasStock {
+		return hash, err
+	}
+	// Maps marshal with sorted keys, so the bytes are stable.
+	raw, err := json.Marshal(moves)
+	if err != nil {
+		return "", err
+	}
+	sum := sha256.Sum256(append([]byte(hash+"\n"), raw...))
+	return hex.EncodeToString(sum[:]), nil
+}
+
+// canonicalMove is a StockMove with amounts as trimmed decimal text, so 5.0
+// and 5 hash alike.
+type canonicalMove struct {
+	Company, Owner, ItemType, ItemID, ControlAccount, OffsetAccount string
+	Location, LotNo, SerialNo, Quantity, QuantityUOM, UnitCost      string
+	Valued                                                          bool
+	MovementDate, ReversesRow                                       string
+	Dimensions                                                      map[string]string
+}
+
+func canonicalizeMove(m rules.StockMove) canonicalMove {
+	return canonicalMove{
+		Company: m.Company, Owner: m.Owner, ItemType: m.ItemType, ItemID: m.ItemID,
+		ControlAccount: m.ControlAccount, OffsetAccount: m.OffsetAccount,
+		Location: m.Location, LotNo: m.LotNo, SerialNo: m.SerialNo,
+		Quantity: trimDecimal(m.Quantity.String()), QuantityUOM: m.QuantityUOM,
+		UnitCost: trimDecimal(m.UnitCost.String()), Valued: m.Valued,
+		MovementDate: m.MovementDate, ReversesRow: m.ReversesRow, Dimensions: m.Dimensions,
+	}
 }
