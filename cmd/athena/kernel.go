@@ -29,7 +29,11 @@ const recordTypesUsage = `usage: athena record-types list|show|save|delete [--wo
   save --file <path>            create or update a Record Type from a JSON file in the
                                 RecordType message format; [--dry-run] prints the plan only,
                                 [--confirm-data-loss] allows steps that delete stored values
-  delete <key> --yes            delete a Record Type, its table and its Records`
+  delete <key> --yes            delete a Record Type, its table and its Records
+
+Examples:
+  athena record-types list --workspace demo
+  athena record-types show invoice --workspace demo`
 
 const auditUsage = `usage: athena audit verify|anchor [--anchor seq:hash] [--workspace slug] [--json]
   verify                        walk the Audit Log hash chain from the first row to the last and
@@ -38,7 +42,11 @@ const auditUsage = `usage: athena audit verify|anchor [--anchor seq:hash] [--wor
                                 it was changed. Exits with an error when the chain is broken
   anchor                        verify the chain, then print only the head as "seq:hash" so a daily
                                 job can append it to a file kept outside the database. Prints
-                                nothing and exits with an error when the chain is broken`
+                                nothing and exits with an error when the chain is broken
+
+Examples:
+  athena audit verify --workspace demo
+  athena audit anchor --workspace demo >> anchor.log`
 const recordsUsage = `usage: athena records list|lookup|create|delete|submit|cancel|amend|versions|activity|history <record-type> [--workspace slug] [--json]
   list <record-type>            list Records; child Record Types take [--parent id]; [--filter expr]
                                 keeps the Records for which the expression is true
@@ -54,7 +62,11 @@ const recordsUsage = `usage: athena records list|lookup|create|delete|submit|can
                                 to cancelled, or create a draft successor of a cancelled amendable one
   versions <record-type> <id>   list the document's snapshots (submit, cancel, amend)
   activity <record-type> <id>   list the document's timeline
-  history <record-type> <id>    list the Record's Audit Log rows with old and new values`
+  history <record-type> <id>    list the Record's Audit Log rows with old and new values
+
+Examples:
+  athena records list invoice --workspace demo
+  athena records lookup invoice acme --workspace demo`
 
 // openKernel resolves the Workspace like the migrate command and opens the
 // kernel services the ConnectRPC handlers use.

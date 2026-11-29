@@ -18,13 +18,17 @@ import (
 	"athena-erp/internal/workspace"
 )
 
-const stockUsage = `athena stock balance|ledger|reserve|release|rebuild|check [--workspace slug] [--json]
+const stockUsage = `usage: athena stock balance|ledger|reserve|release|rebuild|check [--workspace slug] [--json]
   balance --company key --book key [--owner key] [--item id] [--location key] [--lot key] [--serial key]
   ledger [--company key] [--book key] [--item id] [--location key] [--from YYYY-MM-DD] [--to YYYY-MM-DD] [--limit N]
   reserve --company key --book key --owner key --item-type key --item id --location key --quantity decimal --uom unit --holder-type key --holder-id key [--lot key] [--serial key] [--expires-at "YYYY-MM-DD HH:MM:SS"]
   release --id reservation [--quantity decimal]
   rebuild --company key --book key
-  check --company key --book key --cutoff YYYY-MM-DD [--owner key]`
+  check --company key --book key --cutoff YYYY-MM-DD [--owner key]
+
+Examples:
+  athena stock balance --company acme --book main --workspace demo
+  athena stock check --company acme --book main --cutoff 2026-01-31 --workspace demo`
 
 func stockCommand(args []string, out io.Writer) error {
 	if isHelp(args) {

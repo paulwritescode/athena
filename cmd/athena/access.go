@@ -36,7 +36,11 @@ const userUsage = `usage: athena user invite|list|set|resend|reset|suspend|react
   suspend <username>            disable a user and end their sessions
   reactivate <username>         enable a suspended user; review their privileged
                                 assignments afterwards
-  sessions <username>           list the user's live sessions; [--revoke id] ends one`
+  sessions <username>           list the user's live sessions; [--revoke id] ends one
+
+Examples:
+  athena user list --workspace demo
+  athena user invite alice --workspace demo`
 
 const roleUsage = `usage: athena role list|show|save|delete|assign|revoke|explain [name] [--workspace slug] [--json]
   list                          list Roles with their permissions and Grants
@@ -53,12 +57,20 @@ const roleUsage = `usage: athena role list|show|save|delete|assign|revoke|explai
   explain <username> <action> <record-type>
                                 show which Assignment allows the action or why each
                                 one fails; [--record id] also tests row conditions
-                                and Scopes against that Record`
+                                and Scopes against that Record
+
+Examples:
+  athena role list --workspace demo
+  athena role explain alice read invoice --workspace demo`
 
 const accessLogUsage = `usage: athena access-log [--event name] [--limit N] [--before id] [--workspace slug] [--json]
   Print the Access Log newest first: sign-ins, failed sign-ins, lockouts, sign-outs, denials and
   user and Role changes. It holds usernames, operations and outcome codes, never a password, token
-  or Record value. --event filters, for example --event denied or --event login_failed`
+  or Record value. --event filters, for example --event denied or --event login_failed
+
+Examples:
+  athena access-log --workspace demo
+  athena access-log --event denied --limit 20 --workspace demo`
 
 // writeInvite prints the invited user with the one-time Challenge in JSON.
 func writeInvite(out io.Writer, user *athenav1.AccessUser, challenge string) error {

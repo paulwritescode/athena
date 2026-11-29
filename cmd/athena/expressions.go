@@ -17,7 +17,11 @@ const expressionsUsage = `usage: athena expressions check|eval|preview <record-t
   eval <record-type> <expression> --record id
                                 evaluate the expression for one saved Record
   preview <record-type>         calculate formulas and field states for --values '{"field":"text"}'
-                                that are not saved; [--record id] starts from a saved Record`
+                                that are not saved; [--record id] starts from a saved Record
+
+Examples:
+  athena expressions check invoice 'doc.total > dec("100")' --workspace demo
+  athena expressions preview invoice --values '{"total":"120"}' --workspace demo`
 
 func expressionsCommand(args []string, out io.Writer) error {
 	if isHelp(args) {

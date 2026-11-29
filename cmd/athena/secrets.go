@@ -23,7 +23,11 @@ const secretsUsage = `usage: athena secrets save|rotate [--workspace slug] [--js
                                key to a new active version, retiring the old
                                one; a first rotation bootstraps version 1.
                                The key directory defaults to $ATHENA_SECRETS_DIR
-                               and must stay outside the Workspace`
+                               and must stay outside the Workspace
+
+Examples:
+  athena secrets save --key backups --ref s3/prod-key --workspace demo
+  athena secrets rotate --key backups --from new.key --workspace demo`
 
 func secretsCommand(args []string, out io.Writer) error {
 	if isHelp(args) {

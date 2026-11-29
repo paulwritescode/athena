@@ -15,7 +15,11 @@ const listsUsage = `usage: athena lists export <id> --pdf [--out path] [--max-ro
                              --out writes a file, default prints the filename
                              and writes it beside it)
                              [--max-rows N] caps the rendered rows (1-500,
-                             default 200)`
+                             default 200)
+
+Examples:
+  athena lists export <id> --pdf --workspace demo
+  athena lists export <id> --pdf --out /tmp/list.pdf --workspace demo`
 
 func listsCommand(args []string, out io.Writer) error {
 	if isHelp(args) {

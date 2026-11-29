@@ -16,18 +16,30 @@ const searchUsage = `usage: athena search <text> [--limit N] [--workspace slug] 
   Full-text search over saved Records (title and plain text fields; fields behind a
   permission level are never indexed). Words under four characters match nothing on
   a default MariaDB install. The command line acts as the operator and sees every hit.
-  --reindex rebuilds a Record Type's search rows from its saved Records.`
+  --reindex rebuilds a Record Type's search rows from its saved Records.
+
+Examples:
+  athena search "blue shirt" --workspace demo
+  athena search --reindex item --workspace demo`
 
 const importUsage = `usage: athena import <record-type> --file path [--format csv|json] [--dry-run] [--workspace slug] [--json]
   Create Records from CSV (header row) or JSON (array of objects). Every row goes
   through the one Record write path, so field rules, Rules and Grants apply. An
   invalid file writes nothing and prints each issue by row and column; --dry-run
   prints the plan and writes nothing. The format defaults to the file extension.
-  At most 5 MiB and 10000 rows; child Record Types import through their parent.`
+  At most 5 MiB and 10000 rows; child Record Types import through their parent.
+
+Examples:
+  athena import item --file items.csv --dry-run --workspace demo
+  athena import item --file items.csv --workspace demo`
 
 const exportUsage = `usage: athena export <record-type> [--format csv|json] [--out path] [--workspace slug]
   Write every Record of a top-level Record Type, fields in definition order. The
-  output reads back with athena import. Without --out it prints to standard output.`
+  output reads back with athena import. Without --out it prints to standard output.
+
+Examples:
+  athena export item --workspace demo
+  athena export item --format json --out items.json --workspace demo`
 
 func searchCommand(args []string, out io.Writer) error {
 	if isHelp(args) {

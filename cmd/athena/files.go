@@ -35,7 +35,11 @@ const filesUsage = `usage: athena files list|get|put|put-image|mv|rm|history [pa
   mv <from> <to>                rename a file; [--expected-hash h] guards against a changed file
   rm <path> --yes               delete a file from disk; its versions stay;
                                 [--expected-hash h] guards against a changed file
-  history <path>                list the file's versions, newest first, across renames`
+  history <path>                list the file's versions, newest first, across renames
+
+Examples:
+  athena files list --workspace demo
+  athena files get record_types/invoice.yaml --workspace demo`
 
 func filesCommand(args []string, in io.Reader, out io.Writer) error {
 	if isHelp(args) {

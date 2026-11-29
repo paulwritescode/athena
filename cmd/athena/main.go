@@ -38,55 +38,65 @@ func main() {
 	}
 }
 
-// cliCommand is one athena command: its name, its one-line menu summary
-// and its handler. The interactive menu lists this table, so a newly
-// registered command appears there with no other change.
+// cliCommand is one athena command: its name, its one-line menu summary,
+// its handler and its help text (the same usage const the handler prints,
+// so help tests read the registry without drift). The interactive menu
+// lists this table, so a newly registered command appears there with no
+// other change.
 type cliCommand struct {
 	name  string
 	short string
 	run   func(args []string, out io.Writer) error
+	usage string
 }
 
-var commands = []cliCommand{
-	{name: "init", short: "Create a home and save its MariaDB server login.", run: func(args []string, _ io.Writer) error { return initCommand(args) }},
-	{name: "new", short: "Create a workspace in the current home, with its own database.", run: func(args []string, out io.Writer) error { return newCommand(args, out) }},
-	{name: "run", short: "Run a workspace.", run: func(args []string, _ io.Writer) error { return runCommand(args) }},
-	{name: "serve", short: "Run against ATHENA_DATABASE_URL without a workspace (development).", run: func(args []string, _ io.Writer) error { return serveCommand(args) }},
-	{name: "migrate", short: "Show or apply system migrations.", run: func(args []string, out io.Writer) error { return migrateCommand(args, out) }},
-	{name: "audit", short: "Verify the Audit Log hash chain.", run: func(args []string, out io.Writer) error { return auditCommand(args, out) }},
-	{name: "record-types", short: "Read and change Record Types.", run: func(args []string, out io.Writer) error { return recordTypesCommand(args, out) }},
-	{name: "records", short: "List, create and delete Records; submit, cancel and amend documents.", run: func(args []string, out io.Writer) error { return recordsCommand(args, out) }},
-	{name: "expressions", short: "Type-check and evaluate expressions.", run: func(args []string, out io.Writer) error { return expressionsCommand(args, out) }},
-	{name: "security", short: "Show or change session and rate settings.", run: func(args []string, out io.Writer) error { return securityCommand(args, out) }},
-	{name: "user", short: "Manage sign-in users.", run: func(args []string, out io.Writer) error { return userCommand(args, out) }},
-	{name: "role", short: "Manage Roles and their Grants.", run: func(args []string, out io.Writer) error { return roleCommand(args, out) }},
-	{name: "access-log", short: "Print sign-ins, failures, lockouts, denials and access changes.", run: func(args []string, out io.Writer) error { return accessLogCommand(args, out) }},
-	{name: "files", short: "List, read, write, rename and delete workspace files.", run: func(args []string, out io.Writer) error { return filesCommand(args, os.Stdin, out) }},
-	{name: "workspace", short: "Show or change Workspace identity and appearance.", run: func(args []string, out io.Writer) error { return workspaceCommand(args, out) }},
-	{name: "notifications", short: "Read an inbox as the operator.", run: func(args []string, out io.Writer) error { return notificationsCommand(args, out) }},
-	{name: "ledger", short: "Manage the kernel's ledger masters.", run: func(args []string, out io.Writer) error { return ledgerCommand(args, out) }},
-	{name: "post", short: "Preview, submit and cancel voucher postings.", run: func(args []string, out io.Writer) error { return postCommand(args, out) }},
-	{name: "settle", short: "Apply and reverse settlements; list open items.", run: func(args []string, out io.Writer) error { return settleCommand(args, out) }},
-	{name: "stock", short: "Show balances and movements; hold, rebuild and check stock.", run: func(args []string, out io.Writer) error { return stockCommand(args, out) }},
-	{name: "jobs", short: "List jobs and schedule occurrences; run dead work again.", run: func(args []string, out io.Writer) error { return jobsCommand(args, out) }},
-	{name: "events", short: "List events and outbox deliveries; emit dead work again.", run: func(args []string, out io.Writer) error { return eventsCommand(args, out) }},
-	{name: "secrets", short: "Register secret references and rotate keys.", run: func(args []string, out io.Writer) error { return secretsCommand(args, out) }},
-	{name: "inbox", short: "Verify and record provider webhooks; list the evidence.", run: func(args []string, out io.Writer) error { return inboxCommand(args, out) }},
-	{name: "attachments", short: "List, add, read and remove Record attachments.", run: func(args []string, out io.Writer) error { return attachmentsCommand(args, out) }},
-	{name: "search", short: "Full-text search over Records.", run: func(args []string, out io.Writer) error { return searchCommand(args, out) }},
-	{name: "import", short: "Create Records from a CSV or JSON file, with a dry run.", run: func(args []string, out io.Writer) error { return importCommand(args, out) }},
-	{name: "export", short: "Write a Record Type's Records as CSV or JSON.", run: func(args []string, out io.Writer) error { return exportCommand(args, out) }},
-	{name: "rules", short: "Manage Starlark Rules.", run: func(args []string, out io.Writer) error { return rulesCommand(args, out) }},
-	{name: "lists", short: "Run saved lists and export them (PDF).", run: func(args []string, out io.Writer) error { return listsCommand(args, out) }},
-	{name: "doctor", short: "Check the database, migrations, disk, ports and UI.", run: func(args []string, out io.Writer) error { return doctorCommand(args, out) }},
-	{name: "version", short: "Print the version.", run: func(_ []string, out io.Writer) error { _, err := fmt.Fprintln(out, versionBanner()); return err }},
-	{name: "help", short: "Show every command with its flags.", run: func(_ []string, out io.Writer) error { printUsageTo(out); return nil }},
+// allCommands lists every athena command. It is a function (not a shared
+// slice) so a command handler can read the registry without an
+// initialization cycle.
+func allCommands() []cliCommand {
+	return []cliCommand{
+		{name: "init", short: "Create a home and save its MariaDB server login.", usage: initUsage, run: func(args []string, _ io.Writer) error { return initCommand(args) }},
+		{name: "new", short: "Create a workspace in the current home, with its own database.", usage: newUsage, run: func(args []string, out io.Writer) error { return newCommand(args, out) }},
+		{name: "run", short: "Run a workspace.", usage: runUsage, run: func(args []string, _ io.Writer) error { return runCommand(args) }},
+		{name: "serve", short: "Run against ATHENA_DATABASE_URL without a workspace (development).", usage: serveUsage, run: func(args []string, _ io.Writer) error { return serveCommand(args) }},
+		{name: "migrate", short: "Show or apply system migrations.", usage: migrateUsage, run: func(args []string, out io.Writer) error { return migrateCommand(args, out) }},
+		{name: "audit", short: "Verify the Audit Log hash chain.", usage: auditUsage, run: func(args []string, out io.Writer) error { return auditCommand(args, out) }},
+		{name: "record-types", short: "Read and change Record Types.", usage: recordTypesUsage, run: func(args []string, out io.Writer) error { return recordTypesCommand(args, out) }},
+		{name: "records", short: "List, create and delete Records; submit, cancel and amend documents.", usage: recordsUsage, run: func(args []string, out io.Writer) error { return recordsCommand(args, out) }},
+		{name: "expressions", short: "Type-check and evaluate expressions.", usage: expressionsUsage, run: func(args []string, out io.Writer) error { return expressionsCommand(args, out) }},
+		{name: "security", short: "Show or change session and rate settings.", usage: securityUsage, run: func(args []string, out io.Writer) error { return securityCommand(args, out) }},
+		{name: "user", short: "Manage sign-in users.", usage: userUsage, run: func(args []string, out io.Writer) error { return userCommand(args, out) }},
+		{name: "role", short: "Manage Roles and their Grants.", usage: roleUsage, run: func(args []string, out io.Writer) error { return roleCommand(args, out) }},
+		{name: "access-log", short: "Print sign-ins, failures, lockouts, denials and access changes.", usage: accessLogUsage, run: func(args []string, out io.Writer) error { return accessLogCommand(args, out) }},
+		{name: "files", short: "List, read, write, rename and delete workspace files.", usage: filesUsage, run: func(args []string, out io.Writer) error { return filesCommand(args, os.Stdin, out) }},
+		{name: "workspace", short: "Show or change Workspace identity and appearance.", usage: workspaceUsage, run: func(args []string, out io.Writer) error { return workspaceCommand(args, out) }},
+		{name: "notifications", short: "Read an inbox as the operator.", usage: inboxUsage, run: func(args []string, out io.Writer) error { return notificationsCommand(args, out) }},
+		{name: "ledger", short: "Manage the kernel's ledger masters.", usage: ledgerUsage, run: func(args []string, out io.Writer) error { return ledgerCommand(args, out) }},
+		{name: "post", short: "Preview, submit and cancel voucher postings.", usage: postUsage, run: func(args []string, out io.Writer) error { return postCommand(args, out) }},
+		{name: "stock", short: "Show balances and movements; hold, rebuild and check stock.", usage: stockUsage, run: func(args []string, out io.Writer) error { return stockCommand(args, out) }},
+		{name: "jobs", short: "List jobs and schedule occurrences; run dead work again.", usage: jobsUsage, run: func(args []string, out io.Writer) error { return jobsCommand(args, out) }},
+		{name: "events", short: "List events and outbox deliveries; emit dead work again.", usage: eventsUsage, run: func(args []string, out io.Writer) error { return eventsCommand(args, out) }},
+		{name: "settle", short: "Apply and reverse settlements; list open items.", usage: settleUsage, run: func(args []string, out io.Writer) error { return settleCommand(args, out) }},
+		{name: "secrets", short: "Register secret references and rotate keys.", usage: secretsUsage, run: func(args []string, out io.Writer) error { return secretsCommand(args, out) }},
+		{name: "inbox", short: "Verify and record provider webhooks; list the evidence.", usage: providerInboxUsage, run: func(args []string, out io.Writer) error { return inboxCommand(args, out) }},
+		{name: "attachments", short: "List, add, read and remove Record attachments.", usage: attachmentsUsage, run: func(args []string, out io.Writer) error { return attachmentsCommand(args, out) }},
+		{name: "search", short: "Full-text search over Records.", usage: searchUsage, run: func(args []string, out io.Writer) error { return searchCommand(args, out) }},
+		{name: "import", short: "Create Records from a CSV or JSON file, with a dry run.", usage: importUsage, run: func(args []string, out io.Writer) error { return importCommand(args, out) }},
+		{name: "export", short: "Write a Record Type's Records as CSV or JSON.", usage: exportUsage, run: func(args []string, out io.Writer) error { return exportCommand(args, out) }},
+		{name: "rules", short: "Manage Starlark Rules.", usage: rulesUsage, run: func(args []string, out io.Writer) error { return rulesCommand(args, out) }},
+		{name: "lists", short: "Run saved lists and export them (PDF).", usage: listsUsage, run: func(args []string, out io.Writer) error { return listsCommand(args, out) }},
+		{name: "doctor", short: "Check the database, migrations, disk, ports and UI.", usage: doctorUsage, run: func(args []string, out io.Writer) error { return doctorCommand(args, out) }},
+		{name: "completion", short: "Print shell completions (zsh, bash, fish).", usage: completionUsage, run: func(args []string, out io.Writer) error { return completionCommand(args, out) }},
+		{name: "version", short: "Print the version.", run: func(_ []string, out io.Writer) error { _, err := fmt.Fprintln(out, versionBanner()); return err }},
+		{name: "help", short: "Show every command with its flags.", run: func(_ []string, out io.Writer) error { printUsageTo(out); return nil }},
+	}
 }
 
 func lookupCommand(name string) *cliCommand {
-	for i := range commands {
-		if commands[i].name == name {
-			return &commands[i]
+	list := allCommands()
+	for i := range list {
+		if list[i].name == name {
+			return &list[i]
 		}
 	}
 	return nil
@@ -279,6 +289,8 @@ Usage:
       UI built into the binary (node is only needed to build it). Exits 0
       when no check fails, 1 when any fails; the last line is a
       machine-readable doctor status= line.
+  athena completion zsh|bash|fish
+      Print shell completions generated from the command registry.
   athena version
 `, defaultAddr, defaultAddr)
 }
@@ -293,8 +305,16 @@ func parse(flags *flag.FlagSet, args []string) (bool, error) {
 	return true, nil
 }
 
+const initUsage = `usage: athena init [directory] [--host 127.0.0.1] [--port 3306] [--user name]
+  Create a home and save its MariaDB server login. The password is read
+  from ATHENA_SERVER_PASSWORD or prompted for.
+
+Examples:
+  athena init ~/athena --user app`
+
 func initCommand(args []string) error {
 	flags := flag.NewFlagSet("init", flag.ContinueOnError)
+	flags.Usage = func() { fmt.Fprintln(flags.Output(), initUsage) }
 	host := flags.String("host", "127.0.0.1", "MariaDB host")
 	port := flags.Int("port", 3306, "MariaDB port")
 	user := flags.String("user", "", "MariaDB user that can create databases")
@@ -343,8 +363,15 @@ func initCommand(args []string) error {
 	return nil
 }
 
+const newUsage = `usage: athena new [name] [--driver mariadb|postgres] [--logo file]
+  Create a workspace in the current home, with its own database.
+
+Examples:
+  athena new "Acme Trading"`
+
 func newCommand(args []string, out io.Writer) error {
 	flags := flag.NewFlagSet("new", flag.ContinueOnError)
+	flags.Usage = func() { fmt.Fprintln(flags.Output(), newUsage) }
 	driverFlag := flags.String("driver", "", "database driver the home must use (default: the home driver)")
 	logoFlag := flags.String("logo", "", "light-theme logo file (PNG or SVG, at most 512 KB)")
 	// Accept flags after the name as well as before it: the name is every
@@ -421,8 +448,16 @@ func newCommand(args []string, out io.Writer) error {
 	return nil
 }
 
+const runUsage = `usage: athena run [--workspace slug] [--addr 127.0.0.1:3000]
+  Run a workspace. Inside a workspace directory the workspace is found
+  automatically; from the home pass --workspace.
+
+Examples:
+  athena run --workspace acme_trading`
+
 func runCommand(args []string) error {
 	flags := flag.NewFlagSet("run", flag.ContinueOnError)
+	flags.Usage = func() { fmt.Fprintln(flags.Output(), runUsage) }
 	slug := flags.String("workspace", "", "workspace slug, when running from the home directory")
 	addr := flags.String("addr", defaultAddr, "HTTP listen address (loopback by default)")
 	if ok, err := parse(flags, args); !ok {
@@ -473,8 +508,15 @@ func resolveWorkspace(slug string) (workspace.Workspace, *workspace.DBEndpoint, 
 	return p, endpoint, nil
 }
 
+const serveUsage = `usage: athena serve [--addr 127.0.0.1:3000] [--files-dir dir]
+  Run against ATHENA_DATABASE_URL without a workspace (development).
+
+Examples:
+  athena serve --addr 127.0.0.1:3000`
+
 func serveCommand(args []string) error {
 	flags := flag.NewFlagSet("serve", flag.ContinueOnError)
+	flags.Usage = func() { fmt.Fprintln(flags.Output(), serveUsage) }
 	addr := flags.String("addr", defaultAddr, "HTTP listen address (loopback by default)")
 	filesDir := flags.String("files-dir", os.Getenv("ATHENA_FILES_DIR"), "directory the Files page manages (default $ATHENA_FILES_DIR; created if missing; empty disables Files)")
 	if ok, err := parse(flags, args); !ok {

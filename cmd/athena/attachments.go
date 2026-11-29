@@ -26,7 +26,11 @@ const attachmentsUsage = `usage: athena attachments list|add|get|rm <record-type
                                in the current directory)
   rm <record-type> <attachment-id> --yes
                                remove one version; its bytes go when no other
-                               version holds them`
+                               version holds them
+
+Examples:
+  athena attachments list item <record-id> --workspace demo
+  athena attachments add item <record-id> --file photo.png --workspace demo`
 
 func attachmentsCommand(args []string, out io.Writer) error {
 	if isHelp(args) {

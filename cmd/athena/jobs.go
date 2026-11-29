@@ -16,7 +16,11 @@ const jobsUsage = `usage: athena jobs list|show|retry|occurrences [--workspace s
   retry <id>                     run dead work again as a new job; the dead
                                row stays as history
   occurrences --schedule name [--scope scope] [--status pending|leased|done|skipped|dead] [--limit N]
-                               list schedule occurrences in period order`
+                               list schedule occurrences in period order
+
+Examples:
+  athena jobs list --workspace demo
+  athena jobs list --status dead --workspace demo`
 
 func jobsCommand(args []string, out io.Writer) error {
 	if isHelp(args) {

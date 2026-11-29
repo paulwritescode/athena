@@ -26,7 +26,11 @@ const providerInboxUsage = `usage: athena inbox ingest|list [--workspace slug] [
                                directory defaults to $ATHENA_SECRETS_DIR. There is
                                no "mark paid" path from a callback.
   list [--provider name] [--limit N] [--page token]
-                               list recorded provider events, newest first`
+                               list recorded provider events, newest first
+
+Examples:
+  athena inbox list --provider acme-pay --workspace demo
+  athena inbox ingest --provider acme-pay --event-id evt_1 --key webhook --body-file body.json --signature-file sig.txt --workspace demo`
 
 func inboxCommand(args []string, out io.Writer) error {
 	if isHelp(args) {

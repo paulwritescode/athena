@@ -9,9 +9,19 @@ import (
 	v1 "athena-erp/gen/athena/v1"
 )
 
-const appearanceUsage = "usage: athena workspace appearance show | set (--preset ink|slate|blue|sky|green|amber|orange|brown|red|custom | --accent 'oklch(...)' [--chart1 ...] ... [--chart5 ...]) [--workspace slug]"
+const appearanceUsage = `usage: athena workspace appearance show | set (--preset ink|slate|blue|sky|green|amber|orange|brown|red|custom | --accent 'oklch(...)' [--chart1 ...] ... [--chart5 ...]) [--workspace slug]
 
-const identityUsage = "usage: athena workspace identity show | set [--name text] [--logo-light file] [--logo-dark file] [--workspace slug]"
+Examples:
+  athena workspace appearance show --workspace demo
+  athena workspace appearance set --preset ink --workspace demo`
+
+const identityUsage = `usage: athena workspace identity show | set [--name text] [--logo-light file] [--logo-dark file] [--workspace slug]
+
+Examples:
+  athena workspace identity show --workspace demo
+  athena workspace identity set --name "Acme" --workspace demo`
+
+const workspaceUsage = appearanceUsage + "\n" + identityUsage
 
 func workspaceCommand(args []string, out io.Writer) error {
 	if isHelp(args) {

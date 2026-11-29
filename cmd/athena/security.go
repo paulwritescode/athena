@@ -10,7 +10,11 @@ import (
 	"strconv"
 )
 
-const securityUsage = "usage: athena security show [--workspace slug] | set <key> <integer> [--workspace slug]"
+const securityUsage = `usage: athena security show [--workspace slug] | set <key> <integer> [--workspace slug]
+
+Examples:
+  athena security show --workspace demo
+  athena security set security.session.idle_minutes 45 --workspace demo`
 
 func securityCommand(args []string, out io.Writer) error {
 	if isHelp(args) {
