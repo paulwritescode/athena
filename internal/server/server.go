@@ -15,6 +15,8 @@ import (
 	"athena-erp/internal/audit"
 	"athena-erp/internal/auth"
 	"athena-erp/internal/events"
+	"athena-erp/internal/files"
+	"athena-erp/internal/jobs"
 	"athena-erp/internal/lifecycle"
 	"athena-erp/internal/store"
 	"athena-erp/internal/telemetry"
@@ -126,8 +128,15 @@ func Serve(ctx context.Context, config Config) error {
 		}
 		databaseStatus = "Connected"
 		log.Printf("%s connected; metadata tables are ready", driverName)
+		handlers := defaultJobHandlers(db)
+		if ws := filesWorkspace(config); ws != nil && ws.Root != "" {
+			if blobs, err := files.Open(ws.Root, db, dialect); err == nil {
+				defer blobs.Close()
+				handlers[jobs.KindSweepUploads] = jobs.SweepUploadsHandler(db, blobs)
+			}
+		}
 		startWorkers(ctx, db, WorkerOptions{
-			JobHandlers:   defaultJobHandlers(db),
+			JobHandlers:   handlers,
 			EventHandlers: map[string]events.Handler{events.ConsumerWorkflows: events.WorkflowHandler(dialect)},
 		})
 	}
@@ -233,6 +242,7 @@ func mountRPC(mux *http.ServeMux, config Config, db *sql.DB, telemetry bool, int
 	athenav1connect.RegisterEventServiceHandler(rpcServer, NewEventService(db))
 	athenav1connect.RegisterJobServiceHandler(rpcServer, NewJobService(db))
 	athenav1connect.RegisterListServiceHandler(rpcServer, newListService(filesWorkspace(config), db, hooks, configWorkspaceSlug(config)))
+	athenav1connect.RegisterIntegrationServiceHandler(rpcServer, newIntegrationService(filesWorkspace(config), db, hooks, configWorkspaceSlug(config)))
 	connecthttp.Mount(mux, rpcServer)
 }
 

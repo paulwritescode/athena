@@ -308,6 +308,7 @@ func (s recordService) CreateRecord(ctx context.Context, req *athenav1.CreateRec
 	if err != nil {
 		return nil, err
 	}
+	indexRecord(ctx, s.db, recordType, record)
 	maskRecord(hidden, record)
 	return &athenav1.CreateRecordResponse{Record: record}, nil
 }
@@ -865,6 +866,7 @@ func (s recordService) UpdateRecord(ctx context.Context, req *athenav1.UpdateRec
 	if err != nil {
 		return nil, err
 	}
+	indexRecord(ctx, s.db, recordType, record)
 	maskRecord(hidden, record)
 	return &athenav1.UpdateRecordResponse{Record: record}, nil
 }
@@ -979,6 +981,7 @@ func (s recordService) DeleteRecord(ctx context.Context, req *athenav1.DeleteRec
 	if err := tx.Commit(); err != nil {
 		return nil, internalError("delete record", err)
 	}
+	unindexRecord(ctx, s.db, recordType, req.GetId())
 	if recordType.kind() == kindDocument {
 		event := lifecycle.Event{RecordType: recordType.Name, RecordID: req.GetId(), RequestID: requestID}
 		s.fireAfter(ctx, lifecycle.Sequence(lifecycle.Trash), event)

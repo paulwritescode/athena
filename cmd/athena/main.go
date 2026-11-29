@@ -70,6 +70,11 @@ var commands = []cliCommand{
 	{name: "jobs", short: "List jobs and schedule occurrences; run dead work again.", run: func(args []string, out io.Writer) error { return jobsCommand(args, out) }},
 	{name: "events", short: "List events and outbox deliveries; emit dead work again.", run: func(args []string, out io.Writer) error { return eventsCommand(args, out) }},
 	{name: "secrets", short: "Register secret references and rotate keys.", run: func(args []string, out io.Writer) error { return secretsCommand(args, out) }},
+	{name: "inbox", short: "Verify and record provider webhooks; list the evidence.", run: func(args []string, out io.Writer) error { return inboxCommand(args, out) }},
+	{name: "attachments", short: "List, add, read and remove Record attachments.", run: func(args []string, out io.Writer) error { return attachmentsCommand(args, out) }},
+	{name: "search", short: "Full-text search over Records.", run: func(args []string, out io.Writer) error { return searchCommand(args, out) }},
+	{name: "import", short: "Create Records from a CSV or JSON file, with a dry run.", run: func(args []string, out io.Writer) error { return importCommand(args, out) }},
+	{name: "export", short: "Write a Record Type's Records as CSV or JSON.", run: func(args []string, out io.Writer) error { return exportCommand(args, out) }},
 	{name: "rules", short: "Manage Starlark Rules.", run: func(args []string, out io.Writer) error { return rulesCommand(args, out) }},
 	{name: "lists", short: "Run saved lists and export them (PDF).", run: func(args []string, out io.Writer) error { return listsCommand(args, out) }},
 	{name: "doctor", short: "Check the database, migrations, disk, ports and UI.", run: func(args []string, out io.Writer) error { return doctorCommand(args, out) }},
@@ -231,6 +236,23 @@ Usage:
       Register a secret reference (never a value) and rotate a key to a
       new active version from a 32-byte file, retiring the old one.
       rotate takes --key, --from and --key-dir ($ATHENA_SECRETS_DIR).
+  athena inbox ingest|list [--workspace slug] [--json]
+      Verify a provider webhook's HMAC-SHA256 signature with a secrets key
+      (the previous key verifies for 72 hours after a rotation), check its
+      merchant, amount and identity, and record it once under one
+      Operation_ID; list prints the evidence newest first. ingest takes
+      --provider, --event-id, --key, --body-file, --signature or
+      --signature-file, and --key-dir ($ATHENA_SECRETS_DIR).
+  athena attachments list|add|get|rm <record-type> <id> [--workspace slug] [--json]
+      Keep PNG, JPEG and WebP images with a Record as immutable versions of a
+      file name. add takes --file and --name, get takes --out, rm needs --yes.
+  athena search <text> [--limit N] [--workspace slug] [--json]
+      Full-text search over saved Records.
+  athena import <record-type> --file path [--format csv|json] [--dry-run] [--workspace slug] [--json]
+      Create Records from CSV or JSON through the one write path; an invalid
+      file writes nothing and lists every issue by row and column.
+  athena export <record-type> [--format csv|json] [--out path] [--workspace slug]
+      Write a Record Type's Records so import reads them back.
   athena lists export <id> --pdf [--out path] [--max-rows N] [--workspace slug]
       Render a saved list to PDF bytes (Workspace name, logo, title,
       filter and time in a repeated header).
