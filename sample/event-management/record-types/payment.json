@@ -3,6 +3,7 @@
   "label": "Payment",
   "description": "One payment in or out, by M-Pesa, bank or cash. Submitting posts it. M-Pesa, bank and cash movements are recorded only.",
   "kind": "document",
+  "groupLabel": "Billing and stock",
   "class": "posting",
   "submittable": true,
   "namingSeries": "PAY-{yyyy}-{#####}",

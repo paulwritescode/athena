@@ -3,6 +3,7 @@
   "label": "Vendor booking",
   "description": "One booking of a vendor for an event, with their role and fee.",
   "kind": "document",
+  "groupLabel": "Vendors and rentals",
   "class": "non_posting",
   "fields": [
     {"key": "vendor", "label": "Vendor", "type": "Link", "required": true, "targetRecordTypeKey": "vendor"},

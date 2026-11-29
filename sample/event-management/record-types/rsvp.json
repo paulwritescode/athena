@@ -3,6 +3,7 @@
   "label": "RSVP",
   "description": "One invitation's answer: response, plus-ones, dietary needs, allergies, parking and consent. RSVP rows carry the Z4 lifetime (anonymise 90 days after creation, guest class); see lifetimes.json. The public page asks consent before saving dietary or health notes.",
   "kind": "document",
+  "groupLabel": "Guests",
   "class": "non_posting",
   "fields": [
     {

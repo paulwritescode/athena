@@ -3,6 +3,7 @@
   "label": "Invitation",
   "description": "One guest's invitation to one event. The guest answers through a signed-link RSVP page scoped to this invitation.",
   "kind": "document",
+  "groupLabel": "Guests",
   "class": "non_posting",
   "fields": [
     {"key": "guest", "label": "Guest", "type": "Link", "required": true, "targetRecordTypeKey": "guest"},

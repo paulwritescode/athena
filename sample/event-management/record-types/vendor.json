@@ -3,6 +3,7 @@
   "label": "Vendor",
   "description": "One hired vendor such as a DJ, MC or photographer.",
   "kind": "master",
+  "groupLabel": "Vendors and rentals",
   "labelField": "name",
   "fields": [
     {"key": "name", "label": "Name", "type": "Text", "required": true},

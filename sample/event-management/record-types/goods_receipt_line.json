@@ -3,6 +3,7 @@
   "label": "Goods receipt line",
   "description": "One received ingredient line, in the ingredient's stock unit.",
   "kind": "child",
+  "groupLabel": "Billing and stock",
   "parentRecordTypeKey": "goods_receipt",
   "fields": [
     {

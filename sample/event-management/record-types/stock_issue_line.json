@@ -3,6 +3,7 @@
   "label": "Stock issue line",
   "description": "One issued ingredient line, in the ingredient's stock unit.",
   "kind": "child",
+  "groupLabel": "Billing and stock",
   "parentRecordTypeKey": "stock_issue",
   "fields": [
     {"key": "ingredient", "label": "Ingredient", "type": "Link", "required": true, "targetRecordTypeKey": "ingredient"},

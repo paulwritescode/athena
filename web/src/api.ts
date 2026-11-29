@@ -156,6 +156,7 @@ function fromMessage(recordType: RecordTypeMessage): RecordType {
     ...(recordType.tree ? { tree: true } : {}),
     ...(recordType.effectiveDated ? { effective_dated: true } : {}),
     ...(recordType.labelField ? { label_field: recordType.labelField } : {}),
+    ...(recordType.groupLabel ? { group_label: recordType.groupLabel } : {}),
     fields: recordType.fields.map(fieldFromMessage),
     ...(layout ? { layout } : {}),
     ...(recordType.access ? { access: { actions: recordType.access.actions, permission_level: recordType.access.permissionLevel } } : {}),
@@ -190,6 +191,7 @@ function toMessage(recordType: RecordType): RecordTypeMessage {
     tree: (recordType.kind === 'master' || recordType.kind === 'document') && (recordType.tree ?? false),
     effectiveDated: recordType.effective_dated ?? false,
     labelField: recordType.label_field ?? '',
+    groupLabel: (recordType.group_label ?? '').trim(),
     layout: layoutToMessage(recordType.layout),
     fields: recordType.fields.map((field) => ({
       key: field.name,

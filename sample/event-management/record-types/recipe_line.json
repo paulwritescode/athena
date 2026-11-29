@@ -3,6 +3,7 @@
   "label": "Recipe line",
   "description": "One ingredient's quantity per serving of a dish, in the ingredient's stock unit.",
   "kind": "child",
+  "groupLabel": "Catering",
   "parentRecordTypeKey": "dish",
   "fields": [
     {"key": "ingredient", "label": "Ingredient", "type": "Link", "required": true, "targetRecordTypeKey": "ingredient"},

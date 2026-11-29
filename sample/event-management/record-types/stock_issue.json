@@ -3,6 +3,7 @@
   "label": "Stock issue to event",
   "description": "One issue of ingredients from stock to an event's kitchen. Submitting books it out of stock.",
   "kind": "document",
+  "groupLabel": "Billing and stock",
   "class": "posting",
   "submittable": true,
   "fields": [

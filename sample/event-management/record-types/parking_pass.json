@@ -3,6 +3,7 @@
   "label": "Parking pass",
   "description": "One vehicle's parking pass for an event, issued from a yes-RSVP that needs parking.",
   "kind": "document",
+  "groupLabel": "Guests",
   "class": "non_posting",
   "fields": [
     {"key": "rsvp", "label": "RSVP", "type": "Link", "required": true, "targetRecordTypeKey": "rsvp", "unique": true},

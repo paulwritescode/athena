@@ -3,6 +3,7 @@
   "label": "Event",
   "description": "One event Circle Space organises, with its schedule as child lines.",
   "kind": "document",
+  "groupLabel": "Events",
   "class": "non_posting",
   "labelField": "name",
   "fields": [

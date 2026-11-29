@@ -429,8 +429,13 @@ type RecordType struct {
 	// Rows carry an end-exclusive effective range. Overlapping ranges for one
 	// entity are refused; lists resolve "as of" end-exclusive.
 	EffectiveDated bool `protobuf:"varint,23,opt,name=effective_dated,json=effectiveDated,proto3" json:"effective_dated,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// A label the Workspace author gives the Record Type, such as "Chickens" or
+	// "Cows". The Desk groups the sidebar by it: Record Types that share a label
+	// sit together under it. Empty means no label. At most 40 characters, no
+	// control characters; it does not touch the table.
+	GroupLabel    string `protobuf:"bytes,24,opt,name=group_label,json=groupLabel,proto3" json:"group_label,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *RecordType) Reset() {
@@ -622,6 +627,13 @@ func (x *RecordType) GetEffectiveDated() bool {
 		return x.EffectiveDated
 	}
 	return false
+}
+
+func (x *RecordType) GetGroupLabel() string {
+	if x != nil {
+		return x.GroupLabel
+	}
+	return ""
 }
 
 // FormLayout arranges a Record Type's fields into titled sections. Fields
@@ -1671,7 +1683,7 @@ const file_athena_v1_record_types_proto_rawDesc = "" +
 	"\n" +
 	"depends_on\x18\x19 \x01(\tR\tdependsOn\x12)\n" +
 	"\x10permission_level\x18\x1a \x01(\x05R\x0fpermissionLevelB\b\n" +
-	"\x06_scale\"\x92\x06\n" +
+	"\x06_scale\"\xb3\x06\n" +
 	"\n" +
 	"RecordType\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
@@ -1700,7 +1712,9 @@ const file_athena_v1_record_types_proto_rawDesc = "" +
 	"\bpack_key\x18\x14 \x01(\tR\apackKey\x12-\n" +
 	"\x06layout\x18\x15 \x01(\v2\x15.athena.v1.FormLayoutR\x06layout\x12\x12\n" +
 	"\x04tree\x18\x16 \x01(\bR\x04tree\x12'\n" +
-	"\x0feffective_dated\x18\x17 \x01(\bR\x0eeffectiveDated\"@\n" +
+	"\x0feffective_dated\x18\x17 \x01(\bR\x0eeffectiveDated\x12\x1f\n" +
+	"\vgroup_label\x18\x18 \x01(\tR\n" +
+	"groupLabel\"@\n" +
 	"\n" +
 	"FormLayout\x122\n" +
 	"\bsections\x18\x01 \x03(\v2\x16.athena.v1.FormSectionR\bsections\"\xb0\x01\n" +

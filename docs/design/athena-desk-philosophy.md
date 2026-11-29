@@ -214,9 +214,9 @@ The right column: [athena-context-column.md](athena-context-column.md).
 | Inline editing, custom cell editors | Planned: needs an update path that carries the revision and the field rules |
 | Tree rows | Planned: tree Record Types exist on the server |
 
-### Palette: slate light, neutral near-black dark (2026-11-30)
-Light uses Tailwind **slate**: foreground slate-950, muted text slate-500, borders slate-200, secondary fills slate-100. The chrome (sidebar) is **slate-50**; the active sidebar row is **slate-100** with no border or ring, and hover is slate-100 at 60%. Surfaces that are white are **true white** (`oklch(1 0 0)`): the canvas, cards, popovers and the lifted sidebar tile.
-Dark takes the darkest values the depth order allows and carries **no blue tint**: every dark surface and text colour has chroma 0. Chrome oklch 0.085, canvas 0.125, cards 0.16, floating 0.18, hover and secondary fills 0.22, muted text 0.708, foreground 0.985. Slate's own dark steps (slate-950 and up) read navy on screen, so dark keeps slate's lightness steps and drops its hue. The accent presets are unchanged; Ink's light accent is slate-900.
+### Palette: gray light, neutral near-black dark (2026-11-30)
+Light uses Tailwind **gray**: foreground gray-950, muted text gray-500, borders gray-200, secondary fills gray-100. The chrome (sidebar) is **gray-50**; the active sidebar row is **gray-100** with no border or ring, and hover is gray-100 at 60%. Surfaces that are white are **true white** (`oklch(1 0 0)`): the canvas, cards, popovers and the lifted sidebar tile.
+Dark takes the darkest values the depth order allows and carries **no blue tint**: every dark surface and text colour has chroma 0. Chrome oklch 0.085, canvas 0.125, cards 0.16, floating 0.18, hover and secondary fills 0.22, muted text 0.708, foreground 0.985. Gray's own dark steps (gray-950 and up) read blue-grey on screen, so dark keeps gray's lightness steps and drops its hue. The accent presets are unchanged; Ink's light accent is gray-900.
 
 ### Icon tints (2026-11-30)
 Icons carry a quiet hue so a list reads at a glance. The hues are a fixed set of six tint tokens in `theme.css` (`--tint-blue`, `-teal`, `-green`, `-amber`, `-violet`, `-rose`; oklch lightness 0.56 to 0.62 in light, 0.74 to 0.80 in dark, chroma 0.08 to 0.10). They colour **icons only**, never text, fills or status, and always sit beside words, so the accent rule for text and surfaces is untouched.
@@ -253,3 +253,15 @@ A Record Type that has child Record Types (an Event and its schedule items, an i
 
 ### Build and View belong to builders (2026-12-01)
 The Build and View switch, the word "Build" in the breadcrumb, "Build mode" under the Workspace name and the Preview-as control exist only for people who hold the `build` permission (the developer and the administrator). Everyone else is always in View and never sees either word. The pages their other permissions open (Ledger, Access, Files, Rules) are listed under **Manage** in the same sidebar, in plain places; while on one, the sidebar offers "Back to records" and the breadcrumb starts at "Records". A person with no role that grants records sees a page that says so and what to do ("Ask an administrator to assign you a role"), not an empty desk.
+
+### Home (2026-12-01)
+Home is the first thing in View, at the bare `/view` address: the Workspace at a glance as a **bento grid**. Tiles are hairline cards with the soft shadow, 12 px apart, spanning a 12-column grid (3 across for figures at 1280 px and up, then 7 and 5, then 4 and 4 and 4; they stack on narrow screens).
+- **Figures:** the four lists that hold the most records, each a large tabular number that opens the list.
+- **Records by list:** horizontal bars, the eight biggest lists, in `--chart-1`.
+- **Donuts:** up to two choice fields (two to six choices) on the biggest lists, such as "Guest by type" or "Invitation by status". Each slice is named with its count and share in text beside the ring; choices with no records are left out.
+- **Saved lists:** up to six, each with today's count, opening that list on its page.
+- **Recently opened:** the last lists the person opened.
+Every figure comes from the server (`ListRecords` with a total). Chart colours are the chart tokens only. A tile with nothing to say says so in one line. Planned: money tiles and trends over time, which need server-side totals and dates (the reports work, C6).
+
+### Labels group the sidebar (2026-12-01)
+A **label** is a short name ("Chickens", "Cows", "Front desk") the person who creates a Record Type may give it, at creation or later in its editor. The sidebar then puts every Record Type that shares a label under that label, whatever their kind; the unlabelled ones stay under "Records" (named "Other records" once labels exist), then Related records and Settings. Labels are free text, at most 40 characters, picked from the ones already in use or typed new, and sorted by name. A label changes only the sidebar: it is stored with the definition, never touches the table, and costs a revision like a description change. The Circle Space sample ships Events, Guests, Catering, Vendors and rentals, and Billing and stock.

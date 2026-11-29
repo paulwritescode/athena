@@ -3,6 +3,7 @@
   "label": "Seating table",
   "description": "One table in an event's seating plan, with seat assignments as child lines.",
   "kind": "master",
+  "groupLabel": "Guests",
   "labelField": "name",
   "fields": [
     {"key": "name", "label": "Name", "type": "Text", "required": true},

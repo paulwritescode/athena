@@ -3,6 +3,7 @@
   "label": "Client",
   "description": "A company or person Circle Space organises events for.",
   "kind": "master",
+  "groupLabel": "Billing and stock",
   "labelField": "name",
   "fields": [
     {"key": "name", "label": "Name", "type": "Text", "required": true},

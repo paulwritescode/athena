@@ -17,15 +17,11 @@ export type DeskRoute = ReturnType<typeof useDeskRoute>
 function belongsTo(page: Page, mode: 'build' | 'view'): boolean {
   // In View, overview is the record-list sentinel; queue and count are
   // View-only. In Build every other key belongs.
-  if (mode === 'view') return page === 'overview' || page === 'queue' || page === 'count'
-  return page !== 'queue' && page !== 'count'
+  if (mode === 'view') return page === 'overview' || page === 'queue' || page === 'count' || page === 'home'
+  return page !== 'queue' && page !== 'count' && page !== 'home'
 }
 
 export function useDeskRoute() {
-  // Resolves the default View list (first saved type). The composer owns the
-  // library, so it installs this; flips resolve the final address first and
-  // push exactly once.
-  let defaultTypeResolver: () => string = () => ''
   const mode = ref<'build' | 'view'>('build')
   const page = ref<Page>('overview')
   const selectedRecordType = ref('')
@@ -35,7 +31,7 @@ export function useDeskRoute() {
   // create dialog over the list, or the type key.
   const recordTypeRoute = ref('')
   const lastBuildPage = ref<Page>('overview')
-  const lastViewPage = ref<Page>('overview')
+  const lastViewPage = ref<Page>('home')
   // True while the address names no page. Any navigation clears it.
   const notFound = ref(false)
   const landedExplicit = window.location.pathname !== '/' || window.location.search !== ''
@@ -76,8 +72,9 @@ export function useDeskRoute() {
       recordRoute.value = parsed.record
       recordTypeRoute.value = ''
     } else if (parsed?.kind === 'view') {
+      // Bare /view is Home.
       mode.value = 'view'
-      page.value = 'overview'
+      page.value = 'home'
       recordRoute.value = ''
       recordTypeRoute.value = ''
     } else {
@@ -148,10 +145,6 @@ export function useDeskRoute() {
     } else {
       page.value = lastViewPage.value
       recordTypeRoute.value = ''
-      if (page.value === 'overview' && !selectedRecordType.value) {
-        const first = defaultTypeResolver()
-        if (first) selectedRecordType.value = first
-      }
     }
     mode.value = next
   }
@@ -174,7 +167,7 @@ export function useDeskRoute() {
     recordTypeRoute.value = ''
   }
 
-  function openViewStub(key: 'queue' | 'count') {
+  function openViewStub(key: 'queue' | 'count' | 'home') {
     notFound.value = false
     lastViewPage.value = key
     mode.value = 'view'
@@ -214,8 +207,5 @@ export function useDeskRoute() {
 
   return {
     mode, page, selectedRecordType, recordRoute, recordTypeRoute, landedExplicit, notFound, setMode, openBuildPage, openRecordType, openViewStub, openRecordTypeEditor, replaceRecordTypeEditor, resolveSelected,
-    setDefaultTypeResolver(resolver: () => string) {
-      defaultTypeResolver = resolver
-    },
   }
 }

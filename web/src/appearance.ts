@@ -29,7 +29,7 @@ export const ACCENT_PRESETS = [
 // the draft accent. Mirrors the [data-accent] blocks in theme.css (the
 // preset test keeps them in step); custom accents arrive as oklch already.
 export const PRESET_ACCENTS: Record<string, string> = {
-  ink: 'oklch(0.208 0.042 265.755)',
+  ink: 'oklch(0.21 0.034 264.665)',
   slate: 'oklch(0.38 0.03 260)',
   blue: 'oklch(0.45 0.15 260)',
   sky: 'oklch(0.52 0.11 235)',
@@ -78,7 +78,7 @@ const RAMP_RATIOS = [1, 0.8, 0.64, 0.5, 0.38]
 // show the draft accent's ramp, so black never poses as a choice and the ink
 // ramp never stands in for another accent. Unparseable accents read as ink.
 export function rampFallbackHex(accent: string, index: number): string {
-  const c = parseColor(accent) ?? { l: 0.208, c: 0.042, h: 265.755 }
+  const c = parseColor(accent) ?? { l: 0.21, c: 0.034, h: 264.665 }
   const p = RAMP_RATIOS[index] ?? 1
   const h = (c.h * Math.PI) / 180
   const l = p * c.l + (1 - p)
@@ -101,7 +101,7 @@ export const CHART_PALETTES = [
   { value: 'custom', label: 'Custom', blurb: 'Pick each chart color.' },
 ]
 
-const LIGHT_TEXT = 'oklch(0.984 0.003 247.858)'
+const LIGHT_TEXT = 'oklch(0.985 0.002 247.839)'
 const DARK_TEXT = 'oklch(0.16 0 0)'
 const STYLE_ID = 'athena-appearance'
 const CACHE_KEY = 'athena-appearance'

@@ -28,6 +28,8 @@ export type PageContext = {
   canSendLists: boolean
   typesLoaded: boolean
   typesLoadFailed: boolean
+  viewRecordTypes: RecordType[]
+  displayName: string
 }
 
 export type PageEntry = {
@@ -124,6 +126,12 @@ export const pageEntries: PageEntry[] = [
     key: 'queue', title: 'Work queue', shortTitle: 'My work', blurb: 'Your work across the workspace, in one list.', icon: icon('inbox'),
     modes: ['view'], gate: {}, nav: true,
     load: () => import('@/pages/WorkQueuePage.vue'),
+  },
+  {
+    key: 'home', title: 'Home', shortTitle: 'Home', blurb: 'Your workspace at a glance.', icon: icon('house'),
+    modes: ['view'], gate: {}, nav: false,
+    load: () => import('@/pages/HomePage.vue'),
+    props: (ctx) => ({ recordTypes: ctx.viewRecordTypes, username: ctx.username, displayName: ctx.displayName }),
   },
   {
     key: 'count', title: 'Count', shortTitle: 'Count', blurb: 'Stock counts and quick tallies.', icon: icon('clipboard-check'),

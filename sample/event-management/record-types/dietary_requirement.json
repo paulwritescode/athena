@@ -3,6 +3,7 @@
   "label": "Dietary requirement",
   "description": "One dietary need the caterer cooks for, such as Vegetarian or Halal. Needs consent marks health data: the public RSVP page saves such an answer only after the guest agrees.",
   "kind": "master",
+  "groupLabel": "Guests",
   "labelField": "name",
   "fields": [
     {

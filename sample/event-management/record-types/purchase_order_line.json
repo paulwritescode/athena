@@ -3,6 +3,7 @@
   "label": "Purchase order line",
   "description": "One ingredient line of a purchase order, in the ingredient's stock unit.",
   "kind": "child",
+  "groupLabel": "Billing and stock",
   "parentRecordTypeKey": "purchase_order",
   "fields": [
     {"key": "ingredient", "label": "Ingredient", "type": "Link", "required": true, "targetRecordTypeKey": "ingredient"},

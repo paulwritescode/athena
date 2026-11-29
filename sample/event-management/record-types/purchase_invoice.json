@@ -3,6 +3,7 @@
   "label": "Purchase invoice",
   "description": "One supplier invoice. Submitting numbers and posts it.",
   "kind": "document",
+  "groupLabel": "Billing and stock",
   "class": "posting",
   "submittable": true,
   "namingSeries": "PINV-{yyyy}-{#####}",

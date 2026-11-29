@@ -18,13 +18,15 @@ import { isEntryVisible, pageEntry, visibleBuildKeys, type PageContext } from '@
 import type { DeskRoute } from '@/composables/useDeskRoute'
 import type { PreviewState } from '@/composables/usePreview'
 import type { NewRecordTypeInput, RecordTypeLibrary } from '@/composables/useRecordTypes'
+import { useSavedLists } from '@/composables/useSavedLists'
 import type { SessionState } from '@/composables/useSession'
 import type { Page, RecordType } from '@/types'
 
+const savedLists = useSavedLists()
 const props = defineProps<{ route: DeskRoute; session: SessionState; library: RecordTypeLibrary; preview: PreviewState }>()
 const { route, session, library, preview } = props
 
-const showRecords = computed(() => route.mode.value === 'view' && route.page.value !== 'queue' && route.page.value !== 'count')
+const showRecords = computed(() => route.mode.value === 'view' && route.page.value !== 'queue' && route.page.value !== 'count' && route.page.value !== 'home')
 // A named type that is not saved (renamed, deleted, mistyped) never falls
 // back to another type's list or form.
 const unknownType = computed(() => library.unknownSelectedType.value)
@@ -72,6 +74,8 @@ const ctx = computed<PageContext>(() => ({
   canSendLists: session.canSendLists.value,
   typesLoaded: library.loaded.value,
   typesLoadFailed: library.loadFailed.value,
+  viewRecordTypes: library.viewRecordTypes.value,
+  displayName: session.user.value?.displayName ?? '',
 }))
 
 const entryProps = computed<Record<string, unknown>>(() => entry.value?.props?.(ctx.value) ?? {})
@@ -129,6 +133,8 @@ const listeners = {
   openEditor: (key: string) => route.openRecordTypeEditor(key),
   closeEditor: () => route.openBuildPage('record-types'),
   viewRecords: (key: string) => route.openRecordType(key),
+  openType: (key: string) => route.openRecordType(key),
+  openList: (list: { id: string; recordTypeKey: string }) => { savedLists.request(list.id); route.openRecordType(list.recordTypeKey) },
   openRules: () => route.openBuildPage('rules'),
   reloadRecordTypes: () => { void library.load() },
   addField: () => library.addField(),

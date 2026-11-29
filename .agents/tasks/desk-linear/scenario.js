@@ -95,6 +95,17 @@ module.exports = async ({ goto, shot, waitFor, evaluate, setViewport, assert, cd
     await waitFor(`!document.querySelector('.sign-in')`, 'signed in on the sample');
     await evaluate(`localStorage.setItem('athena-theme', '${THEME}')`);
 
+    // Home: the bento grid with real figures, and labels grouping the sidebar.
+    await setViewport(1440, 900);
+    await goto(`${base}/view`);
+    await waitFor(`!!document.querySelector('section[aria-label="Home"]') && document.querySelectorAll('section[aria-label="Home"] svg').length >= 1`, 'home with a donut', 40000);
+    const homeText = await evaluate(`document.querySelector('section[aria-label="Home"]').innerText`);
+    assert(/Good (morning|afternoon|evening)/.test(homeText), `no greeting: ${homeText.slice(0, 80)}`);
+    assert(homeText.includes('Records by list') && homeText.includes('Saved lists') && homeText.includes('Recently opened'), 'a home tile is missing');
+    assert(!/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-/.test(homeText), 'an id shows on Home');
+    await shot(`home-${THEME}`);
+    const captions = await evaluate(`[...document.querySelectorAll('[data-slot="sidebar"] button[aria-expanded]')].map((b) => b.textContent.trim())`);
+    for (const label of ['Events', 'Guests', 'Catering']) assert(captions.some((c) => c.startsWith(label)), `label group ${label} missing: ${captions.join(' | ')}`);
     const rowSel = `document.querySelector('tbody tr[tabindex]')`;
     const widths = [[1440, 900], [1280, 900], [1024, 768], [768, 1024], [375, 812]];
     for (const [w, h] of widths) {

@@ -3,6 +3,7 @@
   "label": "Sales invoice",
   "description": "One invoice to a client. Submitting numbers and posts it.",
   "kind": "document",
+  "groupLabel": "Billing and stock",
   "class": "posting",
   "submittable": true,
   "namingSeries": "SINV-{yyyy}-{#####}",

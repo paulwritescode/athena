@@ -3,6 +3,7 @@
   "label": "Purchase order",
   "description": "One order of ingredients to a supplier. Submitting confirms it.",
   "kind": "document",
+  "groupLabel": "Billing and stock",
   "class": "non_posting",
   "submittable": true,
   "fields": [

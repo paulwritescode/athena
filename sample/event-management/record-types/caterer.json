@@ -3,6 +3,7 @@
   "label": "Caterer",
   "description": "A caterer Circle Space hires per event.",
   "kind": "master",
+  "groupLabel": "Catering",
   "labelField": "name",
   "fields": [
     {"key": "name", "label": "Name", "type": "Text", "required": true},

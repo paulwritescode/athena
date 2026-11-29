@@ -3,6 +3,7 @@
   "label": "Ingredient",
   "description": "One stocked cooking ingredient. Quantities across recipe, order and stock lines share the unit named in stock_unit by convention.",
   "kind": "master",
+  "groupLabel": "Catering",
   "labelField": "name",
   "fields": [
     {"key": "name", "label": "Name", "type": "Text", "required": true},

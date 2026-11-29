@@ -46,6 +46,8 @@ describe('route paths', () => {
     ['view', 'queue', '', '', '/view/-/queue'],
     ['view', 'count', '', '', '/view/-/count'],
     ['view', 'overview', '', '', '/view'],
+    ['view', 'home', '', '', '/view'],
+    ['view', 'home', 'task', '', '/view'],
   ])('builds %s', (mode, page, selected, record, expected) => {
     expect(buildRoutePath(mode as 'build' | 'view', page as Page, selected as string, record as string)).toBe(expected)
   })

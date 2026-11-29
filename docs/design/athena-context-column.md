@@ -73,7 +73,7 @@ Nothing in Records needs a chart yet, so none exists. When a Record Type exposes
 
 ## Shadow
 White cards on the white canvas need a drop shadow to read as cards, and dark cards need one to lift off the canvas, so both themes carry it (`--context-card-shadow`):
-- Light: `0 1px 2px` and `0 6px 16px -4px`, both in slate-900 at 6% and 10%, plus the hairline. Cards stay pure white (`oklch(1 0 0)`).
+- Light: `0 1px 2px` and `0 6px 16px -4px`, both in gray-900 at 6% and 10%, plus the hairline. Cards stay pure white (`oklch(1 0 0)`).
 - Dark: `0 1px 2px` at 40% black and `0 8px 20px -6px` at 50% black, plus the 10% white hairline.
 - The column itself has no shadow and no divider. The canvas card around it has none either. Floating layers (menus, sheets, dialogs) keep their own larger shadows.
 

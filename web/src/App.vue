@@ -33,11 +33,11 @@ import type { NotificationTarget } from './notifications'
 import { sheetDepth } from './components/overlayPresence'
 import { pageEntry, recordTypeIconFor, recordTypeTint, visibleBuildEntries } from './pages/registry'
 import type { Page } from './types'
+import { House } from './icons'
 
 const route = useDeskRoute()
 const { online } = useOnlineStatus()
 const library = useRecordTypes(route)
-route.setDefaultTypeResolver(() => library.viewRecordTypes.value[0]?.name ?? '')
 const session = useSession(route, library)
 // Role preview ("Preview as") needs the full type universe (build) and the
 // Role list (access:roles); without either the control stays disabled with
@@ -98,7 +98,7 @@ const paletteOpen = ref(false)
 
 const buildEntries = computed(() => visibleBuildEntries(session.canBuild.value, session.user.value?.systemPermissions ?? []))
 // The selected Record Type while View shows Records, else null.
-const activeRecordType = computed(() => (route.mode.value === 'view' && route.page.value !== 'queue' && route.page.value !== 'count' ? route.selectedRecordType.value : null))
+const activeRecordType = computed(() => (route.mode.value === 'view' && route.page.value !== 'queue' && route.page.value !== 'count' && route.page.value !== 'home' ? route.selectedRecordType.value : null))
 // The top bar always says where you are: Build > page, or Records > Record
 // Type (> the open Record).
 const crumbs = computed<Crumb[]>(() => {
@@ -107,22 +107,23 @@ const crumbs = computed<Crumb[]>(() => {
     // Only builders are told they are in Build; everyone else sees plain places.
     return [session.canBuild.value ? { label: 'Build' } : { label: 'Records', onClick: goHome }, ...(entry ? [{ label: entry.title, icon: entry.icon }] : [])]
   }
+  if (route.page.value === 'home') return [{ label: 'Home', icon: House }]
   const stub = route.page.value === 'queue' || route.page.value === 'count' || route.page.value === 'reports' ? pageEntry(route.page.value) : undefined
-  if (stub) return [{ label: 'Records', onClick: goHome }, { label: stub.title, icon: stub.icon }]
+  if (stub) return [{ label: 'Home', onClick: goHome }, { label: stub.title, icon: stub.icon }]
   const type = library.viewRecordType.value
   if (!type || library.unknownSelectedType.value) return [{ label: 'Records' }]
   const id = route.recordRoute.value
   const list: Crumb = { label: type.label, icon: recordTypeIconFor(type.kind), tint: recordTypeTint(type.kind) }
-  if (!id) return [{ label: 'Records', onClick: goHome }, list]
+  if (!id) return [{ label: 'Home', onClick: goHome }, list]
   return [
-    { label: 'Records', onClick: goHome },
+    { label: 'Home', onClick: goHome },
     { ...list, onClick: () => { route.recordRoute.value = '' } },
     { label: id === 'new' ? 'New record' : id.length > 12 ? `${id.slice(0, 8)}…` : id },
   ]
 })
 
 function go(key: Page) {
-  if (key === 'queue' || key === 'count') route.openViewStub(key)
+  if (key === 'queue' || key === 'count' || key === 'home') route.openViewStub(key)
   else route.openBuildPage(key)
 }
 
@@ -138,11 +139,10 @@ function goNotification(target: NotificationTarget) {
 // Home follows the mode: the Build overview, or the first Record Type list
 // in View.
 function goHome() {
-  // Someone without the build permission has one home: their records.
+  // Someone without the build permission has one home, with their figures.
   if (route.mode.value === 'build' && !session.canBuild.value) route.setMode('view')
   if (route.mode.value === 'view') {
-    const first = library.viewRecordTypes.value[0]
-    route.openRecordType(first?.name ?? '')
+    route.openViewStub('home')
   } else {
     route.openBuildPage('overview')
   }

@@ -11,6 +11,7 @@ import WorkspaceMark from '@/components/WorkspaceMark.vue'
 import { identity } from '@/identity'
 import { House, ListFilter, PanelLeftClose, PanelLeftOpen, Search } from '@/icons'
 import SidebarCaption from '@/components/shell/SidebarCaption.vue'
+import { groupByLabel } from '@/components/record-types/groupLabels'
 import { loadRecentTypes, pushRecentType, saveRecentTypes } from '@/components/shell/recentRecordTypes'
 import PreviewAsGroup from '@/components/shell/PreviewAsGroup.vue'
 import type { PreviewState } from '@/composables/usePreview'
@@ -111,18 +112,23 @@ const viewSections = computed<SidebarSection[]>(() => {
   const types = props.viewRecordTypes
   const byName = new Map(types.map((type) => [type.name, type]))
   const sections: SidebarSection[] = []
-  const records = types.filter((type) => type.kind === 'master' || type.kind === 'document')
-  if (records.length > 0) sections.push({ key: 'records', label: 'Records', items: records.map((type) => typeItem(type)) })
+  // Record Types that carry a label sit together under it, whatever their kind;
+  // the rest fall into Records, Related records and Settings as before.
+  const { groups: labelled, rest } = groupByLabel(types)
+  const partOf = (type: RecordType) => { const parent = byName.get(type.parent_record_type ?? '')?.label; return type.kind === 'child' && parent ? `Part of ${parent}` : '' }
+  for (const group of labelled) sections.push({ key: `label:${group.label.toLowerCase()}`, label: group.label, items: group.items.map((type) => typeItem(type, partOf(type))) })
+  const records = rest.filter((type) => type.kind === 'master' || type.kind === 'document')
+  if (records.length > 0) sections.push({ key: 'records', label: labelled.length > 0 ? 'Other records' : 'Records', items: records.map((type) => typeItem(type)) })
   const lists = props.savedLists
     .filter((list) => byName.has(list.recordTypeKey))
     .map((list): SidebarItem => ({ key: `list:${list.id}`, label: list.name, hint: byName.get(list.recordTypeKey)?.label ?? '', count: null, icon: ListFilter, tint: 'var(--tint-rose)', typeName: list.recordTypeKey, active: false, list }))
   if (lists.length > 0) sections.push({ key: 'saved-lists', label: 'Saved lists', items: lists })
-  const related = types
+  const related = rest
     .filter((type) => type.kind === 'child')
     .map((type) => ({ type, parent: byName.get(type.parent_record_type ?? '')?.label ?? '' }))
     .sort((a, b) => a.parent.localeCompare(b.parent) || a.type.label.localeCompare(b.type.label))
   if (related.length > 0) sections.push({ key: 'related', label: 'Related records', items: related.map(({ type, parent }) => typeItem(type, parent ? `Part of ${parent}` : '')) })
-  const settings = types.filter((type) => type.kind === 'setting')
+  const settings = rest.filter((type) => type.kind === 'setting')
   if (settings.length > 0) sections.push({ key: 'settings', label: 'Settings', items: settings.map((type) => typeItem(type)) })
   return sections
 })
@@ -259,7 +265,7 @@ function badge(entry: PageEntry): string | null {
           <SidebarGroupContent>
             <SidebarMenu>
               <SidebarMenuItem>
-                <SidebarMenuButton tooltip="Home" @click="goHome()">
+                <SidebarMenuButton :is-active="activePage === 'home'" tooltip="Home" :style="{ '--icon-tint': 'var(--tint-blue)' }" @click="goHome()">
                   <House aria-hidden="true" />
                   <span>Home</span>
                 </SidebarMenuButton>

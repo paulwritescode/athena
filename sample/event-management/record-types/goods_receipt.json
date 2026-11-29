@@ -3,6 +3,7 @@
   "label": "Goods receipt",
   "description": "One receipt of ingredients into stock. Submitting books them into stock at their unit cost and posts the value.",
   "kind": "document",
+  "groupLabel": "Billing and stock",
   "class": "posting",
   "submittable": true,
   "fields": [

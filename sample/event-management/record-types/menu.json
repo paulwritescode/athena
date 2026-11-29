@@ -3,6 +3,7 @@
   "label": "Menu",
   "description": "One event's menu: dishes and servings, cooked by one caterer.",
   "kind": "document",
+  "groupLabel": "Catering",
   "class": "non_posting",
   "labelField": "title",
   "fields": [

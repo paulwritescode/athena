@@ -3,6 +3,7 @@
   "label": "Purchase invoice line",
   "description": "One line of a supplier invoice. Standard-rated VAT comes from the ledger tax setting, never from hard-coded maths.",
   "kind": "child",
+  "groupLabel": "Billing and stock",
   "parentRecordTypeKey": "purchase_invoice",
   "fields": [
     {"key": "description", "label": "Description", "type": "Text", "required": true},

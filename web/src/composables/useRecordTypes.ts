@@ -12,7 +12,7 @@ export type RecordTypeLibrary = ReturnType<typeof useRecordTypes>
 
 // One entry of the name-first create dialog (§20): the label the desk shows,
 // the key the table takes, and for Child kinds the saved parent it belongs to.
-export type NewRecordTypeInput = { name: string; description: string; kind: Kind; key: string; parent?: string }
+export type NewRecordTypeInput = { name: string; description: string; kind: Kind; key: string; parent?: string; groupLabel?: string }
 
 // A write may only send the key the address names. Anything else is a stale
 // or fallback object that must never save.
@@ -63,6 +63,7 @@ export function useRecordTypes(route: DeskRoute) {
       name: input.key, label: input.name, description: input.description, kind: input.kind,
       class: input.kind === 'document' ? 'non_posting' : undefined, parent_record_type: input.parent,
       fields: [{ name: 'name', label: 'Name', type: 'Text', required: true }], revision: 0,
+      ...(input.groupLabel ? { group_label: input.groupLabel } : {}),
     }
     recordTypes.value.push(draft)
     route.selectedRecordType.value = draft.name

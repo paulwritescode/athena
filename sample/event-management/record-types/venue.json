@@ -3,6 +3,7 @@
   "label": "Venue",
   "description": "A Nairobi venue Circle Space hires for events.",
   "kind": "master",
+  "groupLabel": "Events",
   "labelField": "name",
   "fields": [
     {"key": "name", "label": "Name", "type": "Text", "required": true},

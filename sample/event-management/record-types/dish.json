@@ -3,6 +3,7 @@
   "label": "Dish",
   "description": "One catered dish, with recipe lines per serving.",
   "kind": "master",
+  "groupLabel": "Catering",
   "labelField": "name",
   "fields": [
     {

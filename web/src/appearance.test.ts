@@ -134,7 +134,7 @@ describe('appearance colors', () => {
 
   it('derives each accent’s picker ramp from the accent itself', () => {
     // The ink ramp keeps the exact mixes the old hardcoded fallback showed.
-    expect([0, 1, 2, 3, 4].map((i) => rampFallbackHex(PRESET_ACCENTS.ink, i))).toEqual(['#0f172b', '#363f51', '#5a6171', '#7b818e', '#999ea8'])
+    expect([0, 1, 2, 3, 4].map((i) => rampFallbackHex(PRESET_ACCENTS.ink, i))).toEqual(['#101828', '#383f4e', '#5b626e', '#7d828c', '#9a9ea7'])
     for (const { value } of ACCENT_PRESETS) {
       if (value === 'custom') continue
       const ramp = [0, 1, 2, 3, 4].map((i) => rampFallbackHex(PRESET_ACCENTS[value], i))
@@ -145,7 +145,7 @@ describe('appearance colors', () => {
       for (let i = 1; i < lightness.length; i++) expect(lightness[i]).toBeGreaterThan(lightness[i - 1])
     }
     // Unparseable accents read as ink rather than black.
-    expect(rampFallbackHex('nope', 0)).toBe('#0f172b')
+    expect(rampFallbackHex('nope', 0)).toBe('#101828')
   })
 
   it('round-trips the per-workspace cache', () => {

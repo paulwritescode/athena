@@ -163,6 +163,11 @@ message RecordType {
   // Rows carry an end-exclusive effective range. Overlapping ranges for one
   // entity are refused; lists resolve "as of" end-exclusive.
   bool effective_dated = 23;
+  // A label the Workspace author gives the Record Type, such as "Chickens" or
+  // "Cows". The Desk groups the sidebar by it: Record Types that share a label
+  // sit together under it. Empty means no label. At most 40 characters, no
+  // control characters; it does not touch the table.
+  string group_label = 24;
 }
 
 // FormLayout arranges a Record Type's fields into titled sections. Fields

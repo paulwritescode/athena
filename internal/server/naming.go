@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	athenav1 "athena-erp/gen/athena/v1"
 	"athena-erp/internal/audit"
@@ -22,8 +24,27 @@ const maxNameLength = 140
 // labelFieldTypes are the field types that can label a Record in a picker.
 var labelFieldTypes = map[string]bool{"Text": true, "Long text": true, "Email": true, "Phone": true, "Select": true, "Enum": true, "Date": true}
 
+// maxGroupLabel is the longest sidebar label a Record Type may carry.
+const maxGroupLabel = 40
+
+// validateGroupLabel checks the sidebar label: short, plain text.
+func validateGroupLabel(label string) error {
+	if utf8.RuneCountInString(label) > maxGroupLabel {
+		return invalid(fmt.Sprintf("a label is at most %d characters", maxGroupLabel))
+	}
+	for _, r := range label {
+		if unicode.IsControl(r) {
+			return invalid("a label is plain text without control characters")
+		}
+	}
+	return nil
+}
+
 // validateNaming checks the naming and label settings of a definition.
 func validateNaming(d recordTypeDefinition) error {
+	if err := validateGroupLabel(d.GroupLabel); err != nil {
+		return err
+	}
 	if d.NamingSeries != "" {
 		if !d.Submittable {
 			return invalid("a naming series needs a submittable document")

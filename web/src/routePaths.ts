@@ -1,8 +1,7 @@
 // Canonical desk addresses, as pure functions so the suite pins them. Build
 // pages live under /build/<key>; record lists under /view/<type>[/<record>];
 // the View stubs under the reserved /view/-/<key> so a Record Type keyed
-// `queue` or `count` keeps its own URL. Bare /view is the record list with
-// whatever type the desk resolves.
+// `queue` or `count` keeps its own URL. Bare /view is Home.
 import { buildPageKeys, viewStubKeys } from '@/pages/registry'
 import type { Page } from '@/types'
 
@@ -48,6 +47,8 @@ export function buildRoutePath(mode: 'build' | 'view', page: Page, selectedRecor
     return `/build/${page}`
   }
   if (page === 'queue' || page === 'count') return `/view/-/${page}`
+  // Home is the bare /view address.
+  if (page === 'home') return '/view'
   if (selectedRecordType) {
     const base = `/view/${encodeURIComponent(selectedRecordType)}`
     return recordRoute ? `${base}/${encodeURIComponent(recordRoute)}` : base

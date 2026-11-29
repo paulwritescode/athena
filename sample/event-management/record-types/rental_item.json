@@ -3,6 +3,7 @@
   "label": "Rental item",
   "description": "One rentable item such as chairs, tables, tents or sound gear.",
   "kind": "master",
+  "groupLabel": "Vendors and rentals",
   "labelField": "name",
   "fields": [
     {"key": "name", "label": "Name", "type": "Text", "required": true},

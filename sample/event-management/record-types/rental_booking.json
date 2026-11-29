@@ -3,6 +3,7 @@
   "label": "Rental booking",
   "description": "One booking of a rental item for an event.",
   "kind": "document",
+  "groupLabel": "Vendors and rentals",
   "class": "non_posting",
   "fields": [
     {"key": "rental_item", "label": "Rental item", "type": "Link", "required": true, "targetRecordTypeKey": "rental_item"},

@@ -3,6 +3,7 @@
   "label": "Supplier",
   "description": "A supplier of ingredients and event goods.",
   "kind": "master",
+  "groupLabel": "Billing and stock",
   "labelField": "name",
   "fields": [
     {"key": "name", "label": "Name", "type": "Text", "required": true},
