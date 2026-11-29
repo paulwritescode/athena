@@ -9,7 +9,7 @@
 // hidden here is also checked on the server.
 import type { Component } from 'vue'
 import { icon } from '@/icons'
-import { FileText } from '@/icons'
+import { FileText, IdCard, Layers, SlidersHorizontal } from '@/icons'
 import type { Page, RecordType } from '@/types'
 
 // The data a registry page may need, assembled by the page switch from desk
@@ -182,6 +182,16 @@ export function visibleViewStubs(): PageEntry[] {
 // Record Types are View nav items built from data, not registry entries; they
 // share the fallback icon until B3 gives the registry per-type icons.
 export { FileText as recordTypeIcon }
+// The sidebar tells Record Types apart by kind: a document is a page, a master
+// is a card, a child is its lines, a setting is a dial.
+export function recordTypeIconFor(kind: RecordType['kind']): Component {
+  switch (kind) {
+    case 'master': return IdCard
+    case 'child': return Layers
+    case 'setting': return SlidersHorizontal
+    default: return FileText
+  }
+}
 
 // Build sidebar groups in §15 order. Ungrouped entries (Overview) render
 // first without a heading; a group with no visible entry is skipped.

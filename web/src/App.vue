@@ -171,6 +171,7 @@ onMounted(async () => {
       @navigate="go"
       @record-type="route.openRecordType"
       @toggle="toggleSidebar"
+      @open-palette="paletteOpen = true"
       @preview-select="preview.enter"
       @preview-exit="preview.exit"
       @preview-retry="preview.load"
