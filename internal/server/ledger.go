@@ -903,8 +903,11 @@ func (s ledgerService) PreviewPosting(ctx context.Context, req *athenav1.Preview
 	res := &athenav1.PreviewPostingResponse{Revision: record.GetRevision()}
 	bare := make([]posting.Plan, len(plans))
 	for i, named := range plans {
-		if err := posting.ValidatePlan(ctx, tx, named.plan); err != nil {
-			return nil, postingError(named.rule, err)
+		// A plan of stock moves alone has no legs until submit prices them.
+		if len(named.plan.Lines) > 0 || len(named.stock) == 0 {
+			if err := posting.ValidatePlan(ctx, tx, named.plan); err != nil {
+				return nil, postingError(named.rule, err)
+			}
 		}
 		bare[i] = named.plan
 		plan := &athenav1.PostingPlan{RuleKey: named.rule, RuleVersion: named.version, Book: named.plan.Book, PostingDate: named.plan.PostingDate}

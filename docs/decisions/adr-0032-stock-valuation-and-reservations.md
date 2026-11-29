@@ -45,6 +45,7 @@ The beta plan left the valuation method and the negative stock policy open (Z3).
 - G11.7 implements the per-control-account stock-to-GL comparison with Integrity Log rows in `check.go`.
 - G11.8 pins Property 22 (stock value equals GL at every cutoff).
 - G11.9 adds `StockService` with gate policies, `athena stock balance|ledger|reserve|rebuild|check`, and the Desk stock-check view.
+- G11.11 wires the lifecycle. A posting Rule's plan may carry a `stock` list (company, owner, item type and id, control and offset accounts, location, lot, serial, quantity and unit, unit cost, valued, movement date, reversed issue row). Submit plans every move first (bin locks, negative-stock refusal, cost), appends the value legs to the Rule's lines, posts once through the G6 engine under the stable submit Operation_ID, then applies the stock rows under that posting group, all in the submit transaction. Quantity-only moves post no legs and claim their own group. A voucher whose moves already have rows replays without writing; two moves on the same item, place and lot in one plan are refused so costs never read a stale bin. Cancel plans the stock mirrors before the ledger reversal, reverses the legs when the group has any, and applies the flagged mirrors under the cancel group. Fixture replay and previews validate only a plan that has lines, because stock-only plans have no legs until submit prices them.
 - A return lands on the issue's bin; returning goods elsewhere is a return followed by a transfer.
 
 ## Revisit when

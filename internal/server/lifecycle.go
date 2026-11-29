@@ -355,8 +355,8 @@ func (s recordService) postVoucher(ctx context.Context, tx *sql.Tx, d recordType
 	for _, named := range plans {
 		opts := posting.PostOptions{Actor: actorName(ctx), Source: source, RequestID: requestID,
 			OperationID: operationID("submit", d.Name, id, revision, named.plan.Book)}
-		if _, err := engine.PostInTx(ctx, tx, named.plan, opts); err != nil {
-			return postingError(named.rule, err)
+		if err := s.postWithStock(ctx, tx, engine, &named, opts); err != nil {
+			return err
 		}
 		next, hookErr := s.createVoucherItems(ctx, tx, d.Name, id, named.plan, offset)
 		if hookErr != nil {
@@ -503,8 +503,8 @@ func (s recordService) reverseVoucher(ctx context.Context, tx *sql.Tx, recordTyp
 		}
 		opts := posting.ReverseOptions{Actor: actorName(ctx), Source: source, RequestID: requestID,
 			OperationID: operationID("cancel", recordType, id, group.revision, group.book)}
-		if _, err := engine.ReverseInTx(ctx, tx, recordType, id, group.revision, group.book, opts); err != nil {
-			return postingError("", err)
+		if err := s.reverseWithStock(ctx, tx, engine, recordType, id, group, opts); err != nil {
+			return err
 		}
 	}
 	return nil

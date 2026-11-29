@@ -488,8 +488,11 @@ func (s ruleService) replayPostingFixtures(ctx context.Context, tx *sql.Tx, requ
 			return nil, invalid(fmt.Sprintf("fixture %q: the Rule returned no plan", fixture.Name))
 		}
 		plan := voucherPlan(rt.Name, docID, 1, out.Plan)
-		if err := posting.ValidatePlan(ctx, tx, plan); err != nil {
-			return nil, fixturePlanError(fixture.Name, err)
+		// A plan of stock moves alone has no legs until submit prices them.
+		if len(plan.Lines) > 0 || len(out.Plan.Stock) == 0 {
+			if err := posting.ValidatePlan(ctx, tx, plan); err != nil {
+				return nil, fixturePlanError(fixture.Name, err)
+			}
 		}
 		for _, child := range staged {
 			if _, err := tx.ExecContext(ctx, "DELETE FROM "+dialect.QuoteIdent(recordTypeTableName(child.Name))+" WHERE `parent_id` = ?", docID); err != nil {

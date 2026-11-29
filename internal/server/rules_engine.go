@@ -395,6 +395,7 @@ type namedPlan struct {
 	rule    string
 	version int64
 	plan    posting.Plan
+	stock   []rules.StockMove
 }
 
 // postingPlans runs the enabled posting Rules of one Record Type and returns
@@ -432,7 +433,7 @@ func (e ruleEngine) postingPlans(ctx context.Context, tx *sql.Tx, def recordType
 			return nil, connect.NewError(connect.CodeFailedPrecondition, fmt.Sprintf("The Rules %s and %s both post to book %q; merge them into one Rule", first, rule.Key, out.Plan.Book))
 		}
 		books[out.Plan.Book] = rule.Key
-		plans = append(plans, namedPlan{rule: rule.Key, version: rule.Version, plan: voucherPlan(def.Name, recordID, revision, out.Plan)})
+		plans = append(plans, namedPlan{rule: rule.Key, version: rule.Version, plan: voucherPlan(def.Name, recordID, revision, out.Plan), stock: out.Plan.Stock})
 	}
 	return plans, nil
 }

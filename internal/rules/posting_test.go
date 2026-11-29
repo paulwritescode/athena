@@ -169,3 +169,31 @@ func TestRunFixturesRefusesReadsAndBadShapes(t *testing.T) {
 		t.Fatalf("only a posting Rule has fixtures")
 	}
 }
+func TestPostingRuleCollectsStockMoves(t *testing.T) {
+	source := `
+def post(doc, ctx):
+    return {
+        "book": "main",
+        "posting_date": "2026-11-20",
+        "lines": [],
+        "stock": [{"company": "acme", "owner": "company", "item_type": "item", "item_id": "i1",
+                   "control_account": "stock", "offset_account": "clearing", "location": "wh",
+                   "quantity": doc.total, "quantity_uom": "each", "unit_cost": "2.50", "valued": True}],
+    }
+def fixtures():
+    return []
+`
+	out := compile(t, Posting, source).Run(context.Background(), input(map[string]any{"total": types.MustDecimal("4")}), &fakeHost{}, DefaultLimits)
+	if out.Status != OK || out.Plan == nil || len(out.Plan.Stock) != 1 {
+		t.Fatalf("outcome = %+v", out)
+	}
+	move := out.Plan.Stock[0]
+	if move.ItemID != "i1" || move.Quantity.String() != "4" || move.UnitCost.String() != "2.50" || !move.Valued || move.QuantityUOM != "each" {
+		t.Fatalf("move = %+v", move)
+	}
+	bad := strings.Replace(source, `"valued": True`, `"valued": "yes"`, 1)
+	out = compile(t, Posting, bad).Run(context.Background(), input(map[string]any{"total": types.MustDecimal("4")}), &fakeHost{}, DefaultLimits)
+	if out.Status == OK || !strings.Contains(out.Message, "valued must be true or false") {
+		t.Fatalf("outcome = %+v", out)
+	}
+}

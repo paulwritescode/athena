@@ -30,9 +30,9 @@
 // row breaks the engine's group replay, so the order is always plan all
 // lines, post once, then apply all.
 //
-// The submit-path wiring that calls this seam from the document lifecycle
-// is slice 11; until it lands, the seam is driven by tests and, from slice
-// 9, by StockService.
+// The document lifecycle calls this seam in the submit and cancel
+// transaction (internal/server/stock_lifecycle.go, slice 11); StockService
+// and the tests drive it directly.
 package stock
 
 import (
