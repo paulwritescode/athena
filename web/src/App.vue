@@ -104,7 +104,8 @@ const activeRecordType = computed(() => (route.mode.value === 'view' && route.pa
 const crumbs = computed<Crumb[]>(() => {
   if (route.mode.value === 'build') {
     const entry = pageEntry(route.page.value)
-    return [{ label: 'Build' }, ...(entry ? [{ label: entry.title, icon: entry.icon }] : [])]
+    // Only builders are told they are in Build; everyone else sees plain places.
+    return [session.canBuild.value ? { label: 'Build' } : { label: 'Records', onClick: goHome }, ...(entry ? [{ label: entry.title, icon: entry.icon }] : [])]
   }
   const stub = route.page.value === 'queue' || route.page.value === 'count' || route.page.value === 'reports' ? pageEntry(route.page.value) : undefined
   if (stub) return [{ label: 'Records', onClick: goHome }, { label: stub.title, icon: stub.icon }]
@@ -137,6 +138,8 @@ function goNotification(target: NotificationTarget) {
 // Home follows the mode: the Build overview, or the first Record Type list
 // in View.
 function goHome() {
+  // Someone without the build permission has one home: their records.
+  if (route.mode.value === 'build' && !session.canBuild.value) route.setMode('view')
   if (route.mode.value === 'view') {
     const first = library.viewRecordTypes.value[0]
     route.openRecordType(first?.name ?? '')
@@ -204,7 +207,7 @@ onMounted(async () => {
       <DeskTopBar
         :crumbs="crumbs"
         :mode="route.mode.value"
-        :can-build-desk="session.canBuildDesk.value"
+        :can-build-desk="session.canBuild.value"
         :user="session.user.value"
         :is-dark="theme.isDark.value"
         :theme-mode="theme.mode.value"

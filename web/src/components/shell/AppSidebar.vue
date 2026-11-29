@@ -16,7 +16,7 @@ import PreviewAsGroup from '@/components/shell/PreviewAsGroup.vue'
 import type { PreviewState } from '@/composables/usePreview'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarHeader, SidebarGroupContent, SidebarMenu, SidebarMenuBadge, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar'
-import { isEntryVisible, loadCollapsedGroups, pageEntry, recordTypeIconFor, recordTypeTintVar, saveCollapsedGroups, visibleBuildGroups, visibleViewStubs, type PageEntry } from '@/pages/registry'
+import { isEntryVisible, loadCollapsedGroups, pageEntry, visibleBuildEntries, recordTypeIconFor, recordTypeTintVar, saveCollapsedGroups, visibleBuildGroups, visibleViewStubs, type PageEntry } from '@/pages/registry'
 import type { SavedList } from '@/gen/athena/v1/lists_pb'
 import type { Page, RecordType } from '@/types'
 
@@ -53,6 +53,10 @@ const headedBuildGroups = computed(() =>
   buildGroups.value.filter((group): group is { key: string; label: string; entries: typeof group.entries } => group.key !== null),
 )
 // View stubs in §15 order: Work queue, Reports when visible, Count.
+// People without the build permission never see Build or its words. The pages
+// their other permissions open (Ledger, Access, Files, Rules) are listed
+// under "Manage" in the same sidebar, in everyday places.
+const manageEntries = computed(() => props.canBuild ? [] : visibleBuildEntries(false, props.permissions).filter((entry) => entry.key !== 'reports' && entry.key !== 'overview'))
 const viewStubEntries = computed(() => {
   const stubs = [...visibleViewStubs()]
   const reports = pageEntry('reports')
@@ -178,7 +182,7 @@ function badge(entry: PageEntry): string | null {
           <span class="bg-background flex size-8 shrink-0 items-center justify-center rounded-lg border"><WorkspaceMark :height="20" /></span>
           <span class="min-w-0 group-data-[collapsible=icon]:hidden">
             <span class="block truncate text-sm leading-tight font-semibold">{{ identity.displayName || workspaceName || 'Athena' }}</span>
-            <span class="text-muted-foreground block truncate text-xs leading-tight">{{ identity.displayName && workspaceName && identity.displayName !== workspaceName ? workspaceName : mode === 'build' ? 'Build mode' : 'Workspace' }}</span>
+            <span class="text-muted-foreground block truncate text-xs leading-tight">{{ identity.displayName && workspaceName && identity.displayName !== workspaceName ? workspaceName : mode === 'build' && canBuild ? 'Build mode' : 'Workspace' }}</span>
           </span>
         </button>
         <SidebarMenu>
@@ -193,6 +197,18 @@ function badge(entry: PageEntry): string | null {
       </SidebarHeader>
     <SidebarContent>
       <template v-if="mode === 'build'">
+        <SidebarGroup v-if="!canBuild" class="pb-0">
+          <SidebarGroupContent>
+            <SidebarMenu>
+              <SidebarMenuItem>
+                <SidebarMenuButton tooltip="Back to your records" @click="goHome()">
+                  <House aria-hidden="true" />
+                  <span>Back to records</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
         <SidebarGroup v-if="ungroupedBuild.length > 0">
           <SidebarGroupContent>
             <SidebarMenu>
@@ -298,6 +314,19 @@ function badge(entry: PageEntry): string | null {
             <SidebarMenu>
               <SidebarMenuItem v-for="entry in viewStubEntries" :key="entry.key">
                 <SidebarMenuButton :is-active="activePage === entry.key" :tooltip="entry.title" :style="{ '--icon-tint': 'var(--tint-rose)' }" @click="go(entry.key)">
+                  <component :is="entry.icon" aria-hidden="true" />
+                  <span>{{ entry.title }}</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+        <SidebarGroup v-if="manageEntries.length > 0" class="pt-0">
+          <p class="text-sidebar-foreground/60 flex h-7 items-center px-3 text-xs font-medium group-data-[collapsible=icon]:hidden">Manage</p>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              <SidebarMenuItem v-for="entry in manageEntries" :key="entry.key">
+                <SidebarMenuButton :is-active="activePage === entry.key" :tooltip="entry.title" :style="{ '--icon-tint': 'var(--tint-violet)' }" @click="go(entry.key)">
                   <component :is="entry.icon" aria-hidden="true" />
                   <span>{{ entry.title }}</span>
                 </SidebarMenuButton>
