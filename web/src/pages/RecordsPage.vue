@@ -1058,6 +1058,9 @@ const settlePicks = reactive<Record<string, { picked: boolean; amount: string }>
 const settleFormError = ref('')
 const settleApplying = ref(false)
 const settleLoadingContext = ref(false)
+// Standalone settling needs a submitted document to settle against, so only
+// document types offer it.
+const canSettleStandalone = computed(() => props.canLedger && props.recordType?.submittable === true)
 const settleTypeOptions = computed(() => (props.recordTypes ?? []).map((recordType) => ({ value: recordType.name, label: recordType.label })))
 // One settlement covers one side; the list shows that side's lines only.
 // Without a side yet, everything shows and the server validates.
@@ -1749,7 +1752,7 @@ async function applySettle() {
           <template v-if="canCreate" #empty-action>
             <ActionButton kind="primary" label="Create the first record" icon="plus" @press="openRecord('new')" />
           </template>
-          <template v-if="canLedger" #toolbar-actions>
+          <template v-if="canSettleStandalone" #toolbar-actions>
             <ActionButton kind="secondary" density="row" :label="gloss('settle').label" icon="list-checks" @press="openSettle(null)" />
           </template>
         </DataTable>
@@ -1780,28 +1783,32 @@ async function applySettle() {
         @confirm="pendingDelete && deleteOne(pendingDelete)"
       />
     </template>
-    <DetailSheet v-model:open="settleOpen" wide title="Settle against invoices" description="Match a payment against open invoices.">
+    <DetailSheet v-model:open="settleOpen" wide title="Settle against invoices">
       <div v-if="settleLoadingContext" class="grid gap-2" aria-busy="true" aria-label="Loading payment details">
         <Skeleton class="h-5 w-full" />
       </div>
-      <div v-if="!settleVoucher" class="grid gap-2">
+      <div v-if="!settleVoucher" class="grid gap-2 [&_[data-slot=native-select-wrapper]]:w-full">
         <p class="sheet-label">Payment</p>
         <SelectField id="settle-voucher-type" label="Payment record" :options="settleTypeOptions" v-model="settleStandaloneType" />
         <LinkField v-if="settleStandaloneType" id="settle-voucher-id" label="Which payment" :record-type-key="settleStandaloneType" :target-label="settleStandaloneType" v-model="settleStandaloneId" />
         <TextField id="settle-voucher-revision" label="Payment version" placeholder="2" autocomplete="off" v-model="settleStandaloneRevision" />
       </div>
       <div class="grid gap-2">
-        <p class="sheet-label">Books entry</p>
-        <div class="grid gap-2 sm:grid-cols-2">
-          <TextField id="settle-company" label="Company" autocomplete="off" v-model="settleCompany" @blur="loadSettleItems" />
-          <TextField id="settle-book" label="Book" autocomplete="off" v-model="settleBook" @blur="loadSettleItems" />
-          <TextField id="settle-control" label="Control account" :help="settleControlHint || undefined" autocomplete="off" v-model="settleControl" />
-          <TextField id="settle-currency" label="Currency" autocomplete="off" v-model="settleCurrency" />
-        </div>
+        <p class="sheet-label">Payment details</p>
         <p v-if="settleSide === 'debit'" class="muted-label">Settling money owed to us.</p>
         <p v-else-if="settleSide === 'credit'" class="muted-label">Settling money we owe.</p>
+        <p v-if="settleVoucher && settleCompany" class="text-sm">{{ settleCompany }} · {{ settleBook }} · {{ settleCurrency }}</p>
+        <details :open="!settleVoucher">
+          <summary class="sheet-label cursor-pointer">Change details</summary>
+          <div class="grid gap-2 pt-2 sm:grid-cols-2">
+            <TextField id="settle-company" :label="gloss('company').label" autocomplete="off" v-model="settleCompany" @blur="loadSettleItems" />
+            <TextField id="settle-book" :label="gloss('settleBook').label" autocomplete="off" v-model="settleBook" @blur="loadSettleItems" />
+            <TextField id="settle-control" :label="gloss('settleAccount').label" :help="settleControlHint || undefined" autocomplete="off" v-model="settleControl" />
+            <TextField id="settle-currency" label="Currency" autocomplete="off" v-model="settleCurrency" />
+          </div>
+        </details>
       </div>
-      <div class="grid gap-2">
+      <div class="grid gap-2 [&_[data-slot=native-select-wrapper]]:w-full">
         <p class="sheet-label">Party</p>
         <SelectField id="settle-party-type" label="Party records" :options="settleTypeOptions" :model-value="settlePartyType" @update:model-value="settlePartyType = $event; settlePartyId = ''; settleItemsState = 'idle'; settleItems = []" />
         <LinkField v-if="settlePartyType" id="settle-party-id" label="Which party" :record-type-key="settlePartyType" :target-label="settlePartyType" :model-value="settlePartyId" @update:model-value="settlePartyId = $event; loadSettleItems()" />
@@ -1864,11 +1871,11 @@ async function applySettle() {
         </details>
       </div>
       <p v-if="settleFormError" role="alert" class="text-sm text-destructive">{{ settleFormError }}</p>
-      <div class="flex flex-wrap gap-2">
+      <p v-if="!props.canWriteLedger" class="muted-label">Settling needs the books permission. Ask an owner to grant it.</p>
+      <template #footer>
         <ActionButton kind="secondary" label="Split remainder" icon="check" @press="splitSettleRemainder" />
         <ActionButton kind="primary" :label="gloss('settle').label" icon="list-checks" :busy="settleApplying" :disabled-reason="props.canWriteLedger ? null : 'Settling needs the books permission.'" @press="applySettle" />
-      </div>
-      <p v-if="!props.canWriteLedger" class="muted-label">Settling needs the books permission. Ask an owner to grant it.</p>
+      </template>
     </DetailSheet>
   </section>
 </template>

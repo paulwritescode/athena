@@ -113,6 +113,8 @@ def fixtures():
     assert(await evaluate(`document.querySelector('#settle-currency').value === 'USD'`), 'currency prefilled');
     assert(await evaluate(`document.querySelector('#settle-payment').value === '70'`), 'payment amount prefilled with 70');
     assert(await evaluate(`document.body.textContent.includes('Settling money owed to us.')`), 'side sentence');
+    assert(await evaluate(`!/Books entry|Control account/.test(document.body.textContent)`), 'no builder words in the settle sheet');
+    assert(await evaluate(`document.body.textContent.includes('acme · main · USD')`), 'read-only payment summary');
     // Pick the party (native select and drawer on phones, popovers on desktop).
     await pickSelect('settle-party-type', 'customer', 'Customer');
     await pickRecord('settle-party-id', 'Njoroge Traders');
@@ -142,6 +144,9 @@ def fixtures():
     await evaluate(`[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Settle').click()`);
     await waitFor(`document.querySelector('#settle-voucher-type')`, `standalone sheet at ${width}`);
     await shot(`standalone-${width}`);
+    await goto('/view/customer');
+    await waitFor(`document.body.textContent.includes('Njoroge Traders')`, `customer rows at ${width}`);
+    assert(await evaluate(`![...document.querySelectorAll('button')].some((b) => b.textContent.trim() === 'Settle')`), 'no Settle toolbar button on a non-document type');
     await expectNoErrors();
   }
 };

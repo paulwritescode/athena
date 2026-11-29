@@ -94,6 +94,8 @@ export const glossary = {
   // Settling: matching a payment against what is owed.
   settle: { label: 'Settle', explanation: 'Match a payment against open invoices and record what it covers.' },
   openInvoices: { label: 'Open invoices', explanation: 'Bills not yet fully paid, with what is left on each.' },
+  settleBook: { label: 'Account book', explanation: 'The set of accounts this payment is recorded in.' },
+  settleAccount: { label: 'Owed-to or owed-by account', explanation: 'The account that holds what customers owe or what we owe suppliers.' },
   leftToPay: { label: 'Left to pay', explanation: 'What is still owed on one line.' },
 } satisfies Record<string, GlossaryEntry>
 
