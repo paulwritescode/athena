@@ -43,6 +43,8 @@ type Kernel struct {
 	// Hooks takes Go hooks for the lifecycle events (spec 5.2).
 	Hooks *lifecycle.Registry
 	db    *sql.DB
+	// workspaceID binds signed public links (RSVP) to this Workspace.
+	workspaceID string
 }
 
 // OpenKernel connects to the Workspace database and applies pending system
@@ -78,11 +80,11 @@ func OpenKernel(ctx context.Context, endpoint *workspace.DBEndpoint, svc *Worksp
 	hooks := lifecycle.NewRegistry()
 	registerRules(hooks, db)
 	registerDurableEvents(hooks)
-	var slug string
+	var slug, workspaceID string
 	if svc != nil {
-		slug = svc.Slug
+		slug, workspaceID = svc.Slug, svc.ID
 	}
-	return &Kernel{Workspace: newWorkspaceService(svc, db), RecordTypes: recordTypeService{db: db}, Records: recordService{db: db, hooks: hooks, workspace: slug}, System: systemService{db: db}, Auth: authService{auth: users}, Users: users, Files: files, Rules: newRuleService(db), Ledger: newLedgerService(db), Lists: newListService(svc, db, hooks, slug), Integrations: newIntegrationService(svc, db, hooks, slug), Hooks: hooks, db: db}, nil
+	return &Kernel{Workspace: newWorkspaceService(svc, db), RecordTypes: recordTypeService{db: db}, Records: recordService{db: db, hooks: hooks, workspace: slug}, System: systemService{db: db}, Auth: authService{auth: users}, Users: users, Files: files, Rules: newRuleService(db), Ledger: newLedgerService(db), Lists: newListService(svc, db, hooks, slug), Integrations: newIntegrationService(svc, db, hooks, slug), Hooks: hooks, db: db, workspaceID: workspaceID}, nil
 }
 
 // Close releases the database connection.

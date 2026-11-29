@@ -83,7 +83,9 @@ cd ~/athena
 cd acme_trading && athena run                       # or from the home: athena run --workspace acme_trading
 ```
 
-To try Athena on a full test company, create a Workspace with the Circle Space sample: `athena new "Circle Space" --sample event-management`. It applies only to the new Workspace, never to an existing one or the platform shell, and it saves everything through the kernel's own save paths.
+To try Athena on a full test company, create a Workspace with the Circle Space sample: `athena new "Circle Space" --sample event-management`. It applies only to the new Workspace, never to an existing one or the platform shell, and it saves everything through the kernel's own save paths. See [the Circle Space guide](docs/guides/circle-space-sample.md) for what it seeds, its Rules and lists, and its reports.
+
+Guests answer through a signed public page. Register the `rsvp_links` key (`athena secrets save --key rsvp_links --ref rsvp_links`, then `athena secrets rotate --key rsvp_links --from <32-byte file>`), run the server with `ATHENA_SECRETS_DIR` pointing at the key directory, and print one invitation's link with `athena rsvp link <invitation-id> [--expires YYYY-MM-DD] [--key-dir dir]`. The page asks consent before it saves a dietary need or health note; the event page shows the schedule only after the guest says yes. The links are not reviewed for hosted use: keep the server on loopback.
 
 For the full first-run path — install, home, workspace, first sign-in,
 first owner, Setup wizard — see [Getting

@@ -11,9 +11,13 @@ import (
 	"log"
 	"net/http"
 	"net/url"
+	"os"
 	"strings"
+	"time"
 
 	"athena-erp/internal/files"
+	"athena-erp/internal/lifecycle"
+	"athena-erp/internal/secrets"
 )
 
 //go:embed public/*.html
@@ -38,6 +42,9 @@ var publicPageTemplates = map[string]*template.Template{
 	"courses":      mustPublicPage("courses.html"),
 	"verify":       mustPublicPage("verify.html"),
 	"verifyresult": mustPublicPage("verifyresult.html"),
+	"rsvp":         mustPublicPage("rsvp.html"),
+	"rsvpevent":    mustPublicPage("rsvpevent.html"),
+	"rsvpinvalid":  mustPublicPage("rsvpinvalid.html"),
 }
 
 func mustPublicPage(file string) *template.Template {
@@ -56,12 +63,38 @@ type publicHandler struct {
 	db    *sql.DB
 	name  string
 	files *files.Store
+	// rsvp verifies RSVP links; records saves the guest's answer through
+	// the kernel's own record service (Rules, revisions, Audit Log).
+	rsvp    rsvpSigner
+	records recordService
 }
+
+// secretsDirEnv names the key directory the server reads RSVP link keys
+// from, the same variable the athena secrets commands use. Unset, every
+// RSVP link answers "not valid".
+const secretsDirEnv = "ATHENA_SECRETS_DIR"
 
 func newPublicHandler(workspace *Workspace, db *sql.DB) publicHandler {
 	h := publicHandler{db: db, name: "Athena"}
 	if workspace != nil && workspace.Name != "" {
 		h.name = workspace.Name
+	}
+	h.rsvp = rsvpSigner{db: db, now: time.Now}
+	if workspace != nil {
+		h.rsvp.workspaceID = workspace.ID
+	}
+	if dir := os.Getenv(secretsDirEnv); dir != "" {
+		h.rsvp.provider = secrets.NewFileProvider(dir)
+	}
+	if db != nil {
+		hooks := lifecycle.NewRegistry()
+		registerRules(hooks, db)
+		registerDurableEvents(hooks)
+		slug := ""
+		if workspace != nil {
+			slug = workspace.Slug
+		}
+		h.records = recordService{db: db, hooks: hooks, workspace: slug}
 	}
 	if workspace == nil || workspace.Root == "" || db == nil {
 		return h
@@ -87,6 +120,9 @@ func mountPublic(mux *http.ServeMux, workspace *Workspace, db *sql.DB) {
 	mux.HandleFunc("GET /p/og-fallback.png", h.ogFallback)
 	mux.HandleFunc("GET /sitemap.xml", h.sitemap)
 	mux.HandleFunc("GET /robots.txt", h.robots)
+	mux.HandleFunc("GET /rsvp/{token}", h.rsvpForm)
+	mux.HandleFunc("POST /rsvp/{token}", h.rsvpSubmit)
+	mux.HandleFunc("GET /rsvp/{token}/event", h.rsvpEvent)
 }
 
 // deskNoIndex marks Desk responses as not for search engines. The SPA entry,
@@ -121,6 +157,8 @@ type publicPage struct {
 	Crumbs      []publicCrumb
 	ShopURL     string
 	CoursesURL  string
+	// NoIndex adds the robots noindex meta tag (token pages).
+	NoIndex bool
 }
 
 // publicJSONLD encodes v for the application/ld+json block. encoding/json
@@ -309,5 +347,5 @@ func (h publicHandler) ogFallback(w http.ResponseWriter, _ *http.Request) {
 // telemetry and RPC paths stay out, and the sitemap is advertised.
 func (h publicHandler) robots(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-	_, _ = fmt.Fprintf(w, "User-agent: *\nDisallow: /build/\nDisallow: /view/\nDisallow: /verify/\nDisallow: /otlp/\nDisallow: /athena.v1.\n\nSitemap: %s/sitemap.xml\n", h.baseURL(r))
+	_, _ = fmt.Fprintf(w, "User-agent: *\nDisallow: /build/\nDisallow: /view/\nDisallow: /verify/\nDisallow: /rsvp/\nDisallow: /otlp/\nDisallow: /athena.v1.\n\nSitemap: %s/sitemap.xml\n", h.baseURL(r))
 }

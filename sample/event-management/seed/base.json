@@ -5,7 +5,8 @@
    "ref": "none",
    "values": {
     "name": "No special requirement",
-    "description": "The guest has no dietary need."
+    "description": "The guest has no dietary need.",
+    "needs_consent": false
    }
   },
   {
@@ -13,7 +14,8 @@
    "ref": "vegetarian",
    "values": {
     "name": "Vegetarian",
-    "description": "No meat or fish."
+    "description": "No meat or fish.",
+    "needs_consent": true
    }
   },
   {
@@ -21,7 +23,8 @@
    "ref": "vegan",
    "values": {
     "name": "Vegan",
-    "description": "No animal products."
+    "description": "No animal products.",
+    "needs_consent": true
    }
   },
   {
@@ -29,7 +32,8 @@
    "ref": "halal",
    "values": {
     "name": "Halal",
-    "description": "Halal-certified meat only."
+    "description": "Halal-certified meat only.",
+    "needs_consent": true
    }
   },
   {
@@ -37,7 +41,8 @@
    "ref": "gluten_free",
    "values": {
     "name": "Gluten free",
-    "description": "No wheat, barley or rye."
+    "description": "No wheat, barley or rye.",
+    "needs_consent": true
    }
   },
   {
@@ -45,7 +50,8 @@
    "ref": "nut_allergy",
    "values": {
     "name": "Nut allergy",
-    "description": "Allergic to nuts; avoid any dish that contains them."
+    "description": "Allergic to nuts; avoid any dish that contains them.",
+    "needs_consent": true
    }
   },
   {
@@ -53,7 +59,8 @@
    "ref": "lactose",
    "values": {
     "name": "Lactose intolerant",
-    "description": "No milk-based dishes."
+    "description": "No milk-based dishes.",
+    "needs_consent": true
    }
   },
   {
@@ -61,7 +68,8 @@
    "ref": "shellfish",
    "values": {
     "name": "Shellfish allergy",
-    "description": "Allergic to shellfish; avoid any dish that contains them."
+    "description": "Allergic to shellfish; avoid any dish that contains them.",
+    "needs_consent": true
    }
   },
   {

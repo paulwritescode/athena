@@ -51,7 +51,21 @@ Athena has no report engine and this sample does not add one. Each report below 
 
 The shortfall and unpaid figures are checked by `internal/sample` tests (`TestSampleReports`, `TestSeedContents`).
 
+## Public RSVP pages
+
+Each invitation gets a signed link to a public page where the guest answers yes, no or maybe, says how many guests come along, picks a dietary need, adds allergy notes and asks for parking. The page asks for consent before it saves a dietary need marked as health data or any health note. The event page shows the date and venue to everyone with the link, and the schedule only once the answer is yes. The pages are never indexed or cached.
+
+```sh
+athena secrets save --key rsvp_links --ref rsvp_links --workspace circle_space
+athena secrets rotate --key rsvp_links --from rsvp.key --key-dir ~/athena-keys --workspace circle_space
+ATHENA_SECRETS_DIR=~/athena-keys athena run --workspace circle_space
+athena rsvp link <invitation-id> --key-dir ~/athena-keys --workspace circle_space
+```
+
+`rsvp.key` holds 32 random bytes and stays outside the Workspace. The link expires at the end of the event's start day unless `--expires` names an earlier day. The scheme and its tamper, replay and revocation rules are in the ADR-0030 amendment of 2026-11-29. Like the rest of sign-in, these pages are for loopback use until hosting is decided (O-008).
+
 ## Follow-ups
 
 - Convert the sample to an installable Pack when C3 lands.
+- Signed-link review for hosted use (O-008) before any guest outside the machine opens a link.
 - Ledger report by dimension (event P&L) and a menu-needs report: kernel features, not sample work.

@@ -86,6 +86,7 @@ func allCommands() []cliCommand {
 		{name: "export", short: "Write a Record Type's Records as CSV or JSON.", usage: exportUsage, run: func(args []string, out io.Writer) error { return exportCommand(args, out) }},
 		{name: "rules", short: "Manage Starlark Rules.", usage: rulesUsage, run: func(args []string, out io.Writer) error { return rulesCommand(args, out) }},
 		{name: "lists", short: "Run saved lists and export them (PDF).", usage: listsUsage, run: func(args []string, out io.Writer) error { return listsCommand(args, out) }},
+		{name: "rsvp", short: "Print signed public RSVP links for invitations.", usage: rsvpUsage, run: func(args []string, out io.Writer) error { return rsvpCommand(args, out) }},
 		{name: "doctor", short: "Check the database, migrations, disk, ports and UI.", usage: doctorUsage, run: func(args []string, out io.Writer) error { return doctorCommand(args, out) }},
 		{name: "completion", short: "Print shell completions (zsh, bash, fish).", usage: completionUsage, run: func(args []string, out io.Writer) error { return completionCommand(args, out) }},
 		{name: "version", short: "Print the version.", run: func(_ []string, out io.Writer) error { _, err := fmt.Fprintln(out, versionBanner()); return err }},

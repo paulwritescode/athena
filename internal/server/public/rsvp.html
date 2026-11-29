@@ -1,0 +1,34 @@
+{{define "content"}}
+<h1>{{.View.GuestName}}, you are invited</h1>
+<p>{{.View.EventName}}{{if .View.VenueName}} at {{.View.VenueName}}{{end}}, {{.View.EventDate}}.</p>
+{{if .Saved}}<p class="notice" role="status">Thank you. Your answer is saved. You can change it here until the day of the event.</p>{{end}}
+{{if .Error}}<p class="notice" role="alert">{{.Error}}</p>{{end}}
+<form method="post" action="{{.FormURL}}">
+<input type="hidden" name="revision" value="{{.View.Revision}}">
+<fieldset>
+<legend>Will you come?</legend>
+<label class="choice"><input type="radio" name="response" value="yes" {{if eq .View.Response "yes"}}checked{{end}} required> Yes, I will come</label>
+<label class="choice"><input type="radio" name="response" value="maybe" {{if eq .View.Response "maybe"}}checked{{end}}> Maybe</label>
+<label class="choice"><input type="radio" name="response" value="no" {{if eq .View.Response "no"}}checked{{end}}> No, I cannot come</label>
+</fieldset>
+<label for="plus_ones">Guests with you</label>
+<p class="hint">This invitation allows {{if .View.PlusAllowed}}{{.View.PlusAllowed}}{{else}}0{{end}}.</p>
+<input type="text" id="plus_ones" name="plus_ones" inputmode="numeric" value="{{.View.PlusOnes}}">
+<label for="dietary">Dietary need</label>
+<p class="hint">If you say yes, choose one. "No special requirement" counts.</p>
+<select id="dietary" name="dietary">
+<option value="">Choose…</option>
+{{range .Diets}}<option value="{{.ID}}" {{if .Selected}}selected{{end}}>{{.Name}}</option>{{end}}
+</select>
+<label for="allergies_note">Allergies or health notes</label>
+<textarea id="allergies_note" name="allergies_note" rows="3">{{.View.Allergies}}</textarea>
+<label class="choice"><input type="checkbox" name="consent" value="yes" {{if .View.Consent}}checked{{end}}> I agree that {{.Name}} keeps my dietary and health answers to cater for me.</label>
+<p class="hint">Needed only for a dietary need or a health note. Guest details are anonymised 90 days after they are recorded.</p>
+<label class="choice"><input type="checkbox" name="needs_parking" value="yes" {{if .View.Parking}}checked{{end}}> I need parking</label>
+<label for="vehicle_registration">Vehicle registration</label>
+<p class="hint">Needed when you ask for parking.</p>
+<input type="text" id="vehicle_registration" name="vehicle_registration" value="{{.View.Vehicle}}" autocomplete="off">
+<button type="submit">Save my answer</button>
+</form>
+<p><a href="{{.EventURL}}">See the event page</a></p>
+{{end}}
