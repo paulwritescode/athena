@@ -69,6 +69,8 @@ func (s *seeder) guests(names seedNames) error {
 			}
 			rsvp := s.answer(plan, n, g)
 			rsvp["invitation"] = link("invitation", ref)
+			rsvp["guest"] = link("guest", ref)
+			rsvp["event"] = event
 			if _, err := s.create("rsvp", ref, "", rsvp); err != nil {
 				return err
 			}

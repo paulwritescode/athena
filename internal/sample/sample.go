@@ -77,6 +77,7 @@ type Sample struct {
 	Lifetimes map[string]server.Lifetime
 	Masters   Masters
 	Rules     RuleSet
+	Lists     []ListEntry
 	Seed      *Seed
 }
 
@@ -151,6 +152,9 @@ func loadFrom(root fs.FS, dir, name string) (*Sample, error) {
 	}
 	sample.Masters = masters
 	if sample.Rules, err = loadRules(root, dir, name, sample.Types); err != nil {
+		return nil, err
+	}
+	if sample.Lists, err = loadLists(root, dir, name, sample.Types); err != nil {
 		return nil, err
 	}
 	if sample.Seed, err = loadSeed(root, dir); err != nil {

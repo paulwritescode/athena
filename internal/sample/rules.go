@@ -24,6 +24,21 @@ type RuleEntry struct {
 type RuleSet struct {
 	FixtureLinks map[string]string `json:"fixtureLinks"`
 	Posting      []RuleEntry       `json:"posting"`
+	Builder      []BuilderRule     `json:"builder"`
+}
+
+// BuilderRule is a Rule authored in the condition builder (ADR-0034): a
+// condition tree and the message a failed validation shows. The tree is
+// stored as JSON text exactly as the Desk builder would save it. A
+// validation passes when its condition holds.
+type BuilderRule struct {
+	Key        string          `json:"key"`
+	Label      string          `json:"label"`
+	RecordType string          `json:"recordType"`
+	Event      string          `json:"event"`
+	Priority   int32           `json:"priority"`
+	Message    string          `json:"message"`
+	Tree       json.RawMessage `json:"tree"`
 }
 
 func loadRules(root fs.FS, dir, name string, types map[string]*athenav1.RecordType) (RuleSet, error) {
@@ -34,6 +49,14 @@ func loadRules(root fs.FS, dir, name string, types map[string]*athenav1.RecordTy
 	var set RuleSet
 	if err := json.Unmarshal(raw, &set); err != nil {
 		return RuleSet{}, fmt.Errorf("read sample %q rules: %w", name, err)
+	}
+	for _, entry := range set.Builder {
+		if types[entry.RecordType] == nil {
+			return RuleSet{}, fmt.Errorf("sample %q Rule %q names Record Type %q, which the sample does not define", name, entry.Key, entry.RecordType)
+		}
+		if len(entry.Tree) == 0 || entry.Message == "" {
+			return RuleSet{}, fmt.Errorf("sample %q builder Rule %q needs a tree and a message", name, entry.Key)
+		}
 	}
 	for i, entry := range set.Posting {
 		if types[entry.RecordType] == nil {
@@ -68,6 +91,24 @@ func (s *seeder) saveRules(set RuleSet) error {
 		}})
 		if err != nil {
 			return fmt.Errorf("save posting Rule %q: %w", entry.Key, err)
+		}
+		s.rules++
+	}
+	return nil
+}
+
+// saveBuilderRules saves the builder Rules enabled. They run after the seed
+// so the seed's own records are not held to them: the guests who answered
+// yes without a dietary answer exist precisely so the "details missing"
+// list has something to show.
+func (s *seeder) saveBuilderRules(set RuleSet) error {
+	for _, entry := range set.Builder {
+		_, err := s.k.Rules.SaveRule(s.ctx, &athenav1.SaveRuleRequest{Definition: &athenav1.RuleDefinition{
+			Key: entry.Key, Label: entry.Label, RuleType: "validation", RecordTypeKey: entry.RecordType, Event: entry.Event,
+			Priority: entry.Priority, Enabled: true, ConditionTree: string(entry.Tree), Message: entry.Message,
+		}})
+		if err != nil {
+			return fmt.Errorf("save Rule %q: %w", entry.Key, err)
 		}
 		s.rules++
 	}

@@ -20,6 +20,7 @@ type Report struct {
 	Periods     int
 	Settings    int
 	Rules       int
+	Lists       int
 	// Seeded counts the records the seed saved, by Record Type key.
 	Seeded Counts
 }
@@ -65,8 +66,8 @@ func Apply(ctx context.Context, k *server.Kernel, s *Sample) (Report, error) {
 		}
 		report.RecordTypes++
 	}
-	counts, rules, err := seedWorkspace(ctx, k, s)
-	report.Seeded, report.Rules = counts, rules
+	counts, rules, lists, err := seedWorkspace(ctx, k, s)
+	report.Seeded, report.Rules, report.Lists = counts, rules, lists
 	if err != nil {
 		return report, fmt.Errorf("seed: %w", err)
 	}

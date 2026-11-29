@@ -14,24 +14,32 @@ import (
 // hooks and posting run exactly as for a person. Fixed data and fixed
 // generation formulas make every apply produce the same content, apart from
 // ids and timestamps. It checks its own counts before it returns.
-func seedWorkspace(ctx context.Context, k *server.Kernel, s *Sample) (Counts, int, error) {
+func seedWorkspace(ctx context.Context, k *server.Kernel, s *Sample) (Counts, int, int, error) {
 	sd := &seeder{k: k, ctx: ctx, m: s.Masters, ids: map[string]string{}, counts: Counts{}}
 	sd.ruleSet = s.Rules
 	if err := sd.readVAT(); err != nil {
-		return nil, 0, err
+		return nil, 0, 0, err
 	}
 	for _, r := range s.Seed.Records {
 		if err := sd.apply(r); err != nil {
-			return sd.counts, sd.rules, err
+			return sd.counts, sd.rules, sd.lists, err
 		}
 	}
 	if err := sd.guests(s.Seed.Names); err != nil {
-		return sd.counts, sd.rules, fmt.Errorf("guests: %w", err)
+		return sd.counts, sd.rules, sd.lists, fmt.Errorf("guests: %w", err)
 	}
 	if err := sd.verify(); err != nil {
-		return sd.counts, sd.rules, err
+		return sd.counts, sd.rules, sd.lists, err
 	}
-	return sd.counts, sd.rules, nil
+	// Builder Rules and lists come last: the seed itself is not held to
+	// them, and the lists have records to show from the first minute.
+	if err := sd.saveBuilderRules(s.Rules); err != nil {
+		return sd.counts, sd.rules, sd.lists, err
+	}
+	if err := sd.saveLists(s.Lists); err != nil {
+		return sd.counts, sd.rules, sd.lists, err
+	}
+	return sd.counts, sd.rules, sd.lists, nil
 }
 
 // verify lists every seeded Record Type and checks the stored count equals

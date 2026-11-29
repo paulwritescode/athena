@@ -1,0 +1,122 @@
+{
+  "comment": "Saved lists (F4) the sample ships. A list has no join, so each filters one Record Type; the RSVP carries its own guest and event links for that reason. audience is the exclusion a send ANDs into the list: the Desk's send sheet takes it in the Audience exclusion builder, and QueueMessages takes it as audience_tree.",
+  "lists": [
+    {
+      "name": "RSVP yes, details missing",
+      "recordType": "rsvp",
+      "columns": [
+        "guest",
+        "event",
+        "response",
+        "dietary",
+        "needs_parking",
+        "vehicle_registration"
+      ],
+      "tree": {
+        "root": {
+          "all": true,
+          "conditions": [
+            {
+              "field": "doc.response",
+              "op": "is",
+              "values": [
+                "yes"
+              ]
+            }
+          ],
+          "groups": [
+            {
+              "all": false,
+              "conditions": [
+                {
+                  "field": "doc.dietary",
+                  "op": "is_empty"
+                }
+              ],
+              "groups": [
+                {
+                  "all": true,
+                  "conditions": [
+                    {
+                      "field": "doc.needs_parking",
+                      "op": "is_checked"
+                    },
+                    {
+                      "field": "doc.vehicle_registration",
+                      "op": "is_empty"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Invited, not responded",
+      "recordType": "rsvp",
+      "columns": [
+        "guest",
+        "event",
+        "response"
+      ],
+      "tree": {
+        "root": {
+          "all": true,
+          "conditions": [
+            {
+              "field": "doc.response",
+              "op": "is",
+              "values": [
+                "invited"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Day-of schedule send",
+      "recordType": "rsvp",
+      "columns": [
+        "guest",
+        "event",
+        "response"
+      ],
+      "tree": {
+        "root": {
+          "all": true,
+          "conditions": [
+            {
+              "field": "doc.response",
+              "op": "is_any_of",
+              "values": [
+                "yes",
+                "maybe",
+                "invited"
+              ]
+            }
+          ]
+        }
+      },
+      "audience": {
+        "label": "Guests who have not responded do not get the day-of schedule",
+        "tree": {
+          "root": {
+            "all": true,
+            "conditions": [
+              {
+                "field": "doc.response",
+                "op": "is_not",
+                "values": [
+                  "invited"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

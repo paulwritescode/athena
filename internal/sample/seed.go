@@ -123,6 +123,7 @@ type seeder struct {
 	ruleSet    RuleSet
 	rulesSaved bool
 	rules      int
+	lists      int
 }
 
 // seedRecord is a created record with the revision a submit needs.
