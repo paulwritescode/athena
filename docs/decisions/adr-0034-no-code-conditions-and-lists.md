@@ -91,3 +91,5 @@ Implementation finds a canonical-subset gap that breaks round-trip, or a
 delivery provider arrives (queue → send semantics, address resolution,
 consent receipts). (The PDF-library trigger fired 2026-11-24: Stylus
 rejected maroto on size and cleared gopdf v0.38.6, now wired.)
+
+- **Amendment (ADR-0037, Proposed):** a before, after, on-or-before or on-or-after date condition may take the value `today`; it compiles to `today()` and parses back, so a saved list can ask for what is overdue. The Desk date input should show it as "Today".
