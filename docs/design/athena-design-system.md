@@ -57,6 +57,25 @@ Muted, earthy and distinguishable, ordered so series 1 and 2 differ in lightness
 
 With "Match accent" (the default charts choice), the chart colors derive from the accent through a tonal ramp; `--chart-1` follows it.
 
+### 2.5 Choosing a chart (Proposed, 2026-12-03)
+
+A screen describes its data and never names a chart. `web/src/components/charts/chartPicker.ts` picks one from the shape of the data and `ChartFor.vue` draws it. A chart that would mislead is not drawn: the answer is a plain figure or nothing.
+
+| Data shape | Chart |
+| --- | --- |
+| One measure over three or more time points that move | Line |
+| A running total over three or more dates | Area (the line with its fill) |
+| Two to six positive parts of one whole (status, share) | Donut with the total in the centre and a legend of five plus "Other" |
+| Many categories, categories that are not a whole, or negative values | Ranked bars, top rows plus "Other" |
+| Two measures over the same categories | Grouped bars (`--chart-1`, `--chart-2`) with a legend |
+| A part against its whole | Progress bar |
+| One figure with three or more recent points | Sparkline beside the figure |
+| Eight or more differing numbers | Histogram |
+| Fewer than three time points, one category, a value that never changes | The figure as text |
+| No points or all zeros | Nothing; the card says so in 12 px muted text |
+
+Colours come only from `--chart-1` to `--chart-5` (a sixth slice and "Other" take `--muted-foreground`), so every chart follows the Workspace accent and chart palette in both themes. Transitions honour reduced motion, and every chart also reads as text (summary label, figures, tooltips).
+
 ### 2.5 Status tokens
 
 | Token | Light | Dark | Use |

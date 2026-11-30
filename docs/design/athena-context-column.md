@@ -1,5 +1,5 @@
 # Athena context column
-**Status:** Implemented for Records 2026-11-30 (cards, properties, activity, row stepping, motion). Charts and the mini-metadata strip are specified here and not built yet. Part of [the desk philosophy](athena-desk-philosophy.md); surfaces and type sizes are defined there.
+**Status:** Implemented for Records 2026-11-30 (cards, properties, activity, row stepping, motion). The lines chart is built (see Charts); the mini-metadata strip is not. Part of [the desk philosophy](athena-desk-philosophy.md); surfaces and type sizes are defined there.
 **Source:** a side-by-side audit of Linear's project and issue windows, light and dark (three screenshots, 2026-11-30), measured as ratios because the captures are scaled. Sizes below are the values Athena adopts, chosen to match those ratios against Linear's published 13/12/11 px working scale.
 
 ## Amendment, 2026-12-02: one floating column
@@ -66,15 +66,14 @@ Linear's activity reads like a log written for a person: icon, "luna changed the
 - No avatars, no absolute dates, no day grouping in the card, no raw ids or request ids. Those belong to the full history on the record.
 - Five lines at most. The icon says the kind: plus (created), pencil (changed), check (submitted), undo (cancelled), bin (deleted).
 
-## Charts and minified metadata (planned, not built)
-Nothing in Records needs a chart yet, so none exists. When a Record Type exposes aggregates (C6 reports), the column gets one **Progress** card, built like Linear's:
-- Two or three figures side by side: an 8 px legend square in a chart token, a 12 px muted label, the figure in 13 px medium tabular.
-- Under them, a 6 px segmented bar using `--chart-1` to `--chart-5`, never raw colours, with every segment's figure also in text.
-- Optionally a two-segment toggle ("Assignees / Labels" in Linear, for example "By item / By location") that swaps the breakdown rows under the bar. The rows are icon, name, count at the right.
-- A sparkline is 24 px high, one series, no axes, with its latest figure in text beside it.
-- At most one chart card per column. When there is no data, the card says so in 12 px muted text with a link, as Linear's Milestones does.
-
-**Minified metadata** is a single strip of up to three items, 12 px with 14 px icons and 12 px between items: status, owner, and a date or amount. It appears under the record title, and may appear as the second line of a table row. Everything else stays in Properties.
+## Charts (2026-12-03, Proposed)
+A Record Type with child lines gets one chart card, built by `components/records/contextChart.ts` and drawn by `ChartFor.vue` (see the design system, section 2.5):
+- It charts only a measure that adds up: a line amount, else quantity times a unit price or cost. A unit price alone is never charted.
+- The lines must add up to the parent's own total field. When they do not, or when more lines exist than were loaded, no chart shows. A parent with no total field has nothing to contradict, so its lines chart.
+- Parts of the whole draw a donut with the total and its currency glyph in the centre and a legend of five rows plus "Other". Slices are named by the first human column of the line (the label field, a linked name, then text), never the unit or an id; the same name sums into one slice.
+- Lines with three or more dates draw a running total as an area. Fewer dates fall back to the parts view.
+- Every figure is grouped (10 000) and carries the currency glyph when the measure is money. Colours are `--chart-*` only.
+- At most one chart card per column. With nothing worth drawing the card is left out.
 
 ## Shadow
 White cards on the white canvas need a drop shadow to read as cards, and dark cards need one to lift off the canvas, so both themes carry it (`--context-card-shadow`):
