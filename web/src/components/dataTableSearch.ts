@@ -24,3 +24,28 @@ export function pluralScope(label: string): string {
 export function searchPlaceholderFor(label: string): string {
   return `${gloss('find').label} ${pluralScope(label)}…`
 }
+
+/** Most suggestions the search box shows. */
+export const MAX_SUGGESTIONS = 8
+/**
+ * Suggestions for what the user has typed, from the values on screen:
+ * distinct (ignoring case), values that start with the text first, then
+ * values that contain it, at most eight. A value equal to the text is left
+ * out because there is nothing left to complete.
+ */
+export function suggestValues(values: string[], query: string, max = MAX_SUGGESTIONS): string[] {
+  const needle = query.trim().toLowerCase()
+  if (needle === '') return []
+  const seen = new Set<string>()
+  const prefix: string[] = []
+  const inside: string[] = []
+  for (const raw of values) {
+    const value = raw.trim()
+    const lower = value.toLowerCase()
+    if (value === '' || lower === needle || seen.has(lower)) continue
+    seen.add(lower)
+    if (lower.startsWith(needle)) prefix.push(value)
+    else if (lower.includes(needle)) inside.push(value)
+  }
+  return [...prefix, ...inside].slice(0, max)
+}

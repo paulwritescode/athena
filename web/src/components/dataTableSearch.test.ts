@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createApp, h, nextTick, ref } from 'vue'
 import DataTableSearch from './DataTableSearch.vue'
-import { SEARCH_DEBOUNCE_MS, pluralScope, searchPlaceholderFor } from './dataTableSearch'
+import { SEARCH_DEBOUNCE_MS, pluralScope, searchPlaceholderFor, suggestValues } from './dataTableSearch'
 
 describe('search scope plural', () => {
   it('lowercases and pluralizes a type label', () => {
@@ -144,5 +144,19 @@ describe('table search box', () => {
     search.unmount()
     vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS * 2)
     expect(search.emitted).toEqual([])
+  })
+})
+describe('suggestValues', () => {
+  const values = ['Chicken feed', 'Cows', 'Hen house', 'chickens', 'Chickens', 'Church', '', 'Each']
+  it('lists prefix matches first, then substring matches, once each', () => {
+    expect(suggestValues(values, 'ch')).toEqual(['Chicken feed', 'chickens', 'Church', 'Each'])
+  })
+  it('stays empty without text and skips an exact match', () => {
+    expect(suggestValues(values, '  ')).toEqual([])
+    expect(suggestValues(values, 'cows')).toEqual([])
+  })
+  it('caps the list at eight', () => {
+    const many = Array.from({ length: 20 }, (_, i) => `Item ${i}`)
+    expect(suggestValues(many, 'item')).toHaveLength(8)
   })
 })

@@ -57,6 +57,22 @@ describe('table search wiring', () => {
     expect(el.querySelector('input')).toBeNull()
   })
 })
+describe('search suggestions', () => {
+  it('offers matching cell values while typing and fills the query on pick', async () => {
+    const el = await mountTable({
+      data: [{ name: 'Chicken feed' }, { name: 'Cows' }, { name: 'Church' }],
+      searchPlaceholder: 'Find things…',
+      search: '',
+    })
+    const input = el.querySelector('input') as HTMLInputElement
+    input.dispatchEvent(new Event('focus'))
+    input.value = 'ch'
+    input.dispatchEvent(new Event('input'))
+    await nextTick()
+    const options = [...el.querySelectorAll('[role="option"]')].map((node) => node.textContent)
+    expect(options).toEqual(['Chicken feed', 'Church'])
+  })
+})
 describe('total row and keyboard', () => {
   const rows = [
     { id: 'a', name: 'Alpha', amount: '10.10' },

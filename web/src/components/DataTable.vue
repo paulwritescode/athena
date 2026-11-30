@@ -55,6 +55,7 @@ import { chunkByKind, type ActionItem } from './actions'
 import { dataTableFeatures, type DataTableColumn } from './dataTableFeatures'
 import DataTableSearch from './DataTableSearch.vue'
 import { searchPlaceholderFor } from './dataTableSearch'
+import { Input } from '@/components/ui/input'
 import HelpHint from '@/copy/HelpHint.vue'
 import type { GlossaryKey } from '@/copy/glossary'
 import { footerLeftText, pageText, rowNumber, selectionText } from '@/dataTableModel'
@@ -336,6 +337,29 @@ const toggleColumns = computed(() => props.columns
     return { id, label: meta.label ?? (typeof column.header === 'string' ? column.header : id), visible: !hiddenIds.value.has(id) }
   })
   .filter((column) => column.id !== ''))
+// Search suggestions: distinct text values of the rows on screen (at most
+// 500 scanned), so typing completes from what the table shows.
+const searchValues = computed<string[]>(() => {
+  const values: string[] = []
+  const columns = table.getAllLeafColumns().filter((column) => column.accessorFn !== undefined)
+  for (const row of sortedRows.value.slice(0, 500)) {
+    for (const column of columns) {
+      const value = row.getValue(column.id)
+      if (typeof value === 'string' && value.trim() !== '' && value.length <= 80) values.push(value)
+    }
+  }
+  return values
+})
+// Filter popovers narrow their options as the user types.
+const filterQuery = ref<Record<string, string>>({})
+function visibleOptions(filter: TableFilter): TableFilterOption[] {
+  const needle = (filterQuery.value[filter.id] ?? '').trim().toLowerCase()
+  return needle === '' ? filter.options : filter.options.filter((option) => option.label.toLowerCase().includes(needle))
+}
+function toggleFirstMatch(filter: TableFilter) {
+  const first = visibleOptions(filter)[0]
+  if (first) toggleFilterValue(filter, first.value)
+}
 const showColumnsButton = computed(() => toggleColumns.value.length > 0)
 const visibleDataCount = computed(() => table.getAllColumns().length)
 
@@ -580,7 +604,7 @@ const activeFilterCount = computed(() => props.filters.reduce((count, filter) =>
         <ActionButton kind="quiet" density="row" label="Clear selection" icon="x" @press="clearSelection" />
       </template>
       <template v-else>
-        <DataTableSearch v-if="showSearch" :model-value="props.search" :placeholder="searchPlaceholderText" @update:model-value="emit('update:search', $event)" />
+        <DataTableSearch v-if="showSearch" :model-value="props.search" :placeholder="searchPlaceholderText" :suggestions="searchValues" @update:model-value="emit('update:search', $event)" />
         <div v-for="filter in filters" :key="filter.id" class="hidden min-[640px]:contents">
           <Popover>
             <PopoverTrigger as-child>
@@ -591,8 +615,18 @@ const activeFilterCount = computed(() => props.filters.reduce((count, filter) =>
               </Button>
             </PopoverTrigger>
             <PopoverContent align="start" class="w-56 p-1.5">
+              <Input
+                v-model="filterQuery[filter.id]"
+                type="text"
+                :placeholder="`Find ${filter.label.toLowerCase()}`"
+                :aria-label="`Find ${filter.label.toLowerCase()}`"
+                autocomplete="off"
+                class="mb-1.5 h-8"
+                @keydown.enter.prevent="toggleFirstMatch(filter)"
+              />
+              <p v-if="visibleOptions(filter).length === 0" class="text-muted-foreground px-2 py-2 text-sm">No match.</p>
               <ul class="grid gap-0.5">
-                <li v-for="option in filter.options" :key="option.value">
+                <li v-for="option in visibleOptions(filter)" :key="option.value">
                   <label class="hover:bg-muted flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-2 text-sm">
                     <Checkbox :model-value="filter.selected.includes(option.value)" @update:model-value="toggleFilterValue(filter, option.value)" />
                     <span class="min-w-0 flex-1 truncate">{{ option.label }}</span>
