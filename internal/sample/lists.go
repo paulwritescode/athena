@@ -18,6 +18,7 @@ type ListEntry struct {
 	Name       string          `json:"name"`
 	RecordType string          `json:"recordType"`
 	Columns    []string        `json:"columns"`
+	ShowOnHome bool            `json:"showOnHome"`
 	Tree       json.RawMessage `json:"tree"`
 	Audience   *ListAudience   `json:"audience"`
 }
@@ -79,7 +80,7 @@ func (s *seeder) saveLists(lists []ListEntry) error {
 		if err != nil {
 			return err
 		}
-		if _, err := s.k.Lists.SaveList(s.ctx, &athenav1.SaveListRequest{Name: entry.Name, RecordTypeKey: entry.RecordType, ConditionTree: tree, Columns: entry.Columns}); err != nil {
+		if _, err := s.k.Lists.SaveList(s.ctx, &athenav1.SaveListRequest{Name: entry.Name, RecordTypeKey: entry.RecordType, ConditionTree: tree, Columns: entry.Columns, ShowOnHome: entry.ShowOnHome}); err != nil {
 			return fmt.Errorf("save list %q: %w", entry.Name, err)
 		}
 		s.lists++

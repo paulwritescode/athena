@@ -257,7 +257,7 @@ func applyExtras(ctx context.Context, k *server.Kernel, s *Sample, report *Updat
 			report.Notes = append(report.Notes, fmt.Sprintf("list %q was not added: it names seeded records", entry.Name))
 			continue
 		}
-		if _, err := k.Lists.SaveList(ctx, &athenav1.SaveListRequest{Name: entry.Name, RecordTypeKey: entry.RecordType, ConditionTree: string(entry.Tree), Columns: entry.Columns}); err != nil {
+		if _, err := k.Lists.SaveList(ctx, &athenav1.SaveListRequest{Name: entry.Name, RecordTypeKey: entry.RecordType, ConditionTree: string(entry.Tree), Columns: entry.Columns, ShowOnHome: entry.ShowOnHome}); err != nil {
 			return fmt.Errorf("save list %q: %w", entry.Name, err)
 		}
 		report.Lists = append(report.Lists, entry.Name)

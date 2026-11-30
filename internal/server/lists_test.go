@@ -91,6 +91,29 @@ func TestListSaveGetListDelete(t *testing.T) {
 	requireCode(t, err, connect.CodeNotFound)
 }
 
+func TestListShowOnHome(t *testing.T) {
+	types, records := newServices(t)
+	listTestType(t, types)
+	svc := listService{recordService: records}
+	ctx := context.Background()
+	tree := `{"root":{"all":true,"conditions":[{"field":"doc.name","op":"is_not","values":["x"]}]}}`
+	saved, err := svc.SaveList(ctx, &athenav1.SaveListRequest{Name: "On home", RecordTypeKey: "guest", ConditionTree: tree, ShowOnHome: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := svc.GetList(ctx, &athenav1.GetListRequest{Id: saved.GetList().GetId()})
+	if err != nil || !got.GetList().GetShowOnHome() {
+		t.Fatalf("show_on_home not stored: %+v %v", got.GetList(), err)
+	}
+	again, err := svc.SaveList(ctx, &athenav1.SaveListRequest{Id: saved.GetList().GetId(), Name: "On home", RecordTypeKey: "guest", ConditionTree: tree, ExpectedRevision: 1})
+	if err != nil || again.GetList().GetShowOnHome() {
+		t.Fatalf("show_on_home not cleared: %+v %v", again.GetList(), err)
+	}
+	listed, err := svc.ListLists(ctx, &athenav1.ListListsRequest{RecordTypeKey: "guest"})
+	if err != nil || len(listed.GetLists()) != 1 || listed.GetLists()[0].GetShowOnHome() {
+		t.Fatalf("listed: %+v %v", listed.GetLists(), err)
+	}
+}
 func TestListSaveValidation(t *testing.T) {
 	types, records := newServices(t)
 	listTestType(t, types)

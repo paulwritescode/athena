@@ -1118,6 +1118,11 @@ func SystemMigrations() []store.Migration {
 				updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 			) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
 		)},
+		// Migration 27 adds show_on_home to saved lists: a list marked so
+		// shows as a count tile on the Home page (ADR-0034 amended, Proposed).
+		{Version: 27, Name: "list_show_on_home", Up: execAll(
+			`ALTER TABLE athena_lists ADD COLUMN IF NOT EXISTS show_on_home TINYINT(1) NOT NULL DEFAULT 0 AFTER columns`,
+		)},
 	}
 }
 

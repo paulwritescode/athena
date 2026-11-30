@@ -51,6 +51,8 @@ message SavedList {
   repeated string columns = 6;
   string owner = 7;
   int64 revision = 8;
+  // True shows the list as a count tile on the Home page.
+  bool show_on_home = 9;
 }
 
 message SaveListRequest {
@@ -61,6 +63,7 @@ message SaveListRequest {
   string condition_tree = 4;
   repeated string columns = 5;
   int64 expected_revision = 6;
+  bool show_on_home = 7;
 }
 
 message SaveListResponse {

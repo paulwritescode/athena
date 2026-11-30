@@ -386,6 +386,7 @@
     {
       "name": "Overdue invoices",
       "recordType": "sales_invoice",
+      "showOnHome": true,
       "columns": [
         "client",
         "due_date",
