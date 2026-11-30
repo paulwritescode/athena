@@ -1,24 +1,23 @@
 // DeskTopBar is the neutral header with a hairline inside the canvas card: the
-// breadcrumb on the left at every depth, then the Build/View switch, theme, notifications and the user menu on
+// breadcrumb on the left at every depth, then notifications and the user menu on
 // the right. The sidebar owns Search from 640 px up. Below 640 px the bar keeps
-// the mark, search, notifications and the avatar; the mode switch moves into the user menu.
+// the mark, search, notifications and the avatar; the mode switch lives in the user menu (above 640 px it sits in the sidebar).
 <script setup lang="ts">
-import { Moon, PanelLeft, Search, Sun } from '@/icons'
+import { PanelLeft, Search } from '@/icons'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import WorkspaceMark from '@/components/WorkspaceMark.vue'
 import { identity } from '@/identity'
 import Crumbs, { type Crumb } from './Crumbs.vue'
 import { Button } from '@/components/ui/button'
-import type { SessionUser } from '@/types'
+import type { Page, SessionUser } from '@/types'
 import type { ThemeMode } from '@/composables/useTheme'
 import type { NotificationTarget } from '@/notifications'
-import ModeSwitch from './ModeSwitch.vue'
 import NotificationsPopover from './NotificationsPopover.vue'
 import UserMenu from './UserMenu.vue'
 import type { PreviewState } from '@/composables/usePreview'
 
-defineProps<{ sidebarOpen: boolean; crumbs: Crumb[]; mode: 'build' | 'view'; canBuildDesk: boolean; user: SessionUser | null; isDark: boolean; themeMode: ThemeMode; themeLabel: string; workspaceName: string; preview: PreviewState; previewAllowed: boolean; previewDeniedReason: string }>()
-const emit = defineEmits<{ toggleSidebar: []; setMode: ['build' | 'view']; openPalette: []; toggleTheme: []; setTheme: [ThemeMode]; changePassword: []; signOut: []; navigateNotification: [NotificationTarget]; previewSelect: [name: string]; previewExit: []; previewRetry: [] }>()
+defineProps<{ sidebarOpen: boolean; crumbs: Crumb[]; mode: 'build' | 'view'; canBuildDesk: boolean; user: SessionUser | null; isDark: boolean; themeMode: ThemeMode; workspaceName: string; preview: PreviewState; previewAllowed: boolean; previewDeniedReason: string }>()
+const emit = defineEmits<{ toggleSidebar: []; setMode: ['build' | 'view']; openPalette: []; setTheme: [ThemeMode]; navigate: [page: Page]; changePassword: []; signOut: []; navigateNotification: [NotificationTarget]; previewSelect: [name: string]; previewExit: []; previewRetry: [] }>()
 </script>
 
 <template>
@@ -38,12 +37,8 @@ const emit = defineEmits<{ toggleSidebar: []; setMode: ['build' | 'view']; openP
       <Button variant="ghost" size="icon-sm" class="min-[640px]:hidden" aria-label="Search pages and actions" @click="emit('openPalette')">
         <Search class="size-4" aria-hidden="true" />
       </Button>
-      <ModeSwitch v-if="canBuildDesk" class="hidden min-[640px]:flex" :model-value="mode" @update:model-value="(next) => emit('setMode', next)" />
-      <Button variant="ghost" size="icon-sm" class="hidden min-[640px]:inline-flex" :aria-label="`Theme ${themeLabel}, switch theme`" @click="emit('toggleTheme')">
-        <component :is="isDark ? Sun : Moon" class="size-4" aria-hidden="true" />
-      </Button>
       <NotificationsPopover @navigate="(target) => emit('navigateNotification', target)" />
-      <UserMenu v-if="user" :user="user" :is-dark="isDark" :theme-mode="themeMode" :mode="mode" :can-build-desk="canBuildDesk" :preview="preview" :preview-allowed="previewAllowed" :preview-denied-reason="previewDeniedReason" @set-mode="(next) => emit('setMode', next)" @set-theme="(next) => emit('setTheme', next)" @change-password="emit('changePassword')" @sign-out="emit('signOut')" @preview-select="(name) => emit('previewSelect', name)" @preview-exit="emit('previewExit')" @preview-retry="emit('previewRetry')" />
+      <UserMenu v-if="user" :user="user" :is-dark="isDark" :theme-mode="themeMode" :mode="mode" :can-build-desk="canBuildDesk" :preview="preview" :preview-allowed="previewAllowed" :preview-denied-reason="previewDeniedReason" @set-mode="(next) => emit('setMode', next)" @set-theme="(next) => emit('setTheme', next)" @navigate="(page) => emit('navigate', page)" @change-password="emit('changePassword')" @sign-out="emit('signOut')" @preview-select="(name) => emit('previewSelect', name)" @preview-exit="emit('previewExit')" @preview-retry="emit('previewRetry')" />
     </div>
   </header>
 </template>

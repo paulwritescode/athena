@@ -23,7 +23,6 @@ async function mountBar(canBuildDesk: boolean): Promise<string> {
     user: { username: 'pat', displayName: 'Pat', owner: false, systemPermissions: [] },
     isDark: false,
     themeMode: 'light',
-    themeLabel: 'Light',
     workspaceName: 'Gravitus',
     preview: { roles: { value: [] }, rolesState: { value: 'ready' }, previewName: { value: '' }, previewing: { value: false }, role: { value: null } },
     previewAllowed: false,
@@ -36,15 +35,13 @@ async function mountBar(canBuildDesk: boolean): Promise<string> {
   await nextTick()
   return el.textContent ?? ''
 }
-describe('Build and View switch', () => {
-  it('is hidden from everyone without the build permission', async () => {
-    const text = await mountBar(false)
-    expect(text).not.toContain('Build')
-    expect(text).not.toContain('View')
-  })
-  it('shows for people who hold it', async () => {
-    const text = await mountBar(true)
-    expect(text).toContain('Build')
-    expect(text).toContain('View')
+describe('top bar', () => {
+  it('carries no Build and View switch or theme toggle for anyone', async () => {
+    for (const canBuild of [false, true]) {
+      const el = await mountBar(canBuild)
+      expect(el).not.toContain('Build')
+      expect(el).not.toContain('View')
+      expect(document.querySelector('[aria-label^="Theme"]')).toBeNull()
+    }
   })
 })

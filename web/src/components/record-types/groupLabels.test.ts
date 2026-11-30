@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { effectiveLabel, existingLabels, groupByLabel, groupTypesByLabel } from './groupLabels'
+import { effectiveLabel, existingLabels, groupByLabel, groupTypesByLabel, needsSubCaptions, orderBySub, subGroupOf } from './groupLabels'
 import type { RecordType } from '@/types'
 
 const type = (name: string, group_label?: string, extra: Partial<RecordType> = {}) => ({ name, label: name, group_label, ...extra }) as unknown as RecordType
@@ -29,5 +29,19 @@ describe('sidebar labels', () => {
     const { groups, rest } = groupTypesByLabel(types)
     expect(groups.map((g) => [g.label, g.types.map((t) => t.name)])).toEqual([['Billing', ['invoice', 'invoice_line']], ['Guests', ['guest']]])
     expect(rest.map((t) => t.name)).toEqual(['setting'])
+  })
+})
+
+describe('sub groups under a label', () => {
+  it('names the kind of each Record Type', () => {
+    expect(['master', 'setting', 'document', 'child'].map((kind) => subGroupOf({ kind } as RecordType))).toEqual(['Records', 'Records', 'Documents', 'Lines'])
+  })
+  it('orders runs Records, Documents, Lines, Reports and keeps order inside a run', () => {
+    const items = [{ sub: 'Reports', n: 1 }, { sub: 'Lines', n: 2 }, { sub: 'Records', n: 3 }, { sub: 'Documents', n: 4 }, { sub: 'Records', n: 5 }]
+    expect(orderBySub(items).map((item) => item.n)).toEqual([3, 5, 4, 2, 1])
+  })
+  it('shows captions only when a group holds two or more kinds', () => {
+    expect(needsSubCaptions(['Records', 'Records'])).toBe(false)
+    expect(needsSubCaptions(['Records', 'Reports'])).toBe(true)
   })
 })

@@ -10,9 +10,10 @@ import { FocusScope } from 'reka-ui'
 import WorkspaceMark from '@/components/WorkspaceMark.vue'
 import { identity } from '@/identity'
 import { House, ListFilter, Search } from '@/icons'
+import ModeSwitch from '@/components/shell/ModeSwitch.vue'
 import SidebarCaption from '@/components/shell/SidebarCaption.vue'
 import SidebarEdge from '@/components/shell/SidebarEdge.vue'
-import { groupTypesByLabel } from '@/components/record-types/groupLabels'
+import { groupTypesByLabel, needsSubCaptions, orderBySub, subGroupOf } from '@/components/record-types/groupLabels'
 import { loadRecentTypes, pushRecentType, saveRecentTypes } from '@/components/shell/recentRecordTypes'
 import PreviewAsGroup from '@/components/shell/PreviewAsGroup.vue'
 import type { PreviewState } from '@/composables/usePreview'
@@ -43,9 +44,13 @@ const props = defineProps<{
   // Every saved list the person can read, across Record Types.
   savedLists: SavedList[]
 }>()
-const emit = defineEmits<{ home: []; navigate: [page: Page]; recordType: [name: string]; toggle: []; openPalette: []; savedList: [list: SavedList]; previewSelect: [name: string]; previewExit: []; previewRetry: [] }>()
+const emit = defineEmits<{ home: []; navigate: [page: Page]; setMode: ['build' | 'view']; recordType: [name: string]; toggle: []; openPalette: []; savedList: [list: SavedList]; previewSelect: [name: string]; previewExit: []; previewRetry: [] }>()
 
-const buildGroups = computed(() => visibleBuildGroups(props.canBuild, props.permissions))
+// Access, Settings and Setup live in the user menu, not here.
+const userMenuPages = new Set<Page>(['access', 'settings', 'setup'])
+const buildGroups = computed(() => visibleBuildGroups(props.canBuild, props.permissions)
+  .map((group) => ({ ...group, entries: group.entries.filter((entry) => !userMenuPages.has(entry.key)) }))
+  .filter((group) => group.entries.length > 0))
 // Build groups carry a quiet tint of their own: define blue, operate teal, administer violet.
 function groupTint(key: string): string {
   return key === 'operate' ? 'var(--tint-teal)' : key === 'administer' ? 'var(--tint-violet)' : 'var(--tint-blue)'
@@ -58,7 +63,7 @@ const headedBuildGroups = computed(() =>
 // People without the build permission never see Build or its words. The pages
 // their other permissions open (Ledger, Access, Files, Rules) are listed
 // under "Manage" in the same sidebar, in everyday places.
-const manageEntries = computed(() => props.canBuild ? [] : visibleBuildEntries(false, props.permissions).filter((entry) => entry.key !== 'reports' && entry.key !== 'overview'))
+const manageEntries = computed(() => props.canBuild ? [] : visibleBuildEntries(false, props.permissions).filter((entry) => entry.key !== 'reports' && entry.key !== 'overview' && !userMenuPages.has(entry.key)))
 const viewStubEntries = computed(() => {
   const stubs = [...visibleViewStubs()]
   const reports = pageEntry('reports')
@@ -104,10 +109,10 @@ function countOf(type: RecordType): string | null {
 // View groups say what each thing is: Records are what people work with,
 // Saved lists are questions already asked of a Record Type, Related records
 // are the lines that belong to another record, Settings hold one record each.
-type SidebarItem = { key: string; label: string; hint: string; count: string | null; icon: Component; tint: string; typeName: string; active: boolean; list: SavedList | null }
-type SidebarSection = { key: string; label: string; items: SidebarItem[] }
+type SidebarItem = { sub: string; key: string; label: string; hint: string; count: string | null; icon: Component; tint: string; typeName: string; active: boolean; list: SavedList | null }
+type SidebarSection = { key: string; label: string; items: SidebarItem[]; captions: boolean }
 function typeItem(type: RecordType, hint = ''): SidebarItem {
-  return { key: `type:${type.name}`, label: type.label, hint, count: countOf(type), icon: recordTypeIconFor(type), tint: recordTypeTintVar(type), typeName: type.name, active: type.name === props.activeRecordType, list: null }
+  return { sub: subGroupOf(type), key: `type:${type.name}`, label: type.label, hint, count: countOf(type), icon: recordTypeIconFor(type), tint: recordTypeTintVar(type), typeName: type.name, active: type.name === props.activeRecordType, list: null }
 }
 // The sidebar's groups are the labels people gave their Record Types, and
 // nothing else: each label holds its Record Types (child lines under their
@@ -122,12 +127,13 @@ const viewSections = computed<SidebarSection[]>(() => {
     const names = new Set(members.map((type) => type.name))
     return props.savedLists
       .filter((list) => names.has(list.recordTypeKey))
-      .map((list): SidebarItem => ({ key: `list:${list.id}`, label: list.name, hint: byName.get(list.recordTypeKey)?.label ?? '', count: null, icon: ListFilter, tint: 'var(--tint-rose)', typeName: list.recordTypeKey, active: false, list }))
+      .map((list): SidebarItem => ({ sub: 'Reports', key: `list:${list.id}`, label: list.name, hint: byName.get(list.recordTypeKey)?.label ?? '', count: null, icon: ListFilter, tint: 'var(--tint-rose)', typeName: list.recordTypeKey, active: false, list }))
   }
   const section = (key: string, label: string, members: RecordType[]): SidebarSection => ({
     key,
     label,
-    items: [...members.map((type) => typeItem(type, partOf(type))), ...listItems(members)],
+    items: orderBySub([...members.map((type) => typeItem(type, partOf(type))), ...listItems(members)]),
+    captions: needsSubCaptions([...members.map(subGroupOf), ...listItems(members).map(() => 'Reports')]),
   })
   const sections = groups.map((group) => section(`label:${group.label.toLowerCase()}`, group.label, group.types))
   if (rest.length > 0) sections.push(section('records', groups.length > 0 ? 'Other' : 'Records', rest))
@@ -186,12 +192,13 @@ function badge(entry: PageEntry): string | null {
     <Sidebar ref="sidebarRef" variant="inset" collapsible="icon" :class="overlay ? 'z-30' : undefined">
       <SidebarHeader class="gap-3 px-3 pt-3 pb-1 group-data-[collapsible=icon]:px-2">
         <button class="hover:bg-sidebar-accent focus-visible:ring-ring flex w-full items-center gap-2.5 rounded-xl p-1.5 text-left outline-none transition-colors focus-visible:ring-2 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-1" aria-label="Athena home" @click="goHome()">
-          <span class="bg-background flex size-8 shrink-0 items-center justify-center rounded-lg border"><WorkspaceMark :height="20" /></span>
+          <span class="flex size-8 shrink-0 items-center justify-center"><WorkspaceMark :height="24" /></span>
           <span class="min-w-0 group-data-[collapsible=icon]:hidden">
             <span class="block truncate text-sm leading-tight font-semibold">{{ identity.displayName || workspaceName || 'Athena' }}</span>
             <span class="text-muted-foreground block truncate text-xs leading-tight">{{ identity.displayName && workspaceName && identity.displayName !== workspaceName ? workspaceName : mode === 'build' && canBuild ? 'Build mode' : 'Workspace' }}</span>
           </span>
         </button>
+        <ModeSwitch v-if="canBuild" :model-value="mode" @update:model-value="(next) => emit('setMode', next)" />
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton variant="outline" tooltip="Search" class="text-muted-foreground" @click="emit('openPalette')">
@@ -302,7 +309,8 @@ function badge(entry: PageEntry): string | null {
             <CollapsibleContent class="mt-2">
               <SidebarGroupContent>
                 <SidebarMenu>
-                  <SidebarMenuItem v-for="item in section.items" :key="item.key">
+                  <SidebarMenuItem v-for="(item, index) in section.items" :key="item.key">
+                    <p v-if="section.captions && (index === 0 || section.items[index - 1]?.sub !== item.sub)" class="text-sidebar-foreground/50 px-3 pt-2 pb-1 text-[11px] font-medium group-data-[collapsible=icon]:hidden">{{ item.sub }}</p>
                     <SidebarMenuButton :is-active="item.active" :tooltip="item.hint ? `${item.label} · ${item.hint}` : item.label" :class="item.hint ? 'h-auto py-1.5' : undefined" :style="{ '--icon-tint': item.tint }" @click="pickItem(item)">
                       <component :is="item.icon" aria-hidden="true" />
                       <span class="flex min-w-0 flex-col">

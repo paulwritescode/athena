@@ -51,3 +51,18 @@ export function groupTypesByLabel(types: RecordType[]): { groups: { label: strin
   const { groups, rest } = groupByLabel(labelled)
   return { groups: groups.map((group) => ({ label: group.label, types: group.items.map((item) => item.type) })), rest: rest.map((item) => item.type) }
 }
+export type SubGroup = 'Records' | 'Documents' | 'Lines' | 'Reports'
+const SUB_ORDER: SubGroup[] = ['Records', 'Documents', 'Lines', 'Reports']
+/** The kind of thing a Record Type is, for the captions inside a label group. */
+export function subGroupOf(type: Pick<RecordType, 'kind'>): SubGroup {
+  return type.kind === 'document' ? 'Documents' : type.kind === 'child' ? 'Lines' : 'Records'
+}
+/** Stable sort of sidebar items into Records, Documents, Lines, Reports runs. */
+export function orderBySub<T extends { sub: string }>(items: T[]): T[] {
+  const rank = (item: T) => SUB_ORDER.indexOf(item.sub as SubGroup)
+  return items.map((item, i) => ({ item, i })).sort((a, b) => rank(a.item) - rank(b.item) || a.i - b.i).map(({ item }) => item)
+}
+/** Whether a group holds two or more kinds, so captions are worth showing. */
+export function needsSubCaptions(subs: string[]): boolean {
+  return new Set(subs).size > 1
+}
