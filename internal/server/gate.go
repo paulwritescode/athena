@@ -117,6 +117,8 @@ var procedurePolicies = map[string]policy{
 	athenav1connect.RecordServiceLookupRecordsProcedure:      {kind: policyRecord, action: auth.ActionRead},
 	athenav1connect.RecordServicePreviewRecordProcedure:      {kind: policyRecord, action: auth.ActionRead},
 	athenav1connect.RecordServiceEvaluateExpressionProcedure: {kind: policyRecord, action: auth.ActionRead},
+	// The handler also checks create (and submit) on the Record Type the action creates.
+	athenav1connect.RecordServiceRunRecordActionProcedure:    {kind: policyRecord, action: auth.ActionRead},
 	athenav1connect.RecordServiceCreateRecordProcedure:       {kind: policyRecord, action: auth.ActionCreate},
 	athenav1connect.RecordServiceUpdateRecordProcedure:       {kind: policyRecord, action: auth.ActionWrite},
 	athenav1connect.RecordServiceDeleteRecordProcedure:       {kind: policyRecord, action: auth.ActionDelete},

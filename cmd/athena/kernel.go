@@ -47,7 +47,7 @@ const auditUsage = `usage: athena audit verify|anchor [--anchor seq:hash] [--wor
 Examples:
   athena audit verify --workspace demo
   athena audit anchor --workspace demo >> anchor.log`
-const recordsUsage = `usage: athena records list|lookup|create|delete|submit|cancel|amend|versions|activity|history <record-type> [--workspace slug] [--json]
+const recordsUsage = `usage: athena records list|lookup|create|action|delete|submit|cancel|amend|versions|activity|history <record-type> [--workspace slug] [--json]
   list <record-type>            list Records; child Record Types take [--parent id]; [--filter expr]
                                 keeps the Records for which the expression is true
   lookup <record-type> [text]   find Records by display label, as the desk pickers do; [--limit N]
@@ -55,6 +55,10 @@ const recordsUsage = `usage: athena records list|lookup|create|delete|submit|can
   create <record-type>          create a Record from --values '{"field":"value"}' (text, true, false or null);
                                 child Record Types also take --parent id; [--name text] sets a manual
                                 name when the Record Type allows it
+  action <record-type> <id> <action-key> [--values '{"field":"value"}'] [--operation-id uuid]
+                                run one of the Record Type's actions: it creates the linked Record
+                                (and submits it when the action says so); the same --operation-id
+                                returns the first result instead of creating another
   delete <record-type> <id> --revision N
                                 soft-delete a master Record, or remove one of another kind
   submit|cancel|amend <record-type> <id> --revision N
@@ -231,10 +235,10 @@ func recordsCommand(args []string, out io.Writer) error {
 		return nil
 	}
 	sub, args := args[0], args[1:]
-	want := map[string]int{"list": 1, "lookup": 1, "create": 1, "delete": 2, "submit": 2, "cancel": 2, "amend": 2, "versions": 2, "activity": 2, "history": 2}
+	want := map[string]int{"list": 1, "lookup": 1, "create": 1, "action": 3, "delete": 2, "submit": 2, "cancel": 2, "amend": 2, "versions": 2, "activity": 2, "history": 2}
 	n, ok := want[sub]
 	if !ok {
-		return fmt.Errorf("unknown records command %q; use list, lookup, create, delete, submit, cancel, amend, versions, activity or history", sub)
+		return fmt.Errorf("unknown records command %q; use list, lookup, create, action, delete, submit, cancel, amend, versions, activity or history", sub)
 	}
 	positional, args, err := leadingArgs(args, n)
 	if err != nil {
@@ -252,6 +256,7 @@ func recordsCommand(args []string, out io.Writer) error {
 	values := flags.String("values", "", "field values as a JSON object (create)")
 	revision := flags.Int64("revision", 0, "revision of the Record you last saw (delete, submit, cancel, amend)")
 	name := flags.String("name", "", "manual document name (create)")
+	operationID := flags.String("operation-id", "", "UUID that names this attempt, so a repeat returns the first result (action)")
 	limit := flags.Int("limit", 20, "most items to print (lookup)")
 	ids := flags.String("ids", "", "comma-separated Record IDs to resolve (lookup)")
 	filter := flags.String("filter", "", "expression a Record must satisfy, such as 'doc.total > dec(\"100\")' (list)")
@@ -262,7 +267,7 @@ func recordsCommand(args []string, out io.Writer) error {
 		return fmt.Errorf("unexpected argument %q", flags.Arg(0))
 	}
 	var fieldValues map[string]*athenav1.FieldValue
-	if sub == "create" {
+	if sub == "create" || sub == "action" {
 		if fieldValues, err = parseValues(*values); err != nil {
 			return err
 		}
@@ -328,6 +333,20 @@ func recordsCommand(args []string, out io.Writer) error {
 		if res.GetNextPageToken() != "" {
 			fmt.Fprintln(out, "More Records exist; use --json and a narrower view, or the desk.")
 		}
+		return nil
+	case "action":
+		res, err := kernel.Records.RunRecordAction(ctx, &athenav1.RunRecordActionRequest{RecordTypeKey: positional[0], Id: positional[1], ActionKey: positional[2], Values: fieldValues, OperationId: *operationID})
+		if err != nil {
+			return rpcError(err)
+		}
+		if *asJSON {
+			return writeProto(out, res)
+		}
+		verb := "Created"
+		if res.GetReplayed() {
+			verb = "Already created"
+		}
+		fmt.Fprintf(out, "%s %s (%s).\n", verb, res.GetRecord().GetId(), lifecycle.State(res.GetRecord().GetDocstate()))
 		return nil
 	case "create":
 		res, err := kernel.Records.CreateRecord(ctx, &athenav1.CreateRecordRequest{RecordTypeKey: positional[0], Values: fieldValues, ParentId: *parent, Name: *name})

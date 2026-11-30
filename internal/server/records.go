@@ -149,11 +149,16 @@ func (s recordService) ListRecords(ctx context.Context, req *athenav1.ListRecord
 		if err != nil {
 			return nil, internalError("read record", err)
 		}
-		maskRecord(hidden, record)
 		records = append(records, record)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, internalError("list records", err)
+	}
+	if err := fillLive(ctx, s.db, recordType, records...); err != nil {
+		return nil, err
+	}
+	for _, record := range records {
+		maskRecord(hidden, record)
 	}
 	res := &athenav1.ListRecordsResponse{Total: total}
 	if len(records) > pageSize {
@@ -178,6 +183,9 @@ func (s recordService) GetRecord(ctx context.Context, req *athenav1.GetRecordReq
 	}
 	record, err := s.load(ctx, recordType, req.GetId())
 	if err != nil {
+		return nil, err
+	}
+	if err := fillLive(ctx, s.db, recordType, record); err != nil {
 		return nil, err
 	}
 	maskRecord(hiddenFields(p, recordType), record)
@@ -1325,10 +1333,15 @@ func bindValuesInner(recordType recordTypeDefinition, values map[string]*athenav
 	var args []any
 	for _, field := range recordType.Fields {
 		value, present := values[field.Name]
-		if field.Formula != "" {
+		if field.Formula != "" || field.Rollup != nil {
 			// The kernel stores the result; a client may only echo an empty value.
 			if arg, err := fieldArgument(field, value); present && (err != nil || arg != nil) {
 				return nil, nil, invalid(fmt.Sprintf("%s is calculated and cannot be set", field.Label))
+			}
+			if field.Rollup != nil && creating {
+				// A new Record starts at zero, so formulas that read the total work.
+				columns = append(columns, dialect.QuoteIdent(field.Name))
+				args = append(args, rollupZero(field))
 			}
 			continue
 		}

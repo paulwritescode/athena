@@ -293,6 +293,10 @@ func (s recordService) transition(ctx context.Context, requestID string, action 
 	if err := s.fireSteps(ctx, steps, event, 1, len(steps)); err != nil {
 		return nil, err
 	}
+	// Rollups move before posting so a refused cap rolls everything back.
+	if err := s.maintainRollups(ctx, tx, recordType, id, action, requestID); err != nil {
+		return nil, err
+	}
 	// Posting runs last inside the transaction, after the hooks accepted the
 	// business action: the voucher revision, ledger rows, balance deltas,
 	// audit event, operation result and outbox row commit together (R6.5), and
@@ -633,7 +637,7 @@ func copiedValues(recordType recordTypeDefinition, record *athenav1.Record) map[
 	values := map[string]*athenav1.FieldValue{}
 	for _, field := range recordType.Fields {
 		value := record.GetValues()[field.Name]
-		if field.NoCopy || field.Unique || field.ReadOnly || value == nil || value.GetNullValue() || value.GetKind() == nil {
+		if field.NoCopy || field.Unique || field.ReadOnly || field.Rollup != nil || value == nil || value.GetNullValue() || value.GetKind() == nil {
 			continue
 		}
 		values[field.Name] = value
@@ -661,7 +665,7 @@ func forAmend(def recordTypeDefinition) recordTypeDefinition {
 // fields are checked when they are calculated.
 func requireFilled(def recordTypeDefinition, record *athenav1.Record) error {
 	for _, field := range def.Fields {
-		if !field.Required || field.Formula != "" {
+		if !field.Required || field.Formula != "" || field.Rollup != nil {
 			continue
 		}
 		if value := record.GetValues()[field.Name]; value == nil || value.GetNullValue() || value.GetKind() == nil {

@@ -48,7 +48,7 @@ func ruleRefs(d recordTypeDefinition) rules.Refs {
 	}
 	for _, field := range d.Fields {
 		refs.Doc[field.Name] = true
-		if field.Formula == "" {
+		if field.Formula == "" && field.Rollup == nil {
 			refs.Writable[field.Name] = true
 		}
 	}
@@ -598,8 +598,8 @@ func (h *ruleHost) Set(key string, value any) error {
 	if hiddenFields(h.principal, *h.def)[key] {
 		return hostError("permission_denied", fmt.Errorf("you do not have permission to change %s", field.Label))
 	}
-	if field.Formula != "" {
-		return hostError("invalid_field", fmt.Errorf("%s is calculated by its formula", field.Label))
+	if field.Formula != "" || field.Rollup != nil {
+		return hostError("invalid_field", fmt.Errorf("%s is calculated by the kernel", field.Label))
 	}
 	fv, err := fieldFromRule(field, value)
 	if err != nil {
