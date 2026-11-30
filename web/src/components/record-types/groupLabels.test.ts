@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { effectiveLabel, existingLabels, groupByLabel, groupTypesByLabel, needsSubCaptions, orderBySub, subGroupOf } from './groupLabels'
+import { effectiveLabel, existingLabels, groupByLabel, groupTypesByLabel, labelCounts, needsSubCaptions, orderBySub, planAssign, planCreate, planDelete, planRename, subGroupOf, validateLabel } from './groupLabels'
 import type { RecordType } from '@/types'
 
 const type = (name: string, group_label?: string, extra: Partial<RecordType> = {}) => ({ name, label: name, group_label, ...extra }) as unknown as RecordType
@@ -43,5 +43,42 @@ describe('sub groups under a label', () => {
   it('shows captions only when a group holds two or more kinds', () => {
     expect(needsSubCaptions(['Records', 'Records'])).toBe(false)
     expect(needsSubCaptions(['Records', 'Reports'])).toBe(true)
+  })
+})
+describe('managing labels', () => {
+  const types = [type('hen', 'Chickens'), type('egg', 'chickens'), type('cow', 'Cows'), type('feed')]
+  it('validates like the server', () => {
+    expect(validateLabel('  Chicken  ')).toEqual({ ok: true, value: 'Chicken' })
+    expect(validateLabel('   ').ok).toBe(false)
+    expect(validateLabel('a'.repeat(40)).ok).toBe(true)
+    expect(validateLabel('a'.repeat(41)).ok).toBe(false)
+    expect(validateLabel('bad\u0007').ok).toBe(false)
+  })
+  it('counts labels with their types', () => {
+    expect(labelCounts(types).map((row) => [row.label, row.types.map((t) => t.name)])).toEqual([['Chickens', ['hen', 'egg']], ['Cows', ['cow']]])
+  })
+  it('creates on picked types and refuses duplicates and empty picks', () => {
+    const plan = planCreate(types, ' Pigs ', ['feed'])
+    expect(plan.ok && plan.save.map((t) => [t.name, t.group_label])).toEqual([['feed', 'Pigs']])
+    expect(planCreate(types, 'COWS', ['feed']).ok).toBe(false)
+    expect(planCreate(types, 'Pigs', []).ok).toBe(false)
+    expect(planCreate(types, '', ['feed']).ok).toBe(false)
+  })
+  it('renames every carrier, allows a capitals-only change, refuses another label\'s name', () => {
+    const plan = planRename(types, 'Chickens', 'Hens')
+    expect(plan.ok && plan.save.map((t) => [t.name, t.group_label])).toEqual([['hen', 'Hens'], ['egg', 'Hens']])
+    const caps = planRename(types, 'Cows', 'COWS')
+    expect(caps.ok && caps.save.map((t) => t.group_label)).toEqual(['COWS'])
+    expect(planRename(types, 'Cows', 'chickens').ok).toBe(false)
+  })
+  it('deletes by clearing the label and keeping the types', () => {
+    const plan = planDelete(types, 'chickens')
+    expect(plan.ok && plan.save.map((t) => [t.name, t.group_label])).toEqual([['hen', ''], ['egg', '']])
+    expect(planDelete(types, 'Nothing').ok).toBe(false)
+  })
+  it('assigns by diff: adds, clears and skips unchanged', () => {
+    const plan = planAssign(types, 'Chickens', ['hen', 'feed'])
+    expect(plan.ok && plan.save.map((t) => [t.name, t.group_label])).toEqual([['egg', ''], ['feed', 'Chickens']])
+    expect(planAssign(types, 'Cows', ['cow']).ok).toBe(false)
   })
 })
