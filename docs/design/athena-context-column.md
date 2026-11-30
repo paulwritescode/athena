@@ -24,6 +24,8 @@ A page-owned region to the right of the work. It exists only while a page has so
 ## Sections, in order
 Information is grouped by what a person does with it: the thing and its facts together, then what happened to it.
 1. **The record card.** The **title bar** (36 px) says where you are and holds every control, in the same place on every record: list icon and name (12 px medium), the row position ("1 of 25"), step up, step down, the one primary action **Open** (a 24 px filled button, right of the steppers), then close. Under a hairline: the record's name (15 px semibold), its status badge, and its **Properties** (collapsible, label and value rows). The name and its properties are one card; nothing about who edited sits between them.
+   The same card holds the **Record actions slot** under the status badge (ADR-0037, Proposed): a Record Type's actions, such as "Receive payment", as secondary buttons. An action shows only while its visible condition holds and is disabled with its reason (for example "This invoice is fully paid.") while its disabled condition holds. It opens a short dialog (a drawer on narrow screens) with the few fields that are not fixed, and the result is a toast. The same buttons sit in the record page header.
+1a. **Payments.** For a Record Type with a capped rollup field, a card after the record card: the status badge, when it falls due ("Due in 5 days", "3 days overdue", in the destructive colour with the words), a paid-against-total bar in the first chart colour, paid, remaining and total in money form, and up to five recent payments. Everything is chosen by field attributes (rollup, cap field, live Number and Enum), never by field names.
 2. **Image or Images.** A figure per image field, 4:3, contained, with its alt text as the caption. Not collapsible.
 3. **Activity.** Who last edited comes first as one muted line ("Last edited 4h ago by Amina"), then the last five events. "See all" at the far right of the title row opens the record's full history.
 4. **Progress (planned).** Mini figures and a breakdown, below.
@@ -83,7 +85,7 @@ White cards on the white canvas need a drop shadow to read as cards, and dark ca
 ## Motion
 Per the desk philosophy: transform and opacity only, ease-out to enter, reduced motion honoured by the global rule.
 - The panel enters with opacity 0 to 1 and an 8 px slide from the right, 180 ms.
-- Selecting another row fades the cards out then in, 120 ms.
+- Selecting another row changes only what the column shows: the column stays mounted, the last record stays until the next one has loaded (a row on another page is fetched), and the content inside fades from 35% to full opacity in 120 ms. There is no empty frame between two records.
 - A card collapses by animating its grid row height, 180 ms; its chevron rotates over the same time.
 - Hover and colour changes take 120 ms.
 - Leaving is immediate. Nothing in the column loops or bounces.

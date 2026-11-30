@@ -48,6 +48,7 @@ spec are in `.agents/tasks/beta-f4/design.md` (draft).
   honest "Queued" label until a provider lands). The audience exclusion
   is a saved condition on the send (confirm-sheet counts, envelope
   records the query); F5 owns the sample rule, no domain seeding here.
+- Amendment (client-scope-payments, Proposed): migration 27 adds `show_on_home` to `athena_lists`. A list marked so shows on the Home page as a count tile that opens the list. It changes no permission: the count runs through `ListRecords` with the caller's Grants and scope.
 - Permissions: lists follow type read Grants; editing lists needs
   `build`; queueing needs read plus the new `lists:send` system
   permission (declared in `procedurePolicies` and the Roles UI).

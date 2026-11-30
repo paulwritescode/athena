@@ -373,3 +373,9 @@ Every data table in the Desk is the shared `DataTable` and looks the same. Refer
 - All states seen: empty, loading, error, permission denied, long content, disabled with reason.
 - No hard-coded color, spacing or font value (grep for `#`, `rgb(`, `px` outside tokens).
 - Copy read aloud: does a new user understand it?
+
+## Payments and steady context column (Proposed, ADR-0037)
+- Record actions are `ActionButton`s in one fixed slot (the record page header and the context column's record card), secondary kind, disabled with a reason. Results are Sonner toasts; a refusal such as overpayment also shows in the dialog.
+- The paid-against-total bar is `web/src/components/charts/ProgressBar.vue`: a muted track and a fill in `--chart-1`, with the meaning also in words.
+- Home shows a saved list marked "show on Home" (`show_on_home`) as a count tile beside the biggest lists. The count is the list's own, and the tile opens the list.
+- The right context column stays mounted while the selected record changes; see `docs/design/athena-context-column.md`, Motion.
