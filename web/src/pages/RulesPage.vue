@@ -359,18 +359,18 @@ const ruleColumns = [
     cell: ({ row }: { row: { original: Rule } }) => row.original.definition?.ruleType ?? '',
   },
   {
-    id: 'recordType', header: 'Record Type', accessorFn: (rule: Rule) => rule.definition?.recordTypeKey ?? '', meta: { label: 'Record Type', hideOnMobile: true },
+    id: 'recordType', header: 'Record Type', accessorFn: (rule: Rule) => rule.definition?.recordTypeKey ?? '', meta: { label: 'Record Type' },
     cell: ({ row }: { row: { original: Rule } }) => {
       const key = row.original.definition?.recordTypeKey ?? ''
       return key === '' ? h('span', { class: 'text-muted-foreground' }, '—') : key
     },
   },
   {
-    id: 'event', header: 'Event', accessorFn: (rule: Rule) => rule.definition?.event ?? '', meta: { label: 'Event', hideOnMobile: true },
+    id: 'event', header: 'Event', accessorFn: (rule: Rule) => rule.definition?.event ?? '', meta: { label: 'Event' },
     cell: ({ row }: { row: { original: Rule } }) => row.original.definition?.event || 'called',
   },
   {
-    id: 'priority', header: 'Priority', accessorFn: (rule: Rule) => rule.definition?.priority ?? 0, meta: { label: 'Priority', numeric: true, hideOnMobile: true },
+    id: 'priority', header: 'Priority', accessorFn: (rule: Rule) => rule.definition?.priority ?? 0, meta: { label: 'Priority', numeric: true },
     cell: ({ row }: { row: { original: Rule } }) => String(row.original.definition?.priority ?? 0),
   },
   {
@@ -412,7 +412,7 @@ const runColumns = [
     cell: ({ row }: { row: { original: RuleRun } }) => h(PrimaryCell, { title: formatWhen(row.original.createdAt), subtitle: row.original.actor || null }),
   },
   {
-    id: 'version', header: 'Version', accessorFn: (run: RuleRun) => Number(run.ruleVersion), meta: { label: 'Version', numeric: true, hideOnMobile: true },
+    id: 'version', header: 'Version', accessorFn: (run: RuleRun) => Number(run.ruleVersion), meta: { label: 'Version', numeric: true },
     cell: ({ row }: { row: { original: RuleRun } }) => `v${row.original.ruleVersion}`,
   },
   {
@@ -432,15 +432,15 @@ const runColumns = [
     },
   },
   {
-    id: 'steps', header: 'Steps', accessorFn: (run: RuleRun) => Number(run.steps), meta: { label: 'Steps', numeric: true, hideOnMobile: true },
+    id: 'steps', header: 'Steps', accessorFn: (run: RuleRun) => Number(run.steps), meta: { label: 'Steps', numeric: true },
     cell: ({ row }: { row: { original: RuleRun } }) => String(row.original.steps),
   },
   {
-    id: 'duration', header: 'Duration', accessorFn: (run: RuleRun) => Number(run.durationMicros), meta: { label: 'Duration', numeric: true, hideOnMobile: true },
+    id: 'duration', header: 'Duration', accessorFn: (run: RuleRun) => Number(run.durationMicros), meta: { label: 'Duration', numeric: true },
     cell: ({ row }: { row: { original: RuleRun } }) => microseconds(row.original.durationMicros),
   },
   {
-    id: 'input', header: 'Input', accessorFn: (run: RuleRun) => run.inputHash, meta: { label: 'Input', hideOnMobile: true },
+    id: 'input', header: 'Input', accessorFn: (run: RuleRun) => run.inputHash, meta: { label: 'Input' },
     cell: ({ row }: { row: { original: RuleRun } }) => h('code', null, row.original.inputHash.slice(0, 10)),
   },
 ]

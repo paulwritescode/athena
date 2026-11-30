@@ -906,9 +906,9 @@ onMounted(async () => {
               <div class="settings-grid">
                 <SelectField id="ledger-readiness-company" label="Company" v-model="currentCompany" placeholder="Choose a company" :options="companies.map((company) => ({ value: company.name, label: company.label }))" />
               </div>
-              <Table v-if="readiness.length > 0" class="datatable-stacked">
+              <Table v-if="readiness.length > 0">
                 <TableHeader><TableRow><TableHead>Check</TableHead><TableHead>Status</TableHead><TableHead>Next step</TableHead></TableRow></TableHeader>
-                <TableBody><TableRow v-for="check in readiness" :key="check.name"><TableCell data-label="Check">{{ check.name }}</TableCell><TableCell data-label="Status"><Badge :variant="check.ok ? 'secondary' : 'outline'">{{ check.ok ? 'ready' : 'missing' }}</Badge></TableCell><TableCell data-label="Next step"><code v-if="!check.ok">{{ check.detail }}</code><span v-else class="muted-label">{{ check.detail }}</span></TableCell></TableRow></TableBody>
+                <TableBody><TableRow v-for="check in readiness" :key="check.name"><TableCell>{{ check.name }}</TableCell><TableCell><Badge :variant="check.ok ? 'secondary' : 'outline'">{{ check.ok ? 'ready' : 'missing' }}</Badge></TableCell><TableCell><code v-if="!check.ok">{{ check.detail }}</code><span v-else class="muted-label">{{ check.detail }}</span></TableCell></TableRow></TableBody>
               </Table>
               <p v-else class="empty-state">Choose a company to see its readiness.</p>
             </CardContent>

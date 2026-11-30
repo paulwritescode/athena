@@ -15,7 +15,7 @@ The full system is `docs/design/athena-design-system.md`. Read it before any fro
 - **Surfaces:** the sidebar is the chrome and the canvas is an inset card lifted off it, in both themes (dark: chrome 0.125, canvas 0.165, cards 0.20). The context column is a stack of hairline cards: `docs/design/athena-context-column.md`.
 - **Space and size:** 4 px base, spacing tokens only; controls 36 px desktop, 44 px touch; hairline borders instead of shadows, shadows only on floating layers.
 - **Components:** shadcn-vue (Reka UI) primitives added with the CLI, TanStack Table for grids, Lucide icons with words. Every state: rest, hover, focus-visible, pressed, disabled with reason, loading, error, empty.
-- **Responsive:** mobile < 640 (bottom nav, dialogs become drawers, tables become stacked rows), tablet 640 to 1023 (icon rail), desktop ≥ 1024 (240 px sidebar). Check at 375, 768, 1280, 1440 in both themes.
+- **Responsive:** mobile < 640 (bottom nav, dialogs become drawers, lists stay tables on phones: one header row, compact 44 px rows, the first column pinned, sideways scroll inside the table and never the page), tablet 640 to 1023 (icon rail), desktop ≥ 1024 (240 px sidebar). Check at 375, 768, 1280, 1440 in both themes.
 - **Motion:** 120 / 180 / 240 ms, ease-out to enter, transform and opacity only, honor reduced motion. Follow `~/.kiro/skills/emilkowalski-motion/SKILL.md`.
 - **Hierarchy pass:** follow `~/.kiro/skills/impeccable/SKILL.md` (Operate mode for the Desk, Persuade for public pages).
 - **Words:** View mode uses everyday words from `web/src/copy/glossary.ts`; builder words (Record Type, Pack, Rule, Grant) stay in Build mode.

@@ -1,6 +1,6 @@
 import { addDecimalStrings } from './decimals'
 
-export interface StockBalance { onHand: string; available: string }
+export interface StockBalance { onHand: string; available: string; bins: number }
 
 interface BinPage { bins: { itemId?: string; onHand: string; available: string }[]; nextPageToken: string }
 type ListBins = (req: { itemIds: string[]; pageSize: number; pageToken: string }) => Promise<BinPage>
@@ -17,7 +17,7 @@ export function createStockBalances(listBins: ListBins) {
     const request = ++latest
     try {
       const totals: Record<string, StockBalance> = {}
-      for (const id of ids) totals[id] = { onHand: '0', available: '0' }
+      for (const id of ids) totals[id] = { onHand: '0', available: '0', bins: 0 }
       for (let start = 0; start < ids.length; start += batchSize) {
         let token = ''
         do {
@@ -25,6 +25,7 @@ export function createStockBalances(listBins: ListBins) {
           for (const bin of res.bins) {
             const total = bin.itemId ? totals[bin.itemId] : undefined
             if (!total) continue
+            total.bins += 1
             total.onHand = addDecimalStrings(total.onHand, bin.onHand)
             total.available = addDecimalStrings(total.available, bin.available)
           }

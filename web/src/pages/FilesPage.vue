@@ -431,11 +431,11 @@ const fileColumns = [
     cell: ({ row }: { row: { original: FileInfo } }) => formatWhen(row.original.modifiedAt),
   },
   {
-    id: 'revision', header: 'Revision', accessorFn: (file: FileInfo) => Number(file.revision), meta: { label: 'Revision', numeric: true, hideOnMobile: true },
+    id: 'revision', header: 'Revision', accessorFn: (file: FileInfo) => Number(file.revision), meta: { label: 'Revision', numeric: true },
     cell: ({ row }: { row: { original: FileInfo } }) => `r${row.original.revision}`,
   },
   {
-    id: 'backing', header: 'Backing', accessorFn: (file: FileInfo) => file.backing ? `${file.backing.kind} ${file.backing.key}` : '', meta: { label: 'Backing', hideOnMobile: true },
+    id: 'backing', header: 'Backing', accessorFn: (file: FileInfo) => file.backing ? `${file.backing.kind} ${file.backing.key}` : '', meta: { label: 'Backing' },
     cell: ({ row }: { row: { original: FileInfo } }) => {
       const backing = row.original.backing
       if (!backing) return h('span', { class: 'text-muted-foreground' }, '—')
@@ -489,7 +489,7 @@ const mapColumns = [
       : h(PrimaryCell, { title: fileDisplayName(row.original.path), subtitle: fileFolder(row.original.path) }),
   },
   {
-    id: 'backs', header: 'Backs', accessorFn: (row: MapRow) => row.backs, meta: { label: 'Backs', hideOnMobile: true },
+    id: 'backs', header: 'Backs', accessorFn: (row: MapRow) => row.backs, meta: { label: 'Backs' },
     cell: ({ row }: { row: { original: MapRow } }) => row.original.backs,
   },
   {
@@ -497,7 +497,7 @@ const mapColumns = [
     cell: ({ row }: { row: { original: MapRow } }) => h('code', null, row.original.key),
   },
   {
-    id: 'status', header: 'Status', accessorFn: (row: MapRow) => row.status, meta: { label: 'Status', hideOnMobile: true },
+    id: 'status', header: 'Status', accessorFn: (row: MapRow) => row.status, meta: { label: 'Status' },
     cell: ({ row }: { row: { original: MapRow } }) => row.original.status,
   },
 ]

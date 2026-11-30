@@ -126,7 +126,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { buildRecordColumns, combineRecordFilter, humanFields, looksLikeId, recordFieldText, recordImageValue } from '@/components/records/recordColumns'
+import { buildRecordColumns, combineRecordFilter, humanFields, looksLikeId, pageHasStock, recordFieldText, recordImageValue } from '@/components/records/recordColumns'
 import TableMetrics, { type MetricItem } from '@/components/records/TableMetrics.vue'
 import ChildRecords from '@/components/records/ChildRecords.vue'
 import { enumMetricSources, type MetricSource } from '@/components/records/tableMetrics'
@@ -715,8 +715,9 @@ const canCreate = computed(() => can('create') && (!isSetting.value || (records.
 
 // Link cells show the linked Record's label, never its ID. Labels load once
 // per page of Records and fill in as they arrive. Stock columns total each
-// Record's bins across companies and locations the same way; cells stay
-// empty while loading, without stock:read, or when the lookup fails.
+// Record's bins across companies and locations the same way. The columns
+// appear once ListBins answers and a Record on the page holds a bin; cells
+// show the total or 0 and never stay blank.
 const linkLabels = ref<Record<string, string>>({})
 const stockBalances = ref<Record<string, { onHand: string; available: string }>>({})
 const loadStock = createStockBalances((req) => stockClient.listBins(req))
@@ -893,7 +894,7 @@ const tableColumns = computed(() => props.recordType
     linkLabels: linkLabels.value,
     primaryField: props.recordType.label_field,
     updatedLine: () => '',
-    stockBalances: props.canStock ? stockBalances.value : undefined,
+    stockBalances: props.canStock && pageHasStock(stockBalances.value, records.value) ? stockBalances.value : undefined,
   })
   : [])
 const recordFilters = computed<TableFilter[]>(() => submittable.value

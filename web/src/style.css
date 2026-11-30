@@ -397,27 +397,10 @@ body,.page-content{background:var(--background);color:var(--foreground)}
 .session-user{min-width:200px}
 .explore-form{flex-wrap:wrap}
 .complete-toggle{display:flex;gap:6px;margin-bottom:12px}
-/* DataTable: rows stack into labelled cards below 640 px. Each cell names
-   its column from data-label; the header row hides. */
-@media(max-width:639px){
-.datatable-stacked{border:0}
-.datatable-stacked table{display:block;width:100%;max-width:100%}
-table.datatable-stacked{display:block;width:100%;max-width:100%}
-.datatable-stacked [data-slot=table-container]{max-width:100%}
-.datatable-stacked colgroup{display:none}
-.datatable-stacked thead{display:none}
-.datatable-stacked tbody,.datatable-stacked tr,.datatable-stacked td{display:block;width:100%}
-.datatable-stacked tbody tr{border:1px solid var(--border);border-radius:var(--radius-lg);margin-bottom:12px;padding:4px 0;background:var(--card)}
-.datatable-stacked tbody tr:last-child{margin-bottom:0}
-.datatable-stacked td{border:0;padding:6px 16px}
-.datatable-stacked td::before{content:attr(data-label);display:block;font-size:var(--type-caption-size);font-weight:500;color:var(--muted-foreground)}
-.datatable-stacked td[data-label=""]::before{display:none}
-.datatable-stacked td.is-right,.datatable-stacked td.is-center{text-align:left}
-.datatable-stacked .datatable-hide-mobile{display:none}
-}
 /* DataTable frame (§21): tall tables scroll inside the frame under a sticky
-   header; short tables size to their content. Stacked rows scroll with the
-   page, so the cap lifts below 640 px. */
+   header; short tables size to their content. On phones the table is still a
+   table: compact rows, the first data column pinned with a fade edge, and
+   sideways scrolling inside the frame. */
 @media(min-width:640px){.datatable-frame{max-height:calc(100dvh - 15rem)}}
 .datatable-frame thead th{position:sticky;top:0;z-index:1;background:var(--card)}
 /* Resizable tables take their widths from the column sizes instead of the
@@ -428,18 +411,29 @@ table.datatable-stacked{display:block;width:100%;max-width:100%}
 .datatable-resizer::after{content:'';width:1px;height:100%;background:var(--border);transition:background .15s}
 .datatable-frame th:hover .datatable-resizer::after{background:var(--app-border-strong)}
 .datatable-resizer.is-resizing::after{width:2px;background:var(--ring)}
-/* Stacked rows keep the row number as a muted #N prefix and hide the row
-   actions (they live in the detail drawer); selection checkboxes appear in
-   select mode, after a long-press. */
-.datatable-rownum-stacked{display:none}
+/* Phone density (lists stay tables): rows 44 px for the tap area, 12 px type,
+   8 px cell padding, text truncated with an ellipsis. The frame scrolls
+   sideways, never the page; the first data column stays pinned under a fade
+   edge. Row actions live in the detail drawer; the select column shows only in
+   select mode (after a long-press). */
 @media(max-width:639px){
-.datatable-rownum-full{display:none}
-.datatable-rownum-stacked{display:inline}
-.datatable-frame .datatable-actions-cell{display:none}
+.datatable-frame{max-width:100%;overscroll-behavior-x:contain}
+.datatable-frame>[data-slot=table-container]{overflow:visible}
+/* The record a row opens: its lifecycle buttons wrap under the title instead
+   of pushing the page sideways. */
+.page-title-row>.lifecycle-actions:last-child:not(:only-child){flex:1 1 100%;min-width:0}
+.datatable-frame .datatable-actions-cell,.datatable-frame .datatable-rownum-cell{display:none}
 .datatable-frame:not(.is-selecting) .datatable-select-cell{display:none}
-.datatable-frame .datatable-select-cell{text-align:left}
-.datatable-frame .datatable-grid{width:100%!important}
-.datatable-frame .datatable-grid td{height:auto;min-height:0;white-space:normal}
+.datatable-frame th,.datatable-frame td{font-size:var(--type-caption-size);padding:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.datatable-frame td{height:44px;max-width:16rem}
+.datatable-frame th{height:36px}
+.datatable-frame .datatable-select-cell{width:40px;min-width:40px;padding:0 4px;text-align:center}
+.datatable-frame .datatable-expand-cell{position:sticky;left:0;z-index:2;width:32px;min-width:32px;padding:0 4px;background:var(--card)}
+.datatable-frame th[data-pinned],.datatable-frame td[data-pinned]{position:sticky;left:var(--datatable-pin,0px);z-index:2;background:var(--card);border-right:1px solid var(--border);box-shadow:6px 0 6px -6px var(--app-shadow)}
+.datatable-frame.has-expand{--datatable-pin:32px}
+.datatable-frame thead th[data-pinned]{z-index:3}
+.datatable-frame tr:hover td[data-pinned]{background:var(--app-surface-hover)}
+.datatable-frame tr[data-state=selected] td[data-pinned],.datatable-frame tr[data-active=true] td[data-pinned]{background:var(--app-surface-selected)}
 }
 /* The base .view-head rule below the 760px query re-rights this row; headings
    sit top left on phones. */
@@ -523,7 +517,7 @@ table.datatable-stacked{display:block;width:100%;max-width:100%}
 .image-picker-choice.is-current{border-color:var(--ring)}
 .image-picker-choice .workspace-image{aspect-ratio:1}
 .image-picker-path{font-size:var(--type-caption-size);color:var(--muted-foreground);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-/* List thumbnails (B9 follow-up 2.3): a quiet box in table and stacked rows. */
+/* List thumbnails (B9 follow-up 2.3): a quiet box in table rows. */
 .table-thumbnail{width:var(--space-12);height:var(--space-12)}
 .table-thumbnail .workspace-image-missing{padding:0;font-size:0}
 /* Select cells keep symmetric padding: the table primitive drops the right

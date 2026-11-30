@@ -13,9 +13,9 @@ describe('stock balances for a page of Records', () => {
     const totals = await load(['a', 'b', 'c'])
     expect(calls).toEqual([['a', 'b', 'c']])
     expect(totals).toEqual({
-      a: { onHand: '12.5', available: '10.5' },
-      b: { onHand: '1', available: '0' },
-      c: { onHand: '0', available: '0' },
+      a: { onHand: '12.5', available: '10.5', bins: 2 },
+      b: { onHand: '1', available: '0', bins: 1 },
+      c: { onHand: '0', available: '0', bins: 0 },
     })
   })
 
@@ -27,7 +27,7 @@ describe('stock balances for a page of Records', () => {
         ? { bins: [bin('a', '1', '1')], nextPageToken: 'next' }
         : { bins: [bin('a', '2', '1')], nextPageToken: '' }
     })
-    expect(await load(['a'])).toEqual({ a: { onHand: '3', available: '2' } })
+    expect(await load(['a'])).toEqual({ a: { onHand: '3', available: '2', bins: 2 } })
     expect(tokens).toEqual(['', 'next'])
   })
 
@@ -46,6 +46,6 @@ describe('stock balances for a page of Records', () => {
     releases[1]()
     releases[0]()
     expect(await first).toBeNull()
-    expect(await second).toEqual({ page2: { onHand: '1', available: '1' } })
+    expect(await second).toEqual({ page2: { onHand: '1', available: '1', bins: 1 } })
   })
 })

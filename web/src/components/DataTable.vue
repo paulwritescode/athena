@@ -5,10 +5,14 @@
 // table selects, else the range; rows per page saved per user, Page x of y,
 // Previous and Next). Client tables page in memory;
 // server tables pass serverPaging and answer prevPage/nextPage with keyset
-// tokens. Rows stack into labelled cards below 640 px, where filters,
-// sorting and columns move into one drawer and selection is a long-press
-// with a bottom action bar. Column meta: label (stacked row name),
-// hideOnMobile (drops from stacked rows), numeric (right-aligned tabular),
+// tokens. Lists stay tables below 640 px: one header row, compact rows with
+// a 44 px tap area, the first data column pinned with a fade edge, and
+// sideways scrolling inside the frame (never the page). Every column keeps
+// its value; priority puts the first human column, status and the key
+// amount first. Filters, sorting and columns move into one drawer, a row tap
+// opens the detail drawer, and selection is a long-press with a bottom
+// action bar. Column meta: label (column name), priority (lower comes first
+// on phones, default 100), numeric (right-aligned tabular),
 // center, hideable (in the Columns list, default true), total (a Total row
 // sums the column over the rows on the page, in exact decimals). Resizable
 // tables with a width key also let people drag headers to reorder columns and
@@ -65,7 +69,7 @@ import type { Component } from 'vue'
 export type TableFilterOption = { value: string; label: string }
 export type TableFilter = { id: string; label: string; options: TableFilterOption[]; selected: string[]; hint?: GlossaryKey }
 export type ServerPaging = { page: number; total?: number | null; hasNext: boolean }
-export type DataTableColumnMeta = { label?: string; hideOnMobile?: boolean; numeric?: boolean; center?: boolean; hideable?: boolean; total?: boolean }
+export type DataTableColumnMeta = { label?: string; priority?: number; numeric?: boolean; center?: boolean; hideable?: boolean; total?: boolean }
 
 const features = dataTableFeatures
 type DataColumn<T extends RowData> = DataTableColumn<T>
@@ -234,6 +238,10 @@ const rowPad = computed(() => (density.value === 'compact' ? 'py-1' : 'py-2'))
 const reorderable = computed(() => props.resizable && props.widthKey !== '' && !isPhone.value)
 function orderedColumns(): DataColumn<TData>[] {
   const visible = props.columns.filter((column) => !hiddenIds.value.has(columnId(column)))
+  if (isPhone.value) {
+    const priority = (column: DataColumn<TData>) => (column.meta as DataTableColumnMeta | undefined)?.priority ?? 100
+    return visible.map((column, index) => ({ column, index })).sort((a, b) => priority(a.column) - priority(b.column) || a.index - b.index).map((item) => item.column)
+  }
   if (columnOrder.value.length === 0) return visible
   const rank = (column: DataColumn<TData>) => {
     const at = columnOrder.value.indexOf(columnId(column))
@@ -297,15 +305,12 @@ function columnMeta(column: { columnDef: { meta?: unknown } }): DataTableColumnM
   return (column.columnDef.meta as DataTableColumnMeta | undefined) ?? {}
 }
 
-function stackLabel(column: { columnDef: { meta?: unknown; header?: unknown } }): string {
+function columnName(column: { columnDef: { meta?: unknown; header?: unknown } }): string {
   const meta = columnMeta(column)
   if (meta.label) return meta.label
   return typeof column.columnDef.header === 'string' ? column.columnDef.header : ''
 }
 
-function hiddenOnMobile(column: { columnDef: { meta?: unknown } }): boolean {
-  return columnMeta(column).hideOnMobile === true
-}
 
 function numericColumn(column: { columnDef: { meta?: unknown } }): boolean {
   return columnMeta(column).numeric === true
@@ -533,10 +538,12 @@ function onRowKeydown(event: KeyboardEvent, row: TData, id: string) {
 }
 
 // Resizable tables size from the TanStack column widths plus the fixed
-// internal columns (select 40, row number 48, actions 48).
+// internal columns (select 40, row number 48, actions 48). Phones hide the
+// row number and actions, and the select column outside select mode.
 const tableWidth = computed(() => {
   if (!props.resizable) return undefined
-  const fixed = (hasBulk.value ? 40 : 0) + (props.showRowNumbers ? 48 : 0) + (hasRowActions.value ? 48 : 0)
+  const phone = isPhone.value
+  const fixed = (hasBulk.value && (!phone || selectMode.value) ? 40 : 0) + (props.showRowNumbers && !phone ? 48 : 0) + (hasRowActions.value && !phone ? 48 : 0)
   return `${table.getTotalSize() + fixed}px`
 })
 // Keyboard: arrows move between rows, Home and End jump to the first and last.
@@ -592,6 +599,8 @@ const totals = computed(() => {
   }
   return sums
 })
+// The first data column stays pinned while a phone table scrolls sideways.
+const firstColumnId = computed(() => table.getAllLeafColumns()[0]?.id ?? '')
 const bodyColumnCount = computed(() => table.getAllColumns().length + (props.expandable ? 1 : 0) + (hasBulk.value ? 1 : 0) + (props.showRowNumbers ? 1 : 0) + (hasRowActions.value ? 1 : 0))
 const activeFilterCount = computed(() => props.filters.reduce((count, filter) => count + filter.selected.length, 0) + (props.search.trim() !== '' ? 1 : 0))
 </script>
@@ -693,18 +702,18 @@ const activeFilterCount = computed(() => props.filters.reduce((count, filter) =>
         </div>
       </template>
     </div>
-    <div class="datatable-frame datatable-stacked overflow-auto rounded-lg border bg-card" :class="{ 'is-selecting': selectMode }" @keydown="copyRows">
+    <div class="datatable-frame overflow-auto rounded-lg border bg-card" :class="{ 'is-selecting': selectMode, 'has-expand': expandable }" @keydown="copyRows">
       <Table :style="tableWidth ? { width: tableWidth } : undefined" :class="resizable ? 'datatable-grid' : undefined">
         <colgroup v-if="resizable">
           <col v-if="expandable" style="width: 32px" />
-          <col v-if="hasBulk" style="width: 40px" />
-          <col v-if="showRowNumbers" style="width: 48px" />
+          <col v-if="hasBulk && (!isPhone || selectMode)" style="width: 40px" />
+          <col v-if="showRowNumbers && !isPhone" style="width: 48px" />
           <col v-for="column in table.getAllLeafColumns()" :key="column.id" :style="{ width: `${column.getSize()}px` }" />
-          <col v-if="hasRowActions" style="width: 48px" />
+          <col v-if="hasRowActions && !isPhone" style="width: 48px" />
         </colgroup>
         <TableHeader>
           <TableRow v-for="headerGroup in table.getHeaderGroups()" :key="headerGroup.id" class="hover:bg-transparent">
-            <TableHead v-if="expandable" class="w-8 px-1 max-sm:hidden" aria-label="Related rows" />
+            <TableHead v-if="expandable" class="datatable-expand-cell w-8 px-1" aria-label="Related rows" />
             <TableHead v-if="hasBulk" class="datatable-select-cell w-10 px-3 text-center" aria-label="Select rows on this page">
               <Checkbox
                 :model-value="allPageSelected ? true : somePageSelected ? 'indeterminate' : false"
@@ -723,6 +732,7 @@ const activeFilterCount = computed(() => props.filters.reduce((count, filter) =>
               :key="header.id"
               :colspan="header.colSpan"
               :draggable="reorderable && !header.isPlaceholder"
+              :data-pinned="header.column.id === firstColumnId ? 'true' : undefined"
               :title="reorderable ? 'Drag to move this column' : undefined"
               :class="['text-muted-foreground relative px-4 font-medium', numericColumn(header.column) ? 'text-right tabular-nums' : centerColumn(header.column) ? 'text-center' : undefined, dropTarget === header.column.id ? 'shadow-[inset_2px_0_0_var(--primary)]' : undefined]"
               @dragstart="dragId = header.column.id"
@@ -736,7 +746,7 @@ const activeFilterCount = computed(() => props.filters.reduce((count, filter) =>
                 variant="ghost"
                 size="sm"
                 class="-ml-2"
-                :aria-label="`Sort by ${stackLabel(header.column) || 'this column'}`"
+                :aria-label="`Sort by ${columnName(header.column) || 'this column'}`"
                 @click="header.column.getToggleSortingHandler()?.($event)"
               >
                 <FlexRender :header="header" />
@@ -751,7 +761,7 @@ const activeFilterCount = computed(() => props.filters.reduce((count, filter) =>
                 :class="{ 'is-resizing': header.column.getIsResizing() }"
                 role="separator"
                 aria-orientation="vertical"
-                :aria-label="`Resize ${stackLabel(header.column) || 'this'} column`"
+                :aria-label="`Resize ${columnName(header.column) || 'this'} column`"
                 title="Drag to resize, double-click to reset"
                 @mousedown="header.getResizeHandler()($event)"
                 @touchstart="header.getResizeHandler()($event)"
@@ -803,7 +813,7 @@ const activeFilterCount = computed(() => props.filters.reduce((count, filter) =>
               @touchmove="cancelPress"
               @contextmenu="isPhone && hasBulk ? $event.preventDefault() : undefined"
             >
-              <TableCell v-if="expandable" data-label="" class="w-8 px-1 text-center max-sm:hidden" @click.stop>
+              <TableCell v-if="expandable" class="datatable-expand-cell w-8 px-1 text-center" @click.stop>
                 <button
                   class="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring flex size-6 items-center justify-center rounded-md outline-none transition-colors focus-visible:ring-2"
                   :aria-expanded="expandedIds.has(row.id)"
@@ -814,7 +824,7 @@ const activeFilterCount = computed(() => props.filters.reduce((count, filter) =>
                   <ChevronRight class="size-3.5 transition-transform duration-(--duration-base) ease-(--ease-out)" :class="expandedIds.has(row.id) ? 'rotate-90' : undefined" aria-hidden="true" />
                 </button>
               </TableCell>
-              <TableCell v-if="hasBulk" data-label="" class="datatable-select-cell px-3 text-center" @click.stop>
+              <TableCell v-if="hasBulk" class="datatable-select-cell px-3 text-center" @click.stop>
                 <Checkbox
                   :model-value="isSelected(row.id)"
                   :aria-label="`Select row ${rowNumberOnPage(index)}`"
@@ -823,19 +833,19 @@ const activeFilterCount = computed(() => props.filters.reduce((count, filter) =>
                   @click.stop
                 />
               </TableCell>
-              <TableCell v-if="showRowNumbers" data-label="" class="datatable-rownum-cell text-muted-foreground px-4 text-right text-caption tabular-nums">
-                <span class="datatable-rownum-full">{{ rowNumberOnPage(index) }}</span><span class="datatable-rownum-stacked" aria-hidden="true">#{{ rowNumberOnPage(index) }}</span>
+              <TableCell v-if="showRowNumbers" class="datatable-rownum-cell text-muted-foreground px-4 text-right text-caption tabular-nums">
+                {{ rowNumberOnPage(index) }}
               </TableCell>
               <TableCell
                 v-for="cell in row.getAllCells()"
                 :key="cell.id"
-                :data-label="stackLabel(cell.column)"
                 data-cell="data"
-                :class="['px-4', rowPad, hiddenOnMobile(cell.column) ? 'datatable-hide-mobile' : undefined, numericColumn(cell.column) ? 'text-right tabular-nums' : centerColumn(cell.column) ? 'text-center' : 'text-left']"
+                :data-pinned="cell.column.id === firstColumnId ? 'true' : undefined"
+                :class="['px-4', rowPad, numericColumn(cell.column) ? 'text-right tabular-nums' : centerColumn(cell.column) ? 'text-center' : 'text-left']"
               >
                 <FlexRender :cell="cell" />
               </TableCell>
-              <TableCell v-if="hasRowActions" data-label="" class="datatable-actions-cell py-2 pr-4 pl-0 text-right" @click.stop>
+              <TableCell v-if="hasRowActions" class="datatable-actions-cell py-2 pr-4 pl-0 text-right" @click.stop>
                 <DropdownMenu v-if="actionsFor(row.original as TData).length > 0">
                   <DropdownMenuTrigger as-child>
                     <Button variant="ghost" size="icon" class="size-8" :aria-label="`Actions for row ${rowNumberOnPage(index)}`" title="Row actions">
@@ -868,12 +878,13 @@ const activeFilterCount = computed(() => props.filters.reduce((count, filter) =>
             </TableRow>
             </template>
             <TableRow v-if="totals.size > 0" class="bg-muted/40 hover:bg-muted/40 border-t font-medium" data-total-row>
-              <TableCell v-if="expandable" class="max-sm:hidden" />
+              <TableCell v-if="expandable" class="datatable-expand-cell" />
               <TableCell v-if="hasBulk" class="datatable-select-cell" />
               <TableCell v-if="showRowNumbers" class="datatable-rownum-cell" />
               <TableCell
                 v-for="(column, columnIndex) in table.getAllLeafColumns()"
                 :key="`total:${column.id}`"
+                :data-pinned="columnIndex === 0 ? 'true' : undefined"
                 :class="['px-4', rowPad, numericColumn(column) ? 'text-right tabular-nums' : 'text-left']"
               >
                 <span v-if="totals.has(column.id)" class="tabular-nums">{{ totals.get(column.id) }}</span>
@@ -924,7 +935,7 @@ const activeFilterCount = computed(() => props.filters.reduce((count, filter) =>
           <NativeSelect class="min-w-0 flex-1" :model-value="sortId" aria-label="Sort rows" @update:model-value="chooseSort(String($event))">
             <NativeSelectOption value="">No sorting</NativeSelectOption>
             <NativeSelectOption v-for="column in sortableColumns" :key="column.id" :value="column.id">
-              {{ stackLabel(column) || column.id }}
+              {{ columnName(column) || column.id }}
             </NativeSelectOption>
           </NativeSelect>
           <ActionButton icon-only kind="secondary" :label="sortDesc ? 'Sort ascending' : 'Sort descending'" :icon="sortDesc ? 'arrow-down' : 'arrow-up'" :disabled-reason="!sortId ? 'Choose a column to sort.' : null" @press="flipDirection" />

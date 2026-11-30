@@ -1,5 +1,5 @@
 // The Record Types list (§19): a DataTable of every saved type on desktop
-// and tablet, stacked rows with a summary drawer on phones. Row taps open
+// and tablet, the same compact table with a summary drawer on phones. Row taps open
 // the editor, except on phones where they open the summary drawer first.
 <script setup lang="ts">
 import { computed, h, ref, watch } from 'vue'
@@ -88,7 +88,7 @@ const columns = [
     cell: ({ row }: { row: { original: RecordType } }) => h('span', { class: 'flex items-center gap-2' }, [h(recordTypeIconFor(row.original), { class: 'size-4 shrink-0', style: { color: recordTypeTintVar(row.original) }, 'aria-hidden': true }), h('span', { class: 'font-medium' }, row.original.label || 'Untitled')]),
   },
   {
-    id: 'description', header: 'Description', accessorFn: (type: RecordType) => listSortValues.description(type), meta: { label: 'Description', hideOnMobile: true },
+    id: 'description', header: 'Description', accessorFn: (type: RecordType) => listSortValues.description(type), meta: { label: 'Description' },
     cell: ({ row }: { row: { original: RecordType } }) => muted(row.original.description),
   },
   {
@@ -96,7 +96,7 @@ const columns = [
     cell: ({ row }: { row: { original: RecordType } }) => h(Badge, { variant: 'secondary' }, () => kindLabel(row.original.kind || 'master')),
   },
   {
-    id: 'label', header: 'Label', accessorFn: (type: RecordType) => (type.group_label ?? '').trim(), meta: { label: 'Label', hideOnMobile: true },
+    id: 'label', header: 'Label', accessorFn: (type: RecordType) => (type.group_label ?? '').trim(), meta: { label: 'Label' },
     cell: ({ row }: { row: { original: RecordType } }) => ((row.original.group_label ?? '').trim() ? h(Badge, { variant: 'outline' }, () => (row.original.group_label ?? '').trim()) : muted('—')),
   },
   {
@@ -104,7 +104,7 @@ const columns = [
     cell: ({ row }: { row: { original: RecordType } }) => h('span', { class: 'tabular-nums' }, String(row.original.fields.length)),
   },
   {
-    id: 'records', header: 'Records', accessorFn: (type: RecordType) => listSortValues.records(type), meta: { label: 'Records', numeric: true, hideOnMobile: true },
+    id: 'records', header: 'Records', accessorFn: (type: RecordType) => listSortValues.records(type), meta: { label: 'Records', numeric: true },
     cell: ({ row }: { row: { original: RecordType } }) => {
       if (!row.original.count_hidden) return h('span', { class: 'tabular-nums' }, String(row.original.record_count ?? 0))
       return h(Tooltip, null, {
@@ -114,11 +114,11 @@ const columns = [
     },
   },
   {
-    id: 'pack', header: 'Pack', accessorFn: (type: RecordType) => listSortValues.pack(type), meta: { label: 'Pack', hideOnMobile: true },
+    id: 'pack', header: 'Pack', accessorFn: (type: RecordType) => listSortValues.pack(type), meta: { label: 'Pack' },
     cell: ({ row }: { row: { original: RecordType } }) => (row.original.pack_key ? row.original.pack_key : muted(packLabel(row.original.pack_key))),
   },
   {
-    id: 'updated', header: 'Last changed', accessorFn: (type: RecordType) => listSortValues.updated(type), meta: { label: 'Last changed', hideOnMobile: true },
+    id: 'updated', header: 'Last changed', accessorFn: (type: RecordType) => listSortValues.updated(type), meta: { label: 'Last changed' },
     cell: ({ row }: { row: { original: RecordType } }) => {
       if (!row.original.updated_at) return muted('—')
       return h(Tooltip, null, {
@@ -128,7 +128,7 @@ const columns = [
     },
   },
   {
-    id: 'changedBy', header: 'Changed by', accessorFn: (type: RecordType) => listSortValues.changedBy(type), meta: { label: 'Changed by', hideOnMobile: true },
+    id: 'changedBy', header: 'Changed by', accessorFn: (type: RecordType) => listSortValues.changedBy(type), meta: { label: 'Changed by' },
     cell: ({ row }: { row: { original: RecordType } }) => (row.original.updated_by ? row.original.updated_by : muted('—')),
   },
 ]

@@ -101,9 +101,9 @@ const demoColumns = [
     meta: { label: 'Status' },
     cell: ({ row }: { row: { original: DemoCustomer } }) => h(StatusBadge, { status: row.original.status.toLowerCase(), label: row.original.status }),
   },
-  { accessorKey: 'plan', header: 'Plan', meta: { label: 'Plan', hideOnMobile: true } },
+  { accessorKey: 'plan', header: 'Plan', meta: { label: 'Plan' } },
   { accessorKey: 'seats', header: 'Seats', meta: { label: 'Seats', numeric: true } },
-  { accessorKey: 'updated', header: 'Updated', meta: { label: 'Updated', hideOnMobile: true } },
+  { accessorKey: 'updated', header: 'Updated', meta: { label: 'Updated' } },
 ]
 const demoRows = ref<DemoCustomer[]>(makeCustomers())
 const demoSearch = ref('')

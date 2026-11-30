@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import PrimaryCell from '@/components/PrimaryCell.vue'
 import WorkspaceImage from '@/components/WorkspaceImage.vue'
-import { combineRecordFilter, humanFields, looksLikeId, recordFieldHeader, recordFieldText, buildRecordColumns, recordImageValue, stockCellText } from './recordColumns'
+import { combineRecordFilter, humanFields, looksLikeId, recordFieldHeader, recordFieldText, buildRecordColumns, recordImageValue, stockCellText, pageHasStock } from './recordColumns'
 import type { Record as RecordMessage } from '@/gen/athena/v1/records_pb'
 import type { Field } from '@/types'
 
@@ -97,11 +97,12 @@ describe('buildRecordColumns', () => {
     expect(ids).toEqual(['docstate', 'title', 'amount', 'note', 'extra'])
   })
 
-  it('stacks the status and first two fields on phones', () => {
-    const metas = buildRecordColumns({ ...base, submittable: true }).map((column) => (column.meta as { hideOnMobile?: boolean } | undefined)?.hideOnMobile ?? false)
-    expect(metas).toEqual([false, false, false, true, true])
+  it('orders phone columns by priority and drops none', () => {
+    const columns = buildRecordColumns({ ...base, submittable: true })
+    const priorities = columns.map((column) => (column.meta as { priority?: number } | undefined)?.priority)
+    expect(priorities).toEqual([1, 0, 2, undefined, undefined])
+    expect(columns).toHaveLength(5)
   })
-
   it('right-aligns numbers and centers checkboxes', () => {
     const columns = buildRecordColumns({ ...base, fields: [field({ name: 'amount', type: 'Number' }), field({ name: 'done', type: 'Checkbox' })] })
     const metas = columns.map((column) => column.meta as { numeric?: boolean; center?: boolean })
@@ -144,6 +145,15 @@ describe('buildRecordColumns', () => {
     expect(stockCellText(undefined, row, 'onHand')).toBe('')
   })
 
+  it('shows stock columns only when a row on the page has a bin', () => {
+    const rows = [{ id: 'r1' }, { id: 'r2' }] as unknown as RecordMessage[]
+    expect(pageHasStock(undefined, rows)).toBe(false)
+    expect(pageHasStock({}, rows)).toBe(false)
+    expect(pageHasStock({ r1: { onHand: '0', available: '0', bins: 0 }, r2: { onHand: '0', available: '0', bins: 0 } }, rows)).toBe(false)
+    expect(pageHasStock({ r2: { onHand: '4', available: '4', bins: 1 } }, rows)).toBe(true)
+    expect(pageHasStock({ r9: { onHand: '4', available: '4', bins: 1 } }, rows)).toBe(false)
+    expect(stockCellText({ r1: { onHand: '0', available: '0', bins: 0 } }, rows[0]!, 'onHand')).toBe('0')
+  })
   it('picks the label field as primary, else the first field', () => {
     const render = (columns: ReturnType<typeof buildRecordColumns>, id: string) => {
       const column = columns.find((item) => item.id === id)

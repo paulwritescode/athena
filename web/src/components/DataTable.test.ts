@@ -135,3 +135,29 @@ describe('expandable rows', () => {
     expect(el.querySelector('tbody button[aria-expanded]')).toBeNull()
   })
 })
+describe('phone layout', () => {
+  it('keeps one header row and every column value, ordered by priority, with the first column pinned', async () => {
+    const original = Object.getOwnPropertyDescriptor(window, 'matchMedia')!
+    Object.defineProperty(window, 'matchMedia', { configurable: true, value: (query: string) => ({ matches: query.includes('639'), media: query, addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {}, dispatchEvent: () => false, onchange: null }) })
+    try {
+      const columns = [
+        { accessorKey: 'note', header: 'Note' },
+        { accessorKey: 'amount', header: 'Amount', meta: { numeric: true, priority: 2 } },
+        { accessorKey: 'name', header: 'Name', meta: { priority: 0 } },
+        { accessorKey: 'extra', header: 'Extra' },
+      ]
+      const data = [{ id: 'a', name: 'Alpha', amount: '10', note: 'n1', extra: 'x1' }, { id: 'b', name: 'Beta', amount: '20', note: 'n2', extra: 'x2' }]
+      const el = await mountTable({ columns, data, getRowId: (row: { id: string }) => row.id })
+      expect(el.querySelectorAll('thead tr')).toHaveLength(1)
+      expect(el.querySelector('.datatable-stacked')).toBeNull()
+      const headers = [...el.querySelectorAll('thead th:not(.datatable-rownum-cell)')].map((th) => th.textContent?.trim())
+      expect(headers.slice(0, 4)).toEqual(['Name', 'Amount', 'Note', 'Extra'])
+      const first = el.querySelector('tbody tr')!
+      expect([...first.querySelectorAll('td[data-cell="data"]')].map((td) => td.textContent?.trim())).toEqual(['Alpha', '10', 'n1', 'x1'])
+      expect(first.querySelector('td[data-pinned="true"]')?.textContent?.trim()).toBe('Alpha')
+      expect(el.querySelector('th[data-pinned="true"]')?.textContent?.trim()).toBe('Name')
+    } finally {
+      Object.defineProperty(window, 'matchMedia', original)
+    }
+  })
+})

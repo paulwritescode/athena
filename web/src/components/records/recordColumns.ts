@@ -90,12 +90,18 @@ export function combineRecordFilter(userFilter: string, docstates: number[]): st
   return parts.join(' && ')
 }
 
-export type StockBalance = { onHand: string; available: string }
+export type StockBalance = { onHand: string; available: string; bins?: number }
 
 // stockCellText reads one stock total for a row, empty when the Record
 // holds no stock or its balances are still loading.
 export function stockCellText(balances: Record<string, StockBalance> | undefined, record: RecordMessage, key: 'onHand' | 'available'): string {
   return balances?.[record.id]?.[key] ?? ''
+}
+
+// pageHasStock is true when at least one Record on the page holds a bin, so
+// a list of a Record Type that is not stocked never shows empty stock columns.
+export function pageHasStock(balances: Record<string, StockBalance> | undefined, records: RecordMessage[]): boolean {
+  return records.some((record) => (balances?.[record.id]?.bins ?? 0) > 0)
 }
 
 export type RecordColumnsInput = {
@@ -118,21 +124,25 @@ export function buildRecordColumns(input: RecordColumnsInput): DataTableColumn<R
       header: 'Status',
       accessorFn: (record) => stateLabels[record.docstate] ?? '',
       cell: ({ row }) => h(StatusBadge, { status: stateKeys[row.original.docstate] ?? '', label: stateLabels[row.original.docstate] ?? '' }),
-      meta: { label: 'Status' },
+      meta: { label: 'Status', priority: 1 },
       size: 130,
       minSize: 80,
       maxSize: 300,
       enableSorting: false,
     })
   }
-  for (const [index, field] of input.fields.entries()) {
+  let keyFigure = ''
+  for (const field of input.fields) {
+    if (!keyFigure && field.name !== primary && (alignRight.has(field.type) || field.type === 'Date')) keyFigure = field.name
+  }
+  for (const field of input.fields) {
     const header = recordFieldHeader(field)
     const meta: DataTableColumnMeta = {
       label: field.label,
-      hideOnMobile: index > 1,
       numeric: alignRight.has(field.type),
       total: alignRight.has(field.type),
       center: field.type === 'Checkbox',
+      ...(field.name === primary ? { priority: 0 } : field.name === keyFigure ? { priority: 2 } : {}),
     }
     if (field.name === primary) {
       columns.push({
