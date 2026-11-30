@@ -14,16 +14,16 @@ func scopeTypes() map[string]recordTypeDefinition {
 		return recordTypeField{Name: name, Type: "Link", TargetRecordType: target}
 	}
 	return map[string]recordTypeDefinition{
-		"client":  {Name: "client"},
-		"event":   {Name: "event", Fields: []recordTypeField{link("client", "client")}},
-		"guest":   {Name: "guest", Fields: []recordTypeField{link("event", "event")}},
-		"invoice": {Name: "invoice", Fields: []recordTypeField{link("client", "client"), link("event", "event")}},
-		"line":    {Name: "line", Kind: kindChild, ParentRecordType: "invoice"},
-		"loose":   {Name: "loose"},
-		"d1":      {Name: "d1", Fields: []recordTypeField{link("client", "client")}},
-		"d2":      {Name: "d2", Fields: []recordTypeField{link("d1", "d1")}},
-		"d3":      {Name: "d3", Fields: []recordTypeField{link("d2", "d2")}},
-		"d4":      {Name: "d4", Fields: []recordTypeField{link("d3", "d3")}},
+		"party": {Name: "party"},
+		"event": {Name: "event", Fields: []recordTypeField{link("party", "party")}},
+		"guest": {Name: "guest", Fields: []recordTypeField{link("event", "event")}},
+		"bill":  {Name: "bill", Fields: []recordTypeField{link("party", "party"), link("event", "event")}},
+		"line":  {Name: "line", Kind: kindChild, ParentRecordType: "bill"},
+		"loose": {Name: "loose"},
+		"d1":    {Name: "d1", Fields: []recordTypeField{link("party", "party")}},
+		"d2":    {Name: "d2", Fields: []recordTypeField{link("d1", "d1")}},
+		"d3":    {Name: "d3", Fields: []recordTypeField{link("d2", "d2")}},
+		"d4":    {Name: "d4", Fields: []recordTypeField{link("d3", "d3")}},
 	}
 }
 
@@ -31,7 +31,7 @@ func TestViewScopePathsFollowLinksAndParentsWithinThreeHops(t *testing.T) {
 	types := scopeTypes()
 	cols := func(from string) [][]string {
 		var out [][]string
-		for _, path := range viewScopePaths(types, from, "client", viewScopeMaxHops) {
+		for _, path := range viewScopePaths(types, from, "party", viewScopeMaxHops) {
 			var cs []string
 			for _, hop := range path {
 				cs = append(cs, hop.Column)
@@ -41,21 +41,21 @@ func TestViewScopePathsFollowLinksAndParentsWithinThreeHops(t *testing.T) {
 		return out
 	}
 	for name, want := range map[string][][]string{
-		"client":  nil,
-		"event":   {{"client"}},
-		"guest":   {{"event", "client"}},
-		"line":    {{"parent_id", "client"}, {"parent_id", "event", "client"}},
-		"loose":   nil,
-		"d3":      {{"d2", "d1", "client"}},
-		"d4":      nil,
-		"invoice": {{"client"}, {"event", "client"}},
+		"party": nil,
+		"event": {{"party"}},
+		"guest": {{"event", "party"}},
+		"line":  {{"parent_id", "party"}, {"parent_id", "event", "party"}},
+		"loose": nil,
+		"d3":    {{"d2", "d1", "party"}},
+		"d4":    nil,
+		"bill":  {{"party"}, {"event", "party"}},
 	} {
 		if got := cols(name); !reflect.DeepEqual(got, want) {
 			t.Errorf("%s: paths = %v, want %v", name, got, want)
 		}
 	}
-	v := &viewScope{typeKey: "client", types: types}
-	for key, want := range map[string]string{"client": scopeReachSelf, "guest": scopeReachScoped, "loose": scopeReachShared, "d4": scopeReachShared} {
+	v := &viewScope{typeKey: "party", types: types}
+	for key, want := range map[string]string{"party": scopeReachSelf, "guest": scopeReachScoped, "loose": scopeReachShared, "d4": scopeReachShared} {
 		if got := v.reach(key); got != want {
 			t.Errorf("reach(%s) = %q, want %q", key, got, want)
 		}
@@ -70,11 +70,11 @@ func TestViewScopeLimitsListsTotalsAggregatesLookupsCountsAndSearch(t *testing.T
 	}
 	name := &athenav1.RecordTypeField{Key: "name", Label: "Name", Type: "Text"}
 	when := &athenav1.RecordTypeField{Key: "on", Label: "On", Type: "Date"}
-	mustSave(t, recordTypes, &athenav1.RecordType{Key: "vs_client", Label: "Client", Kind: "master", LabelField: "name", Fields: []*athenav1.RecordTypeField{name}})
-	mustSave(t, recordTypes, &athenav1.RecordType{Key: "vs_event", Label: "Event", Kind: "master", LabelField: "name", Fields: []*athenav1.RecordTypeField{name, field("client", "vs_client")}})
+	mustSave(t, recordTypes, &athenav1.RecordType{Key: "vs_party", Label: "Party", Kind: "master", LabelField: "name", Fields: []*athenav1.RecordTypeField{name}})
+	mustSave(t, recordTypes, &athenav1.RecordType{Key: "vs_event", Label: "Event", Kind: "master", LabelField: "name", Fields: []*athenav1.RecordTypeField{name, field("party", "vs_party")}})
 	mustSave(t, recordTypes, &athenav1.RecordType{Key: "vs_guest", Label: "Guest", Kind: "master", LabelField: "name", Fields: []*athenav1.RecordTypeField{name, when, field("event", "vs_event")}})
-	mustSave(t, recordTypes, &athenav1.RecordType{Key: "vs_invoice", Label: "Invoice", Kind: "master", LabelField: "name", Fields: []*athenav1.RecordTypeField{name, field("client", "vs_client")}})
-	mustSave(t, recordTypes, &athenav1.RecordType{Key: "vs_line", Label: "Line", Kind: "child", ParentRecordTypeKey: "vs_invoice", Fields: []*athenav1.RecordTypeField{name}})
+	mustSave(t, recordTypes, &athenav1.RecordType{Key: "vs_bill", Label: "Bill", Kind: "master", LabelField: "name", Fields: []*athenav1.RecordTypeField{name, field("party", "vs_party")}})
+	mustSave(t, recordTypes, &athenav1.RecordType{Key: "vs_line", Label: "Line", Kind: "child", ParentRecordTypeKey: "vs_bill", Fields: []*athenav1.RecordTypeField{name}})
 	mustSave(t, recordTypes, &athenav1.RecordType{Key: "vs_note", Label: "Note", Kind: "master", LabelField: "name", Fields: []*athenav1.RecordTypeField{name}})
 
 	make1 := func(key string, values map[string]*athenav1.FieldValue) string {
@@ -85,26 +85,26 @@ func TestViewScopeLimitsListsTotalsAggregatesLookupsCountsAndSearch(t *testing.T
 		}
 		return rec.GetId()
 	}
-	acme := make1("vs_client", map[string]*athenav1.FieldValue{"name": text("Acme")})
-	zeta := make1("vs_client", map[string]*athenav1.FieldValue{"name": text("Zeta")})
-	acmeEvent := make1("vs_event", map[string]*athenav1.FieldValue{"name": text("Acme gala"), "client": text(acme)})
-	zetaEvent := make1("vs_event", map[string]*athenav1.FieldValue{"name": text("Zeta gala"), "client": text(zeta)})
+	acme := make1("vs_party", map[string]*athenav1.FieldValue{"name": text("Acme")})
+	zeta := make1("vs_party", map[string]*athenav1.FieldValue{"name": text("Zeta")})
+	acmeEvent := make1("vs_event", map[string]*athenav1.FieldValue{"name": text("Acme gala"), "party": text(acme)})
+	zetaEvent := make1("vs_event", map[string]*athenav1.FieldValue{"name": text("Zeta gala"), "party": text(zeta)})
 	for i, ev := range []string{acmeEvent, acmeEvent, zetaEvent} {
 		make1("vs_guest", map[string]*athenav1.FieldValue{"name": text("guest" + string(rune('a'+i))), "on": text("2026-10-05"), "event": text(ev)})
 	}
-	acmeInvoice := make1("vs_invoice", map[string]*athenav1.FieldValue{"name": text("INV-A"), "client": text(acme)})
-	make1("vs_invoice", map[string]*athenav1.FieldValue{"name": text("INV-Z"), "client": text(zeta)})
-	if _, err := records.CreateRecord(ctx, &athenav1.CreateRecordRequest{RecordTypeKey: "vs_line", ParentId: acmeInvoice, Values: map[string]*athenav1.FieldValue{"name": text("line a")}}); err != nil {
+	acmeBill := make1("vs_bill", map[string]*athenav1.FieldValue{"name": text("BILL-A"), "party": text(acme)})
+	make1("vs_bill", map[string]*athenav1.FieldValue{"name": text("BILL-Z"), "party": text(zeta)})
+	if _, err := records.CreateRecord(ctx, &athenav1.CreateRecordRequest{RecordTypeKey: "vs_line", ParentId: acmeBill, Values: map[string]*athenav1.FieldValue{"name": text("line a")}}); err != nil {
 		t.Fatal(err)
 	}
 	make1("vs_note", map[string]*athenav1.FieldValue{"name": text("shared note")})
 
 	workspace := workspaceService{db: records.db}
-	if _, err := workspace.SetViewScope(ctx, &athenav1.SetViewScopeRequest{RecordTypeKey: "vs_client"}); err != nil {
+	if _, err := workspace.SetViewScope(ctx, &athenav1.SetViewScopeRequest{RecordTypeKey: "vs_party"}); err != nil {
 		t.Fatal(err)
 	}
 	got, err := workspace.GetViewScope(ctx, &athenav1.GetViewScopeRequest{})
-	if err != nil || got.GetRecordTypeKey() != "vs_client" {
+	if err != nil || got.GetRecordTypeKey() != "vs_party" {
 		t.Fatalf("GetViewScope = %v, %v", got, err)
 	}
 	if _, err := workspace.SetViewScope(ctx, &athenav1.SetViewScopeRequest{RecordTypeKey: "nope"}); connect.CodeOf(err) != connect.CodeNotFound {
@@ -124,10 +124,10 @@ func TestViewScopeLimitsListsTotalsAggregatesLookupsCountsAndSearch(t *testing.T
 		acme, zeta int
 		all        int
 	}{
-		{"vs_client", 2, 2, 2},
+		{"vs_party", 2, 2, 2},
 		{"vs_event", 1, 1, 2},
 		{"vs_guest", 2, 1, 3},
-		{"vs_invoice", 1, 1, 2},
+		{"vs_bill", 1, 1, 2},
 		{"vs_note", 1, 1, 1},
 	} {
 		for scope, want := range map[string]int{acme: c.acme, zeta: c.zeta, "": c.all} {
@@ -137,10 +137,10 @@ func TestViewScopeLimitsListsTotalsAggregatesLookupsCountsAndSearch(t *testing.T
 			}
 		}
 	}
-	if res, err := records.ListRecords(ctx, &athenav1.ListRecordsRequest{RecordTypeKey: "vs_line", ParentId: acmeInvoice, ViewScopeRecordId: acme}); err != nil || len(res.GetRecords()) != 1 {
+	if res, err := records.ListRecords(ctx, &athenav1.ListRecordsRequest{RecordTypeKey: "vs_line", ParentId: acmeBill, ViewScopeRecordId: acme}); err != nil || len(res.GetRecords()) != 1 {
 		t.Fatalf("child line in scope: %v, %v", res, err)
 	}
-	if res, err := records.ListRecords(ctx, &athenav1.ListRecordsRequest{RecordTypeKey: "vs_line", ParentId: acmeInvoice, ViewScopeRecordId: zeta}); err != nil || len(res.GetRecords()) != 0 {
+	if res, err := records.ListRecords(ctx, &athenav1.ListRecordsRequest{RecordTypeKey: "vs_line", ParentId: acmeBill, ViewScopeRecordId: zeta}); err != nil || len(res.GetRecords()) != 0 {
 		t.Fatalf("child line out of scope: %v, %v", res, err)
 	}
 	// A Record that is not a scope Record is refused.
@@ -175,29 +175,29 @@ func TestViewScopeLimitsListsTotalsAggregatesLookupsCountsAndSearch(t *testing.T
 	for _, item := range types.GetRecordTypes() {
 		counts[item.GetKey()], reach[item.GetKey()] = item.GetRecordCount(), item.GetScopeReach()
 	}
-	if counts["vs_guest"] != 2 || counts["vs_event"] != 1 || counts["vs_note"] != 1 || counts["vs_client"] != 2 || counts["vs_line"] != 1 {
+	if counts["vs_guest"] != 2 || counts["vs_event"] != 1 || counts["vs_note"] != 1 || counts["vs_party"] != 2 || counts["vs_line"] != 1 {
 		t.Errorf("scoped counts = %v", counts)
 	}
-	if reach["vs_client"] != "self" || reach["vs_guest"] != "scoped" || reach["vs_note"] != "shared" {
+	if reach["vs_party"] != "self" || reach["vs_guest"] != "scoped" || reach["vs_note"] != "shared" {
 		t.Errorf("reach = %v", reach)
 	}
 
 	// Search reads go through the same predicate.
 	access := recordAccess{s: integrationService{db: records.db}, scope: mustScope(t, records, acme)}
 	hits := map[string]bool{}
-	for _, id := range []string{acmeInvoice, "00000000-0000-0000-0000-000000000000"} {
-		ok, err := access.CanRead(ctx, "vs_invoice", id)
+	for _, id := range []string{acmeBill, "00000000-0000-0000-0000-000000000000"} {
+		ok, err := access.CanRead(ctx, "vs_bill", id)
 		if err != nil {
 			t.Fatal(err)
 		}
 		hits[id] = ok
 	}
-	if !hits[acmeInvoice] {
-		t.Errorf("acme invoice should be readable in the acme scope")
+	if !hits[acmeBill] {
+		t.Errorf("acme bill should be readable in the acme scope")
 	}
 	other := recordAccess{s: integrationService{db: records.db}, scope: mustScope(t, records, zeta)}
-	if ok, _ := other.CanRead(ctx, "vs_invoice", acmeInvoice); ok {
-		t.Errorf("acme invoice must not be readable in the zeta scope")
+	if ok, _ := other.CanRead(ctx, "vs_bill", acmeBill); ok {
+		t.Errorf("acme bill must not be readable in the zeta scope")
 	}
 
 	// A saved list run passes the scope to the list.

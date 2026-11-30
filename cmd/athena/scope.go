@@ -12,7 +12,7 @@ import (
 const scopeUsage = `usage: athena workspace scope show | set [--type record-type-key] [--workspace slug]
 Examples:
   athena workspace scope show --workspace demo
-  athena workspace scope set --type client --workspace demo
+  athena workspace scope set --type party --workspace demo
   athena workspace scope set --workspace demo   (no --type clears the view scope)`
 
 // scopeCommand shows or sets the Record Type the Desk uses as its view scope
