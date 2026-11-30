@@ -95,6 +95,15 @@ describe('RecordHoverCard', () => {
     expect(document.querySelectorAll('[data-record-card]').length).toBe(1)
   })
 
+  it('opens one card when the same record shows in two rows', async () => {
+    const first = card('owner', 'a')
+    card('owner', 'a')
+    enter(first)
+    await vi.advanceTimersByTimeAsync(400)
+    await flushPromises()
+    expect(document.querySelectorAll('[data-record-card]').length).toBe(1)
+  })
+
   it('says so when the caller has no access and disables Open', async () => {
     summaryOf.mockRejectedValue(new ConnectError('no', Code.PermissionDenied))
     const w = card()

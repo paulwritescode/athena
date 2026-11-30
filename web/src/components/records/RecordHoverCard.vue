@@ -1,6 +1,6 @@
 <script lang="ts">
 import { ref } from 'vue'
-// Only one card is open across the page; the key is the record it shows.
+// Only one card is open across the page; the key is the instance that shows it.
 const openKey = ref('')
 </script>
 
@@ -10,7 +10,7 @@ const openKey = ref('')
 // after 150 ms, one card at a time, never inside another card). On a touch
 // screen a small info button opens the same content in a popover. Open goes to
 // the record through the injected openRecordKey.
-import { computed, inject } from 'vue'
+import { computed, getCurrentInstance, inject } from 'vue'
 import { useMediaQuery } from '@vueuse/core'
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -23,7 +23,9 @@ const props = defineProps<{ recordTypeKey: string; recordId: string; text: strin
 const insideCard = inject<boolean>('insideRecordCard', false)
 const openRecordKey = inject<(typeKey: string, id: string) => void>('openRecordKey', () => {})
 const coarse = useMediaQuery('(pointer: coarse)')
-const key = computed(() => `${props.recordTypeKey}:${props.recordId}`)
+// Per instance, so one record shown in several rows still opens one card.
+const uid = getCurrentInstance()?.uid ?? 0
+const key = computed(() => `${props.recordTypeKey}:${props.recordId}#${uid}`)
 const open = computed(() => openKey.value === key.value)
 
 function setOpen(next: boolean) {
