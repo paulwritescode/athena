@@ -66,6 +66,12 @@ export const pageEntries: PageEntry[] = [
     props: (ctx) => ({ recordTypes: ctx.recordTypes, currentRecordType: ctx.currentRecordType, databaseState: ctx.databaseState, typesLoaded: ctx.typesLoaded, typesLoadFailed: ctx.typesLoadFailed, username: ctx.username }),
   },
   {
+    key: 'labels', title: 'Labels', shortTitle: 'Labels', blurb: 'Group Record Types in the sidebar.', icon: icon('tag'),
+    modes: ['build'], gate: { build: true }, nav: true, group: 'build',
+    load: () => import('@/pages/LabelsPage.vue'),
+    props: (ctx) => ({ recordTypes: ctx.recordTypes, typesLoaded: ctx.typesLoaded, typesLoadFailed: ctx.typesLoadFailed }),
+  },
+  {
     key: 'packs', title: 'Packs', shortTitle: 'Packs', blurb: 'Installable bundles of Record Types.', icon: icon('package'),
     modes: ['build'], gate: { build: true }, nav: true, group: 'build',
     load: () => import('@/pages/PacksPage.vue'),

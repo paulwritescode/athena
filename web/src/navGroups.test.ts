@@ -26,7 +26,7 @@ describe('visibleBuildGroups', () => {
     const groups = visibleBuildGroups(true, ['build', 'rules:read', 'files:read', 'access:users', 'ledger:read', 'stock:read'])
     expect(groups.map((group) => group.label)).toEqual([null, 'Build', 'Operate', 'Administer'])
     expect(groups[0]?.entries.map((entry) => entry.key)).toEqual(['overview'])
-    expect(groups[1]?.entries.map((entry) => entry.key)).toEqual(['record-types', 'packs', 'rules', 'files'])
+    expect(groups[1]?.entries.map((entry) => entry.key)).toEqual(['record-types', 'labels', 'packs', 'rules', 'files'])
     expect(groups[2]?.entries.map((entry) => entry.key)).toEqual(['ledger', 'stock-check', 'reports', 'jobs'])
     expect(groups[3]?.entries.map((entry) => entry.key)).toEqual(['access', 'settings', 'setup'])
   })

@@ -303,6 +303,7 @@ const icons = {
   'sliders-horizontal': SlidersHorizontal,
   smartphone: Smartphone,
   sun: Sun,
+  tag: Tag,
   trash: Trash,
   'trash-2': Trash2,
   'triangle-alert': TriangleAlert,

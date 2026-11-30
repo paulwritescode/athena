@@ -25,6 +25,7 @@ describe('route paths', () => {
 
   it.each([
     ['/build/record-types', { kind: 'build', page: 'record-types' }],
+    ['/build/labels', { kind: 'build', page: 'labels' }],
     ['/build/record-types/new', { kind: 'build', page: 'record-types', recordType: 'new' }],
     ['/build/record-types/invoice', { kind: 'build', page: 'record-types', recordType: 'invoice' }],
     ['/build/ledger/extra', { kind: 'build', page: 'ledger' }],
@@ -54,6 +55,7 @@ describe('route paths', () => {
 
   it.each([
     ['record-types', '', '/build/record-types'],
+    ['labels', '', '/build/labels'],
     ['record-types', 'new', '/build/record-types/new'],
     ['record-types', 'invoice', '/build/record-types/invoice'],
     ['ledger', 'invoice', '/build/ledger'],
