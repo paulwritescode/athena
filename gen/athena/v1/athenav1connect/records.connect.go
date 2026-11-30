@@ -31,6 +31,9 @@ const (
 	RecordServiceAggregateRecordsProcedure = "/athena.v1.RecordService/AggregateRecords"
 	// RecordServiceGetRecordProcedure is the procedure name of the RecordService's GetRecord RPC.
 	RecordServiceGetRecordProcedure = "/athena.v1.RecordService/GetRecord"
+	// RecordServiceGetRecordSummaryProcedure is the procedure name of the RecordService's
+	// GetRecordSummary RPC.
+	RecordServiceGetRecordSummaryProcedure = "/athena.v1.RecordService/GetRecordSummary"
 	// RecordServiceCreateRecordProcedure is the procedure name of the RecordService's CreateRecord RPC.
 	RecordServiceCreateRecordProcedure = "/athena.v1.RecordService/CreateRecord"
 	// RecordServiceUpdateRecordProcedure is the procedure name of the RecordService's UpdateRecord RPC.
@@ -86,6 +89,13 @@ var (
 			StreamType: connect.StreamTypeUnary,
 			Schema:     v1.File_athena_v1_records_proto.Services().ByName("RecordService").Methods().ByName("GetRecord"),
 			Procedure:  RecordServiceGetRecordProcedure,
+		}
+	})
+	recordServiceGetRecordSummarySpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_athena_v1_records_proto.Services().ByName("RecordService").Methods().ByName("GetRecordSummary"),
+			Procedure:  RecordServiceGetRecordSummaryProcedure,
 		}
 	})
 	recordServiceCreateRecordSpec = sync.OnceValue(func() connect.Spec {
@@ -190,6 +200,12 @@ type RecordServiceClient interface {
 	// groups or sums a field the caller may not read.
 	AggregateRecords(context.Context, *v1.AggregateRecordsRequest) (*v1.AggregateRecordsResponse, error)
 	GetRecord(context.Context, *v1.GetRecordRequest) (*v1.GetRecordResponse, error)
+	// GetRecordSummary returns one Record as GetRecord does, with a short
+	// summary of the Record Types that link to it: how many Records, the latest
+	// date, a split by status and a monthly series. It needs the same read Grant
+	// as GetRecord, skips related types the caller may not read, and applies no
+	// view scope. ADR-0038, Proposed.
+	GetRecordSummary(context.Context, *v1.GetRecordSummaryRequest) (*v1.GetRecordSummaryResponse, error)
 	CreateRecord(context.Context, *v1.CreateRecordRequest) (*v1.CreateRecordResponse, error)
 	UpdateRecord(context.Context, *v1.UpdateRecordRequest) (*v1.UpdateRecordResponse, error)
 	// DeleteRecord soft-deletes a Master Record (it keeps its row and is no
@@ -242,6 +258,12 @@ type RecordServiceHandler interface {
 	// groups or sums a field the caller may not read.
 	AggregateRecords(context.Context, *v1.AggregateRecordsRequest) (*v1.AggregateRecordsResponse, error)
 	GetRecord(context.Context, *v1.GetRecordRequest) (*v1.GetRecordResponse, error)
+	// GetRecordSummary returns one Record as GetRecord does, with a short
+	// summary of the Record Types that link to it: how many Records, the latest
+	// date, a split by status and a monthly series. It needs the same read Grant
+	// as GetRecord, skips related types the caller may not read, and applies no
+	// view scope. ADR-0038, Proposed.
+	GetRecordSummary(context.Context, *v1.GetRecordSummaryRequest) (*v1.GetRecordSummaryResponse, error)
 	CreateRecord(context.Context, *v1.CreateRecordRequest) (*v1.CreateRecordResponse, error)
 	UpdateRecord(context.Context, *v1.UpdateRecordRequest) (*v1.UpdateRecordResponse, error)
 	// DeleteRecord soft-deletes a Master Record (it keeps its row and is no
@@ -287,6 +309,7 @@ func RegisterRecordServiceHandler(server *connect.Server, svc RecordServiceHandl
 		connect.Method{Spec: recordServiceListRecordsSpec(), Handler: adapter.listRecords},
 		connect.Method{Spec: recordServiceAggregateRecordsSpec(), Handler: adapter.aggregateRecords},
 		connect.Method{Spec: recordServiceGetRecordSpec(), Handler: adapter.getRecord},
+		connect.Method{Spec: recordServiceGetRecordSummarySpec(), Handler: adapter.getRecordSummary},
 		connect.Method{Spec: recordServiceCreateRecordSpec(), Handler: adapter.createRecord},
 		connect.Method{Spec: recordServiceUpdateRecordSpec(), Handler: adapter.updateRecord},
 		connect.Method{Spec: recordServiceDeleteRecordSpec(), Handler: adapter.deleteRecord},
@@ -316,6 +339,10 @@ func (UnimplementedRecordServiceHandler) AggregateRecords(context.Context, *v1.A
 
 func (UnimplementedRecordServiceHandler) GetRecord(context.Context, *v1.GetRecordRequest) (*v1.GetRecordResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "athena.v1.RecordService.GetRecord is not implemented")
+}
+
+func (UnimplementedRecordServiceHandler) GetRecordSummary(context.Context, *v1.GetRecordSummaryRequest) (*v1.GetRecordSummaryResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "athena.v1.RecordService.GetRecordSummary is not implemented")
 }
 
 func (UnimplementedRecordServiceHandler) CreateRecord(context.Context, *v1.CreateRecordRequest) (*v1.CreateRecordResponse, error) {
@@ -393,6 +420,14 @@ func (c *recordServiceClient) AggregateRecords(ctx context.Context, req *v1.Aggr
 func (c *recordServiceClient) GetRecord(ctx context.Context, req *v1.GetRecordRequest) (*v1.GetRecordResponse, error) {
 	var res v1.GetRecordResponse
 	if err := c.client.CallUnary(ctx, recordServiceGetRecordSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *recordServiceClient) GetRecordSummary(ctx context.Context, req *v1.GetRecordSummaryRequest) (*v1.GetRecordSummaryResponse, error) {
+	var res v1.GetRecordSummaryResponse
+	if err := c.client.CallUnary(ctx, recordServiceGetRecordSummarySpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -534,6 +569,18 @@ func (h recordServiceHandler) getRecord(ctx context.Context, _ connect.Spec, str
 		return err
 	}
 	res, err := h.svc.GetRecord(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h recordServiceHandler) getRecordSummary(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.GetRecordSummaryRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.GetRecordSummary(ctx, &req)
 	if err != nil {
 		return err
 	}

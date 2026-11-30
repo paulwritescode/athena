@@ -114,6 +114,7 @@ var procedurePolicies = map[string]policy{
 	athenav1connect.RecordServiceListRecordsProcedure:        {kind: policyRecord, action: auth.ActionRead},
 	athenav1connect.RecordServiceAggregateRecordsProcedure:   {kind: policyRecord, action: auth.ActionRead},
 	athenav1connect.RecordServiceGetRecordProcedure:          {kind: policyRecord, action: auth.ActionRead},
+	athenav1connect.RecordServiceGetRecordSummaryProcedure:   {kind: policyRecord, action: auth.ActionRead},
 	athenav1connect.RecordServiceLookupRecordsProcedure:      {kind: policyRecord, action: auth.ActionRead},
 	athenav1connect.RecordServicePreviewRecordProcedure:      {kind: policyRecord, action: auth.ActionRead},
 	athenav1connect.RecordServiceEvaluateExpressionProcedure: {kind: policyRecord, action: auth.ActionRead},

@@ -12,6 +12,12 @@ service RecordService {
   // groups or sums a field the caller may not read.
   rpc AggregateRecords(AggregateRecordsRequest) returns (AggregateRecordsResponse);
   rpc GetRecord(GetRecordRequest) returns (GetRecordResponse);
+  // GetRecordSummary returns one Record as GetRecord does, with a short
+  // summary of the Record Types that link to it: how many Records, the latest
+  // date, a split by status and a monthly series. It needs the same read Grant
+  // as GetRecord, skips related types the caller may not read, and applies no
+  // view scope. ADR-0038, Proposed.
+  rpc GetRecordSummary(GetRecordSummaryRequest) returns (GetRecordSummaryResponse);
   rpc CreateRecord(CreateRecordRequest) returns (CreateRecordResponse);
   rpc UpdateRecord(UpdateRecordRequest) returns (UpdateRecordResponse);
   // DeleteRecord soft-deletes a Master Record (it keeps its row and is no
@@ -172,6 +178,38 @@ message GetRecordRequest {
 
 message GetRecordResponse {
   Record record = 1;
+}
+
+message GetRecordSummaryRequest {
+  string record_type_key = 1;
+  string id = 2;
+}
+
+message StatusCount {
+  // The status as the Desk shows it: an enum value, or draft, submitted or
+  // cancelled for a document without a status field.
+  string status = 1;
+  int64 count = 2;
+}
+
+message RelatedSummary {
+  // A Record Type the caller may read that links to the summarised Record.
+  string record_type_key = 1;
+  // The field of that Record Type that holds the link (parent_id for a child).
+  string link_field = 2;
+  int64 count = 3;
+  // The latest value of the first readable Date field, or of when the Record
+  // was created; YYYY-MM-DD, empty with no Records.
+  string last_date = 4;
+  repeated StatusCount by_status = 5;
+  // Counts per month, oldest first, newest 12 months at most.
+  repeated AggregatePoint series = 6;
+}
+
+message GetRecordSummaryResponse {
+  Record record = 1;
+  // At most 4 related types, in label order.
+  repeated RelatedSummary related = 2;
 }
 
 message CreateRecordRequest {
