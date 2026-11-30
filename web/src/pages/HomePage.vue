@@ -4,7 +4,8 @@
 // fields that split the most records, the saved lists with their counts, and
 // the lists opened last. Every tile opens what it shows. Counts come from the
 // server (ListRecords with a total); nothing here is made up.
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { subscribeChanges } from '@/changeFeed'
 import { recordClient } from '@/api'
 import ChartFor from '@/components/charts/ChartFor.vue'
 import { pickChart } from '@/components/charts/chartPicker'
@@ -133,7 +134,8 @@ const listCounts = ref<Record<string, number | null>>({})
 const shownLists = computed(() => lists.lists.value.filter((list) => props.recordTypes.some((type) => type.name === list.recordTypeKey)).slice(0, 6))
 // Lists marked to show on Home lead the grid as count tiles, like the biggest lists.
 const homeTiles = computed(() => homeLists(lists.lists.value, props.recordTypes, 4))
-watch(() => [...new Map([...shownLists.value, ...homeTiles.value].map((list) => [list.id, list])).values()], async (items) => {
+const countedLists = computed(() => [...new Map([...shownLists.value, ...homeTiles.value].map((list) => [list.id, list])).values()])
+async function loadListCounts(items: SavedList[]) {
   const entries = await Promise.all(items.map(async (list) => {
     try {
       const res = await recordClient.listRecords({ recordTypeKey: list.recordTypeKey, pageSize: 1, filter: list.conditionExpr, includeTotal: true })
@@ -143,7 +145,18 @@ watch(() => [...new Map([...shownLists.value, ...homeTiles.value].map((list) => 
     }
   }))
   listCounts.value = Object.fromEntries(entries)
-}, { immediate: true })
+}
+watch(countedLists, (items) => { void loadListCounts(items) }, { immediate: true })
+// Another person's save changes the figures here: ask again for the tiles and
+// charts (counts come from the server, never from the notice).
+const unsubscribe = subscribeChanges('*', (notices) => {
+  if (notices.every((notice) => notice.source === 'local')) return
+  void loadDonuts()
+  void loadFacts()
+  void loadTrends()
+  void loadListCounts(countedLists.value)
+})
+onBeforeUnmount(unsubscribe)
 function typeLabel(key: string): string {
   return props.recordTypes.find((type) => type.name === key)?.label ?? key
 }

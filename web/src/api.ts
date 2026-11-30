@@ -12,6 +12,7 @@ import { WorkspaceService } from './gen/athena/v1/workspace_pb'
 import { EventService, JobService } from './gen/athena/v1/events_pb'
 import { ListService } from './gen/athena/v1/lists_pb'
 import { StockService } from './gen/athena/v1/stock_pb'
+import { RealtimeService } from './gen/athena/v1/realtime_pb'
 import { create } from '@bufbuild/protobuf'
 import { Code, ConnectError } from '@connectrpc/connect'
 import { isStepUpRequired, sessionEndReason } from './apiErrors'
@@ -312,6 +313,8 @@ export const listClient = createClient(ListService, transport)
 // Stock ledger reads and runs (ADR-0032, Proposed): bins, rows,
 // reservations, rebuilds and the stock-to-GL check.
 export const stockClient = createClient(StockService, transport)
+// Change notices (ADR-0041, Proposed): which Records changed, never their values.
+export const realtimeClient = createClient(RealtimeService, transport)
 
 /** What running a Record action returned: the Record it created, and whether the attempt was a replay. */
 export type RecordActionResult = { record: RecordMessage | undefined; replayed: boolean }

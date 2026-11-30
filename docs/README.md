@@ -54,6 +54,7 @@ This directory describes the product and the system as it exists and as decision
 - [ADR-0037: Rollup fields, live fields and Record actions](decisions/adr-0037-rollups-live-fields-record-actions.md) — proposed: kernel-kept totals over submitted linked Records with a cap, formulas worked out at read time, and a Record action that creates a linked Record; `athena sample update`.
 - [ADR-0038: Record hover card](decisions/adr-0038-record-hover-card.md) — proposed: `GetRecordSummary` and a card on every linked value.
 - [ADR-0040: Scope chip](decisions/adr-0040-scope-chip.md) — proposed: the scope control moves to a labelled header chip (amends ADR-0036 and ADR-0039).
+- [ADR-0041: Live change notices](decisions/adr-0041-realtime-change-notices.md) — proposed: a stream of change notices from the Audit Log so open pages update without a reload.
 - [ADR-0039: Record hub](decisions/adr-0039-record-hub.md) — proposed: the scope Record's page with a secondary sidebar and related lists in one place.
 - [ADR template](decisions/adr-template.md) — format for recording a consequential architecture decision.
 - [Project README](../README.md) — what Athena is, status, quick start, make targets and repository layout.

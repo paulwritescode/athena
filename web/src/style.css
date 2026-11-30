@@ -544,3 +544,14 @@ table.datatable-stacked{display:block;width:100%;max-width:100%}
   [class*="rounded-full"],[data-slot="avatar"],[data-slot="avatar-fallback"],[data-slot="checkbox"],[data-slot="radio-group-item"],[data-slot="switch"],[data-slot="switch-thumb"]{corner-shape:round}
   [data-slot="sidebar-inset"],[data-slot="dialog-content"],[data-slot="alert-dialog-content"],[data-slot="sheet-content"],[data-slot="drawer-content"]{corner-shape:var(--corner-g3)}
 }
+
+/* A row another person just changed: a 120 ms tint in, then it fades out. Off under reduced motion. */
+@keyframes row-changed {
+  0% { background-color: transparent; }
+  10% { background-color: color-mix(in oklab, var(--primary) 12%, transparent); }
+  100% { background-color: transparent; }
+}
+.row-changed > td { animation: row-changed 1.6s var(--ease-out) 1; }
+@media (prefers-reduced-motion: reduce) {
+  .row-changed > td { animation: none; }
+}

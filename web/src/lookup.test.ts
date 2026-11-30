@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const getRecordSummary = vi.fn()
 vi.mock('./api', () => ({ recordClient: { getRecordSummary: (...args: unknown[]) => getRecordSummary(...args), lookupRecords: vi.fn() } }))
 
-import { forgetLabels, getRecordSummary as summaryOf, peekRecordSummary } from './lookup'
+import { forgetLabels, forgetSummaries, getRecordSummary as summaryOf, peekRecordSummary } from './lookup'
 
 const reply = { record: { id: 'a' }, related: [] }
 
@@ -57,5 +57,16 @@ describe('record summary store', () => {
     await summaryOf('thing', 'a')
     forgetLabels('thing')
     expect(peekRecordSummary('thing', 'a')).toBeUndefined()
+  })
+})
+describe('forgetSummaries', () => {
+  it('drops every kept summary, whatever its type', async () => {
+    getRecordSummary.mockResolvedValue({ recordTypeKey: 'order', id: '1' })
+    await summaryOf('order', '1')
+    await summaryOf('item', '2')
+    expect(peekRecordSummary('order', '1')).toBeDefined()
+    forgetSummaries()
+    expect(peekRecordSummary('order', '1')).toBeUndefined()
+    expect(peekRecordSummary('item', '2')).toBeUndefined()
   })
 })

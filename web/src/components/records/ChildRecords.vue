@@ -3,7 +3,8 @@
 // or, for a tree Record Type, the branch below it. Loaded when the row opens,
 // shown as a compact table of the child type's human fields (no IDs). Linked
 // records show their names. Read only: opening a child happens on its own list.
-import { onMounted, ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { subscribeChanges } from '@/changeFeed'
 import { toast } from 'vue-sonner'
 import { recordClient } from '@/api'
 import RecordHoverCard from '@/components/records/RecordHoverCard.vue'
@@ -45,6 +46,12 @@ function linkId(field: Field, row: RecordMessage): string {
   return field.type === 'Link' && field.target_record_type && kind?.case === 'stringValue' ? kind.value : ''
 }
 onMounted(() => { for (const section of sections.value) void load(section) })
+// A save to one of these lists reloads that section only.
+const unsubscribe = subscribeChanges(props.types.map((type) => type.name), (notices) => {
+  const touched = new Set(notices.map((notice) => notice.typeKey))
+  for (const section of sections.value) if (touched.has(section.type.name) || touched.has('*')) void load(section)
+})
+onBeforeUnmount(unsubscribe)
 </script>
 <template>
   <div class="flex flex-col gap-3 px-4 py-3" data-child-records>

@@ -3,7 +3,8 @@
 // it falls due, how much is paid and left as a two-slice donut, and the few
 // most recent payments. Everything is chosen by field attributes (see
 // paymentFacts.ts), so any Record Type with a capped rollup gets it.
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { subscribeChanges } from '@/changeFeed'
 import { recordClient } from '@/api'
 import ChartFor from '@/components/charts/ChartFor.vue'
 import ContextCard from '@/components/shell/ContextCard.vue'
@@ -56,7 +57,7 @@ function lineDetail(type: RecordType, row: RecordMessage): string {
   return parts.filter((part) => part !== '').join(' · ')
 }
 // Reloads when the invoice changes: a payment bumps its revision.
-watch(() => [props.record.id, props.record.revision] as const, async ([id]) => {
+async function loadPayments(id: string) {
   const current = plan.value
   const type = source.value
   if (!current || !type) { state.value = 'ready'; payments.value = []; return }
@@ -71,7 +72,11 @@ watch(() => [props.record.id, props.record.revision] as const, async ([id]) => {
   } catch {
     if (mine === request) state.value = 'error'
   }
-}, { immediate: true })
+}
+watch(() => [props.record.id, props.record.revision] as const, ([id]) => { void loadPayments(id) }, { immediate: true })
+// A payment saved elsewhere changes this list and its totals.
+const unsubscribe = subscribeChanges(plan.value ? [plan.value.sourceType] : [], () => { void loadPayments(props.record.id) })
+onBeforeUnmount(unsubscribe)
 </script>
 <template>
   <ContextCard v-if="plan && totalRaw !== ''" title="Payments" :collapsible="false" data-payment-facts>

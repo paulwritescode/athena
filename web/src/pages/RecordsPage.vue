@@ -92,7 +92,7 @@ export function contextFact(field: PlainField, record: PlainRecord, linkLabels: 
 </script>
 <script setup lang="ts">
 import ScopeFilterChip from '@/components/shell/ScopeFilterChip.vue'
-import { computed, nextTick, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { create } from '@bufbuild/protobuf'
 import { Code, ConnectError } from '@connectrpc/connect'
 import { ledgerClient, listClient, recordClient, stockClient } from '../api'
@@ -102,6 +102,9 @@ import { docstates, fieldEditable, isCalculated, validateField, validateImageVal
 import { itemSpanClass, planSections, type PlannedSection } from '../forms/layout'
 import { gloss } from '../copy/glossary'
 import { forgetLabels, labelWithState, resolveRecords } from '../lookup'
+import { publishLocal, subscribeChanges, type ChangeNotice } from '../changeFeed'
+import { formDiffers, remoteVerdict } from '@/components/records/editProtection'
+import { tidyActivity, type ActivityInput, type ActivityWords } from '@/components/records/activityText'
 import { formatWhen, formatWhenFull, newestFirst, relativeTime } from '../times'
 import { FieldValueSchema, type ActivityEvent, type FieldChange, type FieldState, type Record as RecordMessage, type RecordEvent, type RecordVersion, type FieldValue } from '../gen/athena/v1/records_pb'
 import type { LedgerRow, OpenItem, PostingGroupStatus, PostingLogEntry, PostingPlan, PostingPlanLine } from '../gen/athena/v1/ledger_pb'
@@ -366,6 +369,7 @@ async function load(reset = true) {
   const recordType = props.recordType
   if (!recordType) { records.value = []; pageTokens.value = ['']; page.value = 1; hasNext.value = false; return }
   if (reset) { page.value = 1; pageTokens.value = [''] }
+  newIds.value = new Set()
   const request = ++listRequest
   loading.value = true
   loadError.value = ''
@@ -391,6 +395,113 @@ async function load(reset = true) {
   }
 }
 
+// Live changes (ADR-0041, Proposed): another person's save reaches this page as
+// a notice with no values. The page asks again for what it shows, patches rows
+// in place by revision, counts new rows without moving the list, and never
+// overwrites a form the user has typed in.
+const newIds = ref(new Set<string>())
+const changedIds = ref(new Set<string>())
+const remoteChange = ref<RecordMessage | null>(null)
+let changedTimer: ReturnType<typeof setTimeout> | undefined
+function rowClass(row: RecordMessage): string | undefined { return changedIds.value.has(row.id) ? 'row-changed' : undefined }
+function flashRows(ids: string[]) {
+  if (ids.length === 0) return
+  changedIds.value = new Set(ids)
+  clearTimeout(changedTimer)
+  changedTimer = setTimeout(() => { changedIds.value = new Set() }, 1700)
+}
+async function refreshPage(remote: ChangeNotice[], ownCreated: boolean) {
+  const type = props.recordType
+  if (!type || loading.value) return
+  const request = ++listRequest
+  let res
+  try {
+    res = await recordClient.listRecords({ recordTypeKey: type.name, pageSize: pageSize.value, pageToken: pageTokens.value[page.value - 1] ?? '', filter: appliedFilter.value, query: appliedQuery.value, includeTotal: true })
+  } catch {
+    return
+  }
+  if (request !== listRequest) return
+  const fresh = new Map(res.records.map((row) => [row.id, row]))
+  const named = new Set(remote.map((notice) => notice.id))
+  const flashed: string[] = []
+  const next: RecordMessage[] = []
+  for (const row of records.value) {
+    const now = fresh.get(row.id)
+    // A row the server no longer returns and a notice named is deleted or filtered out; any other stays.
+    if (!now) { if (!named.has(row.id)) next.push(row); continue }
+    if (now.revision >= row.revision) {
+      if (now.revision > row.revision) flashed.push(now.id)
+      knownRevisions.set(now.id, now.revision)
+      next.push(now)
+    } else next.push(row)
+  }
+  records.value = next
+  totalRecords.value = Number(res.total)
+  hasNext.value = res.nextPageToken !== ''
+  if (ownCreated) {
+    const shown = new Set(next.map((row) => row.id))
+    const added = res.records.filter((row) => !shown.has(row.id)).map((row) => row.id)
+    if (added.length > 0) newIds.value = new Set([...newIds.value, ...added])
+  }
+  flashRows(flashed)
+}
+function showNewRecords() { void load(true) }
+async function onRemoteEdit(current: RecordMessage, incomingRevision: bigint) {
+  const type = props.recordType
+  if (!type) return
+  const verdict = remoteVerdict({ current, incomingRevision, busy: busy.value, dirty: formDiffers(type.fields, current, texts, checks) })
+  if (verdict === 'ignore') return
+  try {
+    const res = await recordClient.getRecord({ recordTypeKey: type.name, id: current.id })
+    const latest = res.record
+    if (!latest || editing.value !== current || latest.revision <= current.revision) return
+    if (verdict === 'replace') open(latest)
+    else remoteChange.value = latest
+  } catch {
+    // The record may be deleted; the next save reports it.
+  }
+}
+function reloadRemote() {
+  const latest = remoteChange.value
+  if (latest) open(latest)
+}
+// Keep mine: the next save is made against the newer revision and replaces it.
+function keepMine() {
+  const latest = remoteChange.value
+  remoteChange.value = null
+  if (latest && editing.value !== null && editing.value !== 'new') editing.value = latest
+}
+function onChanges(notices: ChangeNotice[]) {
+  const type = props.recordType
+  if (!type) return
+  // This page patches and reloads after its own saves, so only others' notices act here.
+  const remote = notices.filter((notice) => notice.source !== 'local')
+  if (remote.length === 0) return
+  const own = remote.filter((notice) => notice.typeKey === type.name || notice.typeKey === '*')
+  if (own.length > 0) void loadMetrics()
+  void refreshPage(remote, own.some((notice) => notice.kind === 'created'))
+  const id = contextId.value
+  if (id) {
+    if (own.some((notice) => notice.id === id || notice.typeKey === '*')) void loadContextHistory(id, true)
+    void loadContextChart(id, true)
+  }
+  const current = editing.value
+  if (current && current !== 'new') {
+    const hit = own.filter((notice) => notice.id === current.id).reduce<bigint>((best, notice) => (notice.revision > best ? notice.revision : best), 0n)
+    if (hit > 0n) void onRemoteEdit(current, hit)
+  }
+}
+let unsubscribe: (() => void) | null = null
+function subscribeToType() {
+  unsubscribe?.()
+  unsubscribe = null
+  const type = props.recordType
+  if (!type) return
+  const linking = (props.recordTypes ?? []).filter((item) => item.fields.some((field) => field.type === 'Link' && field.target_record_type === type.name)).map((item) => item.name)
+  unsubscribe = subscribeChanges([...new Set([type.name, ...childTypes.value.map((item) => item.name), ...linking])], onChanges)
+}
+watch(() => props.recordType?.name, subscribeToType, { immediate: true })
+onBeforeUnmount(() => { unsubscribe?.(); clearTimeout(changedTimer) })
 function prevPage() {
   if (page.value <= 1) return
   page.value -= 1
@@ -409,7 +520,9 @@ function changePageSize(size: number) {
   void load(true)
 }
 
-watch(() => [props.recordType?.name, props.fixedFilter] as const, () => {
+// A string key: a reload of the Record Types (a live count change) gives a new
+// object with the same name and must not reset the list.
+watch(() => `${props.recordType?.name ?? ''}|${props.fixedFilter}`, () => {
   filterText.value = ''
   appliedQuery.value = ''
   appliedFilter.value = props.fixedFilter
@@ -530,6 +643,7 @@ function clear(target: Record<string, unknown>) {
 function open(record: RecordMessage | 'new') {
   if (!props.recordType) return
   editing.value = record
+  remoteChange.value = null
   history.value = []
   versions.value = []
   activity.value = []
@@ -648,26 +762,27 @@ function onRowClick(record: RecordMessage) {
 }
 function closeContext() { contextId.value = '' }
 watch(() => props.recordType?.name, closeContext)
-watch(contextId, async (id) => {
+async function loadContextHistory(id: string, quiet = false) {
   const recordType = props.recordType
   if (!id || !recordType) return
   if (!can('audit')) { contextHistory.value = { id, events: [], state: 'denied' }; return }
-  contextHistory.value = { id, events: [], state: 'loading' }
+  if (!quiet || contextHistory.value.id !== id) contextHistory.value = { id, events: [], state: 'loading' }
   try {
     const res = await recordClient.listRecordHistory({ recordTypeKey: recordType.name, id })
     if (contextId.value === id) contextHistory.value = { id, events: res.events, state: 'ready' }
   } catch {
     if (contextId.value === id) contextHistory.value = { id, events: [], state: 'error' }
   }
-})
+}
+watch(contextId, (id) => { void loadContextHistory(id) })
 // A chart for what sits under the selected record: its lines by what they add
 // up to, or a running total over time when they carry dates. buildContextChart
 // shows nothing unless the lines add up to the record's own total.
 const contextChart = ref<ContextChart | null>(null)
 let contextChartRequest = 0
 // Runs once the shown record is the selected one, so the parent's total is at hand.
-watch(() => (contextRecord.value?.id === contextId.value ? contextId.value : ''), async (id) => {
-  contextChart.value = null
+async function loadContextChart(id: string, keep = false) {
+  if (!keep) contextChart.value = null
   const request = ++contextChartRequest
   const parentType = props.recordType
   if (!id || !parentType) return
@@ -693,7 +808,8 @@ watch(() => (contextRecord.value?.id === contextId.value ? contextId.value : '')
       // No chart; the record's own details still show.
     }
   }
-})
+}
+watch(() => (contextRecord.value?.id === contextId.value ? contextId.value : ''), (id) => { void loadContextChart(id) })
 const contextTitle = computed(() => {
   const record = contextRecord.value
   const type = props.recordType
@@ -743,28 +859,26 @@ const contextStatus = computed(() => {
   if (!record || !submittable.value) return null
   return { key: ['draft', 'submitted', 'cancelled'][record.docstate] ?? '', label: stateLabels[record.docstate] ?? '' }
 })
-// One line per history row: who, what they did in everyday words, and how
-// long ago. A single field change names the old and new value inline; a
-// bigger change opens to its list.
-const sentenceVerbs: Record<string, string> = { created: 'created this record', deleted: 'deleted this record', name_override: 'set the name by hand' }
-function activityLine(event: RecordEvent): ContextLine {
-  const fields = event.changedFields.map((key) => labels.value.get(key) ?? key)
-  const single = event.action === 'updated' && event.changes.length === 1 && !event.changes[0]!.masked && event.changes[0]!.oldValue !== undefined
-  let text: string
-  let kind: ContextLine['kind'] = 'other'
-  if (event.action === 'updated') {
-    kind = 'changed'
-    text = single ? `changed ${describeChange(event.changes[0]!).replace(': ', ' from ').replace(' → ', ' to ')}` : fields.length > 1 ? `changed ${fields.length} fields` : fields.length === 1 ? `changed ${fields[0]}` : 'changed this record'
-  } else if (event.action === 'submitted') { kind = 'submitted'; text = `${gloss('submitted').label.toLowerCase()} this record` }
-  else if (event.action === 'cancelled') { kind = 'cancelled'; text = `${gloss('cancelled').label.toLowerCase()} this record` }
-  else {
-    kind = event.action === 'created' ? 'created' : event.action === 'deleted' ? 'deleted' : 'other'
-    text = sentenceVerbs[event.action] ?? event.action
-  }
-  return { key: `${event.revision}:${event.action}:${event.at}`, kind, actor: event.actor, text, when: relativeTime(event.at), whenFull: formatWhenFull(event.at), changes: event.changes.map(describeChange) }
+// One line per history row, tidied by activityText.ts: who, what they did in
+// everyday words with short values, and how long ago. The whole change opens on click.
+const sentenceVerbs: Record<string, string> = { created: 'created this record', deleted: 'deleted this record', name_override: 'set the name by hand', submitted: `${gloss('submitted').label.toLowerCase()} this record`, cancelled: `${gloss('cancelled').label.toLowerCase()} this record` }
+const activityWords = computed<ActivityWords>(() => ({
+  labelOf: (field) => labels.value.get(field) ?? (field === 'docstate' ? 'Status' : field === 'name' ? 'Name' : field),
+  valueOf: (field, value) => (field === 'docstate' ? stateLabels[Number(value)] ?? value : value),
+  verbs: sentenceVerbs,
+}))
+function activityLines(events: RecordEvent[]): ContextLine[] {
+  const input: ActivityInput[] = events.map((event) => ({
+    action: event.action,
+    actor: event.actor,
+    at: event.at,
+    changedFields: [...event.changedFields],
+    changes: event.changes.map((change) => ({ field: change.field, oldValue: change.oldValue, newValue: change.newValue, masked: change.masked })),
+  }))
+  return tidyActivity(input, activityWords.value).map((line) => ({ key: `${line.at}:${line.kind}:${line.text}`, kind: line.kind, actor: line.actor, text: line.text, when: relativeTime(line.at), whenFull: formatWhenFull(line.at), changes: line.full, long: line.clipped }))
 }
 const contextActivity = computed<ContextLine[]>(() => contextHistory.value.id === contextId.value
-  ? newestFirst(contextHistory.value.events).map(activityLine)
+  ? activityLines(newestFirst(contextHistory.value.events))
   : [])
 const contextActivityNote = computed(() => {
   if (!contextId.value || contextHistory.value.id !== contextId.value) return ''
@@ -1015,7 +1129,8 @@ async function submit() {
   const values = Object.fromEntries(recordType.fields.filter((field) => !locked(field) && !states[field.name]?.hidden).map((field) => [field.name, toValue(field)]))
   try {
     if (editing.value === 'new') {
-      await recordClient.createRecord({ recordTypeKey: props.recordTypeKey, values, parentId: isChild.value ? parentId.value.trim() : '', name: allowsManualName.value ? manualName.value.trim() : '' })
+      const created = await recordClient.createRecord({ recordTypeKey: props.recordTypeKey, values, parentId: isChild.value ? parentId.value.trim() : '', name: allowsManualName.value ? manualName.value.trim() : '' })
+      if (created.record) publishLocal({ typeKey: recordType.name, id: created.record.id, revision: created.record.revision, kind: 'created' })
       afterWrite(recordType.name)
       toast.success('Record created.')
       void load(true)
@@ -1024,7 +1139,12 @@ async function submit() {
       const current = editing.value
       const res = await recordClient.updateRecord({ recordTypeKey: props.recordTypeKey, id: current.id, expectedRevision: current.revision, values })
       const updated = res.record
-      if (updated) open(updated)
+      if (updated) {
+        open(updated)
+        records.value = records.value.map((row) => (row.id === updated.id && updated.revision >= row.revision ? updated : row))
+        knownRevisions.set(updated.id, updated.revision)
+        publishLocal({ typeKey: recordType.name, id: updated.id, revision: updated.revision, kind: 'updated' })
+      }
       afterWrite(recordType.name)
       toast.success('Record saved.')
       void load(false)
@@ -1064,6 +1184,7 @@ async function runTransition(action: Transition, approvedHash = '') {
         void load(false)
       }
     }
+    if (record) publishLocal({ typeKey: recordType.name, id: record.id, revision: record.revision, kind: action === 'submit' ? 'submitted' : action === 'cancel' ? 'cancelled' : 'created' })
     afterWrite(recordType.name)
     toast.success(transitionText[action])
   } catch (err) {
@@ -1105,6 +1226,7 @@ async function remove() {
     await recordClient.deleteRecord({ recordTypeKey: recordType.name, id: current.id, expectedRevision: current.revision })
     knownRevisions.delete(current.id)
     selectedIds.value = selectedIds.value.filter((id) => id !== current.id)
+    publishLocal({ typeKey: recordType.name, id: current.id, revision: current.revision + 1n, kind: 'deleted' })
     afterWrite(recordType.name)
     toast.success('Record deleted.')
     reloadAfterDelete()
@@ -1801,6 +1923,11 @@ async function applySettle() {
           </div>
         </template>
       </DetailSheet>
+      <div v-if="remoteChange" class="bg-muted text-foreground mb-3 flex flex-wrap items-center gap-2 rounded-lg border px-3 py-2 text-xs" role="status" data-remote-change>
+        <span class="min-w-0 flex-1">This record was changed by someone else. Your edits are still here.</span>
+        <ActionButton kind="secondary" density="row" label="Reload" @press="reloadRemote" />
+        <ActionButton kind="quiet" density="row" label="Keep mine" @press="keepMine" />
+      </div>
       <form ref="formRef" class="entry-form" novalidate @submit.prevent="submit">
         <div class="entry-form-sections">
           <LinkField
@@ -2009,6 +2136,9 @@ async function applySettle() {
           <ActionButton kind="secondary" density="row" label="Advanced filter" icon="list-filter" :counter="advancedExpr !== '' ? 1 : null" @press="openAdvanced" />
           <ActionButton v-if="advancedExpr !== ''" kind="quiet" density="row" label="Clear filter" icon="x" @press="clearAdvanced" />
         </div>
+        <div v-if="newIds.size > 0" class="mb-2" data-new-records>
+          <ActionButton kind="secondary" density="row" :label="`${newIds.size} new · Show`" icon="chevron-down" @press="showNewRecords" />
+        </div>
         <DataTable
           :key="recordType.name"
           :columns="tableColumns"
@@ -2016,6 +2146,7 @@ async function applySettle() {
           :table-id="tableId"
           :username="username"
           :get-row-id="(record) => record.id"
+          :row-class="rowClass"
           v-model:selected-ids="selectedIds"
           :bulk-actions="bulkActions"
           :row-actions="rowActions"

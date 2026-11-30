@@ -8,6 +8,7 @@ import { computed, ref, type Component } from 'vue'
 import { toast } from 'vue-sonner'
 import ChartFor from '@/components/charts/ChartFor.vue'
 import type { ContextChart } from './contextChart'
+import { ACTIVITY_LIMIT } from './activityText'
 import ContextCard from '@/components/shell/ContextCard.vue'
 import RecordHoverCard from '@/components/records/RecordHoverCard.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
@@ -18,7 +19,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 export type ContextFact = { label: string; text: string; icon: Component; tint?: string; long?: boolean; glyph?: string; link?: { typeKey: string; id: string } }
 export type ContextImage = { path: string; alt: string; label: string }
 export type ContextLineKind = 'created' | 'changed' | 'submitted' | 'cancelled' | 'deleted' | 'other'
-export type ContextLine = { key: string; kind: ContextLineKind; actor: string; text: string; when: string; whenFull: string; changes: string[] }
+export type ContextLine = { key: string; kind: ContextLineKind; actor: string; text: string; when: string; whenFull: string; changes: string[]; long?: boolean }
 
 const props = defineProps<{
   listLabel: string
@@ -46,7 +47,7 @@ defineEmits<{ open: []; close: []; prev: []; next: [] }>()
 const lineIcons: Record<ContextLineKind, Component> = { created: Plus, changed: Pencil, submitted: CircleCheck, cancelled: Undo2, deleted: Trash2, other: Pencil }
 const lineTints: Record<ContextLineKind, string> = { created: 'text-tint-green', changed: 'text-tint-blue', submitted: 'text-tint-green', cancelled: 'text-tint-amber', deleted: 'text-tint-rose', other: 'text-muted-foreground' }
 // Five lines show; the full history is on the record ("See all").
-const shown = computed(() => props.activity.slice(0, 5))
+const shown = computed(() => props.activity.slice(0, ACTIVITY_LIMIT))
 const propertiesOpen = ref(true)
 // The label column is as wide as the longest label (about 6 px a character at
 // 12 px), between 6.5 and 11 rem, so labels never cut and value icons still
@@ -167,16 +168,16 @@ const iconButton = 'text-muted-foreground hover:bg-accent hover:text-foreground 
       <ol v-else class="flex flex-col gap-1.5">
         <li v-for="line in shown" :key="line.key" class="flex items-start gap-2 text-xs leading-5">
           <component :is="lineIcons[line.kind]" class="mt-[3px] size-3.5 shrink-0" :class="lineTints[line.kind]" aria-hidden="true" />
-          <details v-if="line.changes.length > 1" class="min-w-0 flex-1">
+          <details v-if="line.changes.length > 1 || (line.long && line.changes.length > 0)" class="min-w-0 flex-1">
             <summary class="cursor-pointer list-none [&::-webkit-details-marker]:hidden">
               <span class="text-foreground font-medium">{{ line.actor }}</span>
               <span class="text-muted-foreground">{{ ' ' }}{{ line.text }} · <span :title="line.whenFull">{{ line.when }}</span></span>
             </summary>
-            <ul class="text-muted-foreground mt-1 flex flex-col gap-0.5">
+            <ul class="text-muted-foreground mt-1 flex max-h-32 flex-col gap-0.5 overflow-y-auto">
               <li v-for="change in line.changes" :key="change" class="[overflow-wrap:anywhere]">{{ change }}</li>
             </ul>
           </details>
-          <p v-else class="min-w-0 flex-1">
+          <p v-else class="min-w-0 flex-1 [overflow-wrap:anywhere]">
             <span class="text-foreground font-medium">{{ line.actor }}</span>
             <span class="text-muted-foreground">{{ ' ' }}{{ line.text }} · <span :title="line.whenFull">{{ line.when }}</span></span>
           </p>

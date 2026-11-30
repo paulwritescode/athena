@@ -345,3 +345,37 @@ func TestRecordListTotalCountsEveryPageOfTheSameQuery(t *testing.T) {
 		t.Fatalf("total without include_total: %d", plain.GetTotal())
 	}
 }
+// The activity line once showed "Welcome allWelcome all" for a Notes edit. The
+// server must store exactly what was sent, so a repeat can only come from the
+// stored data or the form, never from an update appending to the old value.
+func TestRecordUpdateStoresTheSentTextAndAuditsIt(t *testing.T) {
+	ctx := context.Background()
+	recordTypes, records := newServices(t)
+	saveRecordType(t, recordTypes, "customer", customerFields...)
+	record := newCustomer(t, records, "Welcome all")
+	revision := record.GetRevision()
+	for _, sent := range []string{"Welcome all", "Welcome all\nand thanks", "Welcome all"} {
+		res, err := records.UpdateRecord(ctx, &athenav1.UpdateRecordRequest{RecordTypeKey: "customer", Id: record.GetId(), ExpectedRevision: revision, Values: map[string]*athenav1.FieldValue{"name": text(sent)}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := res.GetRecord().GetValues()["name"].GetStringValue(); got != sent {
+			t.Fatalf("stored %q after sending %q", got, sent)
+		}
+		revision = res.GetRecord().GetRevision()
+	}
+	history, err := records.ListRecordHistory(ctx, &athenav1.ListRecordHistoryRequest{RecordTypeKey: "customer", Id: record.GetId()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, event := range history.GetEvents() {
+		for _, change := range event.GetChanges() {
+			if event.GetAction() == "updated" && change.GetField() == "name" && change.NewValue != nil && len(change.GetNewValue()) > len("Welcome all\nand thanks") {
+				t.Fatalf("audit new value %q is longer than anything sent", change.GetNewValue())
+			}
+		}
+	}
+	if len(history.GetEvents()) != 3 {
+		t.Fatalf("expected a created row and two updates (the first send was unchanged), got %d", len(history.GetEvents()))
+	}
+}

@@ -17,6 +17,10 @@ export function forgetLabels(recordTypeKey: string): void {
   labels.delete(recordTypeKey)
   for (const key of [...summaries.keys()]) if (key.startsWith(`${recordTypeKey}:`)) summaries.delete(key)
 }
+/** Drops every kept summary: a summary shows figures of related types, so any notice can make one stale. */
+export function forgetSummaries(): void {
+  summaries.clear()
+}
 // Hover cards ask for a Record's summary. A summary is kept for SUMMARY_TTL_MS,
 // concurrent asks for one Record share one request, and a write to the Record
 // Type drops its summaries through forgetLabels. A summary of a related type

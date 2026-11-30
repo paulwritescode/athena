@@ -87,6 +87,8 @@ const props = withDefaults(defineProps<{
   tableId?: string
   username?: string
   getRowId?: (row: TData) => string
+  /** A class for a row, such as the brief tint of a row that just changed. */
+  rowClass?: (row: TData) => string | undefined
   selectedIds?: string[]
   /** The row whose details show beside the table (right context column). */
   activeId?: string
@@ -119,6 +121,7 @@ const props = withDefaults(defineProps<{
   bulkActions: () => [],
   rowActions: undefined,
   getRowId: undefined,
+  rowClass: undefined,
   search: '',
   searchPlaceholder: '',
   searchScope: '',
@@ -784,6 +787,7 @@ const activeFilterCount = computed(() => props.filters.reduce((count, filter) =>
               :class="[
                 'hover:bg-[var(--app-surface-hover)] data-[state=selected]:bg-[var(--app-surface-selected)] data-[active=true]:bg-[var(--app-surface-selected)]',
                 clickable && !(selectMode && isPhone) ? 'cursor-pointer focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none' : undefined,
+                rowClass?.(row.original as TData),
               ]"
               @click="onRowClick($event, row.original as TData, row.id)"
               @keydown.right="onRowArrow"

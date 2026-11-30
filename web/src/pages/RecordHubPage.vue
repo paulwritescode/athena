@@ -5,7 +5,8 @@
 // write refreshes the figures and says what changed. Nothing here names a
 // Record Type: every choice comes from field attributes (hubModel.ts).
 <script setup lang="ts">
-import { computed, inject, onMounted, ref, watch } from 'vue'
+import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { subscribeChanges } from '@/changeFeed'
 import { toast } from 'vue-sonner'
 import { recordClient } from '@/api'
 import ActionButton from '@/components/ActionButton.vue'
@@ -38,15 +39,15 @@ const emit = defineEmits<{ 'update:recordId': [id: string]; 'update:related': [t
 const toggleSidebar = inject<(() => void) | null>('toggleHubSidebar', null)
 
 const title = ref('')
-watch(() => [props.recordType.name, props.recordId] as const, async ([type, id]) => {
-  title.value = ''
+async function loadTitle(type: string, id: string) {
   try {
     const found = await resolveRecords(type, [id])
     if (props.recordId === id) title.value = found.get(id)?.label ?? ''
   } catch {
     // The heading stays on the type name.
   }
-}, { immediate: true })
+}
+watch(() => [props.recordType.name, props.recordId] as const, ([type, id]) => { title.value = ''; void loadTitle(type, id) }, { immediate: true })
 
 // Tabs on a type that is not the scope type: the types that link back to it.
 const tabs = computed(() => (props.kind === 'tabs' ? tabTypes(props.recordTypes, props.recordType.name).filter((tab) => tab.linkFields.length > 0) : []))
@@ -165,6 +166,21 @@ async function loadStrip() {
 onMounted(() => { void loadStrip() })
 watch(() => [props.recordId, props.kind] as const, () => { void loadStrip() })
 
+// Another person's save to this record or to a type the figures read: ask again.
+// Own saves arrive through onWritten, so notices from this tab are skipped.
+let unsubscribe: (() => void) | null = null
+function subscribeToHub() {
+  unsubscribe?.()
+  const reads = props.kind === 'scope' ? props.recordTypes.filter((type) => type.scope_reach === 'scoped').map((type) => type.name) : tabs.value.map((tab) => tab.typeName)
+  unsubscribe = subscribeChanges([...new Set([props.recordType.name, ...reads])], (notices) => {
+    const remote = notices.filter((notice) => notice.source !== 'local')
+    if (remote.length === 0) return
+    void loadStrip()
+    if (remote.some((notice) => notice.typeKey === props.recordType.name || notice.typeKey === '*')) void loadTitle(props.recordType.name, props.recordId)
+  })
+}
+watch(() => [props.recordType.name, props.kind, props.recordTypes.length] as const, subscribeToHub, { immediate: true })
+onBeforeUnmount(() => unsubscribe?.())
 // A write to this record or to anything listed here: the counts, the figures
 // and, when money moved, one sentence that says by how much.
 async function onWritten() {

@@ -25,6 +25,7 @@ import { useDeskRoute } from './composables/useDeskRoute'
 import { useOnlineStatus } from './composables/useOnlineStatus'
 import { usePreview } from './composables/usePreview'
 import { useRecordTypes } from './composables/useRecordTypes'
+import { startChangeFeed, stopChangeFeed, subscribeChanges } from './changeFeed'
 import { useSavedLists } from './composables/useSavedLists'
 import { useSession } from './composables/useSession'
 import { useSwipeNav } from './composables/useSwipeNav'
@@ -90,6 +91,17 @@ const openScopePickerCmd = () => openScopePickerCtrl()
 onMounted(() => { registerShortcut('ctrl+shift+k', 'scope-chip', openScopePickerCtrl); registerShortcut('cmd+shift+k', 'scope-chip-mac', openScopePickerCmd) })
 onUnmounted(() => { unregisterShortcut(openScopePickerCtrl); unregisterShortcut(openScopePickerCmd) })
 watch(viewScope.epoch, () => { if (session.authState.value === 'signed-in') void library.load() })
+// Live changes (ADR-0041, Proposed): one stream per signed-in session. Pages
+// subscribe themselves; here the sidebar counts and Home's tile counts follow
+// Records another person adds or deletes.
+watch(() => session.authState.value, (auth) => {
+  if (auth === 'signed-in') startChangeFeed()
+  else stopChangeFeed()
+}, { immediate: true })
+const stopCountWatch = subscribeChanges('*', (notices) => {
+  if (notices.some((notice) => notice.source !== 'local' && (notice.kind === 'created' || notice.kind === 'deleted' || notice.kind === 'resync'))) void library.load()
+})
+onUnmounted(() => { stopCountWatch(); stopChangeFeed() })
 
 // The Appearance page offers the theme beside the Workspace choices.
 provide('athena-theme', theme)
