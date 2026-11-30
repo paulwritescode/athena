@@ -40,6 +40,8 @@ const props = defineProps<{
   position?: string
   canPrev: boolean
   canNext: boolean
+  // Changes with the record shown: only the content inside fades (120 ms), the column stays.
+  swapKey?: string
 }>()
 defineEmits<{ open: []; close: []; prev: []; next: [] }>()
 
@@ -66,6 +68,7 @@ const iconButton = 'text-muted-foreground hover:bg-accent hover:text-foreground 
 </script>
 <template>
   <div class="flex flex-col" data-record-context>
+    <div :key="swapKey" class="context-fade flex flex-col">
     <!-- The record: the title bar carries where you are, the stepper and the one
          primary action in the same place on every record; under it the name,
          its state and its properties together. -->
@@ -179,5 +182,6 @@ const iconButton = 'text-muted-foreground hover:bg-accent hover:text-foreground 
         </li>
       </ol>
     </ContextCard>
+    </div>
   </div>
 </template>

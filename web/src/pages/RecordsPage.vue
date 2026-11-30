@@ -128,6 +128,7 @@ import { fieldTypeIcon, fieldTypeTint } from '@/components/records/recordContext
 import { recordTypeIconFor, recordTypeTint } from '@/pages/registry'
 import RecordContext, { type ContextChart, type ContextImage, type ContextLine } from '@/components/records/RecordContext.vue'
 import ContextPanel from '@/components/shell/ContextPanel.vue'
+import { useShownRecord } from '@/composables/useShownRecord'
 import { useContextColumn } from '@/composables/useContextColumn'
 import { useCompanies } from '@/composables/useCompanies'
 import { useSavedLists } from '@/composables/useSavedLists'
@@ -600,15 +601,23 @@ watch(records, async (items) => {
 // summary leaves out fields with no value.
 const contextColumn = useContextColumn()
 const contextId = ref('')
-const contextRecord = computed(() => records.value.find((item) => item.id === contextId.value) ?? null)
+// The column's record holds the last one shown until the next resolves, and an
+// id off the loaded page is fetched, so the column is never emptied or remounted.
+const { record: contextRecord } = useShownRecord(contextId, records, async (id) => {
+  const type = props.recordType
+  if (!type) return null
+  const res = await recordClient.getRecord({ recordTypeKey: type.name, id })
+  return res.record ?? null
+})
 const contextHistory = ref<{ id: string; events: RecordEvent[]; state: 'loading' | 'ready' | 'denied' | 'error' }>({ id: '', events: [], state: 'ready' })
+// Row click, the stepper and the keyboard all pick the record through here.
+function setContext(id: string) { contextId.value = id }
 function onRowClick(record: RecordMessage) {
-  if (contextColumn.available.value) contextId.value = record.id
+  if (contextColumn.available.value) setContext(record.id)
   else openRecord(record)
 }
 function closeContext() { contextId.value = '' }
 watch(() => props.recordType?.name, closeContext)
-watch(contextRecord, (record) => { if (!record) contextId.value = '' })
 watch(contextId, async (id) => {
   const recordType = props.recordType
   if (!id || !recordType) return
@@ -696,7 +705,7 @@ const contextIndex = computed(() => records.value.findIndex((item) => item.id ==
 const contextPosition = computed(() => (contextIndex.value >= 0 ? `${contextIndex.value + 1} of ${records.value.length}` : ''))
 function stepContext(by: number) {
   const next = records.value[contextIndex.value + by]
-  if (next) contextId.value = next.id
+  if (next) setContext(next.id)
 }
 const contextMeta = computed(() => {
   const record = contextRecord.value
@@ -2019,9 +2028,8 @@ async function applySettle() {
         </DataTable>
       </PullToRefresh>
       <ContextPanel v-if="contextRecord" :title="recordType.label">
-        <Transition name="context-swap" mode="out-in">
         <RecordContext
-          :key="contextId"
+          :swap-key="contextRecord.id"
           :list-label="recordType.label"
           :list-icon="recordTypeIconFor(recordType)"
           :list-tint="recordTypeTint(recordType)"
@@ -2043,7 +2051,6 @@ async function applySettle() {
           @prev="stepContext(-1)"
           @next="stepContext(1)"
         />
-        </Transition>
       </ContextPanel>
       <ResponsiveDialog v-model:open="advancedOpen" title="Advanced filter" :wide="true">
         <p class="text-muted-foreground mb-2 text-sm">Show {{ recordType.label }} records matching the conditions. Saved lists apply one click from the chips above.</p>

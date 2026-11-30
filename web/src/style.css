@@ -130,12 +130,12 @@
       animation-duration:0.01ms !important;transition-duration:0.01ms !important;}}}
 
 /* Context column: the panel enters with opacity and an 8 px slide (180 ms,
-   ease-out); a new row swaps its content with a 120 ms fade. Leaving is
+   ease-out); a new record swaps only the content inside, with a 120 ms fade. Leaving is
    immediate. Reduced motion collapses the durations above. */
 .context-panel-enter-active{transition:opacity var(--duration-base) var(--ease-out),transform var(--duration-base) var(--ease-out)}
 .context-panel-enter-from{opacity:0;transform:translateX(8px)}
-.context-swap-enter-active,.context-swap-leave-active{transition:opacity var(--duration-fast) var(--ease-out)}
-.context-swap-enter-from,.context-swap-leave-to{opacity:0}
+.context-fade{animation:context-fade var(--duration-fast) var(--ease-out)}
+@keyframes context-fade{from{opacity:.35}to{opacity:1}}
 body,.page-content{background:var(--background);color:var(--foreground)}
 .sidebar,.topbar,.panel,.foundation-card,.builder-list,.editor-card,.inspector,.view-menu,.record-preview,.module-card{background:var(--card);color:var(--card-foreground);border-color:var(--border)}
 .connection-card,.status-symbol,.card-icon,.list-icon,.record-symbol,.record-symbol,.mode-switch,.inspector-note,.field-head,.editor-footnote{background:var(--secondary);color:var(--secondary-foreground);border-color:var(--border)}
