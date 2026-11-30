@@ -48,6 +48,7 @@ This directory describes the product and the system as it exists and as decision
 - [ADR-0032: Stock valuation and reservations](decisions/adr-0032-stock-valuation-and-reservations.md) — proposed: weighted-average stock ledger with layers, applications, bins, reservations, serial/batch identity and integrity log; migration 21 seeds nothing; Z2 decided 2026-11-24 (open periods, statutory KES book).
 - [ADR-0033: Secrets and retention](decisions/adr-0033-secrets-and-retention.md) — proposed: references-not-values, owner-held Workspace key, Z4 schedule baked in; migration 22 seeds nothing.
 - [ADR-0035: Integration surface](decisions/adr-0035-integration-surface.md) — proposed: verified provider inbox, content-addressed attachments on B9 Image storage, scoped search, comments, import/export; migration 25 seeds nothing.
+- [ADR-0036: View scope](decisions/adr-0036-view-scope.md) — proposed: a Workspace names one Record Type to switch the Desk by; the server filters lists, counts, aggregates, pickers, saved lists and search over Link paths of at most 3 links; migration 26.
 - [ADR template](decisions/adr-template.md) — format for recording a consequential architecture decision.
 - [Project README](../README.md) — setup, run, build, and repository layout.
 

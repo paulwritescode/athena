@@ -84,7 +84,7 @@ A hackathon produced Guides: changes grouped into human sections you can scroll,
 
 ### 3.1 Left, the map
 
-Persistent on desktop. Workspace, search, inbox, then groups with quiet captions. The design system §15 already groups Build, Operate, and Administer, and groups View by Pack. Collapse to icons with tooltips. The selected row is a neutral tint. The collapse control shows that the sidebar can be dragged, then gets out of the way, and the icon animates to the collapsed state. Group chevrons are slightly heavier than the rows they open. The sidebar selection and the canvas title name the same place.
+Persistent on desktop. Workspace, search, inbox, then groups with quiet captions. The design system §15 already groups Build, Operate, and Administer, and groups View by Pack. Collapse to icons with tooltips. The selected row is a neutral tint. The collapse control shows that the sidebar can be dragged, then gets out of the way, and the icon animates to the collapsed state. Group chevrons are slightly heavier than the rows they open. The sidebar selection and the canvas title name the same place. When the Workspace sets a scope type (ADR-0036, Proposed), a switcher under the Build and View switch picks All or one Record of it; the icon rail shows one icon that steps through the choices, and phones get a "View" destination after Home that opens a drawer. Types the scope does not reach carry a small "Shared" caption.
 
 ### 3.2 Center, the work
 
