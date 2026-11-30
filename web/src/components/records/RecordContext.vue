@@ -107,6 +107,8 @@ const iconButton = 'text-muted-foreground hover:bg-accent hover:text-foreground 
       <div class="flex flex-col gap-1.5 border-t px-3 pt-3 pb-2">
         <h3 class="text-[15px] leading-snug font-semibold [overflow-wrap:anywhere]">{{ title }}</h3>
         <div v-if="status"><StatusBadge :status="status.key" :label="status.label" /></div>
+        <!-- The one slot for a Record's actions, the same place on every record. -->
+        <slot name="actions" />
       </div>
       <div class="px-3 pb-2.5">
         <button
@@ -141,6 +143,7 @@ const iconButton = 'text-muted-foreground hover:bg-accent hover:text-foreground 
       </div>
     </section>
 
+    <slot name="facts" />
     <ContextCard v-if="images.length > 0" :title="images.length > 1 ? `Images · ${images.length}` : 'Image'" :collapsible="false">
       <div class="grid gap-2.5">
         <figure v-for="image in images" :key="image.path" class="flex flex-col gap-1.5">

@@ -17,7 +17,7 @@ import { LayoutGrid, ListFilter } from '@/icons'
 import { recordTypeIconFor, recordTypeTintVar } from '@/pages/registry'
 import type { SavedList } from '@/gen/athena/v1/lists_pb'
 import type { RecordType } from '@/types'
-import { choiceCharts, greeting, rankedByRecords, statFactText, statFacts, totalRecords, type ChoiceChart } from './homeData'
+import { choiceCharts, greeting, homeLists, rankedByRecords, statFactText, statFacts, totalRecords, type ChoiceChart } from './homeData'
 import { changeText, toSeries, trendCandidates, worthDrawing, type Grain, type SeriesPoint } from './trends'
 
 const props = defineProps<{ recordTypes: RecordType[]; username: string; displayName?: string }>()
@@ -128,7 +128,9 @@ function linePoints(trend: Trend): LinePoint[] {
 // Saved lists with their counts.
 const listCounts = ref<Record<string, number | null>>({})
 const shownLists = computed(() => lists.lists.value.filter((list) => props.recordTypes.some((type) => type.name === list.recordTypeKey)).slice(0, 6))
-watch(shownLists, async (items) => {
+// Lists marked to show on Home lead the grid as count tiles, like the biggest lists.
+const homeTiles = computed(() => homeLists(lists.lists.value, props.recordTypes, 4))
+watch(() => [...new Map([...shownLists.value, ...homeTiles.value].map((list) => [list.id, list])).values()], async (items) => {
   const entries = await Promise.all(items.map(async (list) => {
     try {
       const res = await recordClient.listRecords({ recordTypeKey: list.recordTypeKey, pageSize: 1, filter: list.conditionExpr, includeTotal: true })
@@ -155,6 +157,21 @@ const tile = 'bg-card rounded-xl border p-4 shadow-(--context-card-shadow)'
 
     <EmptyState v-if="recordTypes.length === 0" :icon="LayoutGrid" title="Nothing to show yet" body="When there are lists you can read, their figures and charts appear here." />
     <div v-else class="grid grid-cols-12 gap-3">
+      <button
+        v-for="list in homeTiles"
+        :key="list.id"
+        type="button"
+        :class="[tile, 'focus-visible:ring-ring hover:bg-accent/40 col-span-6 flex flex-col gap-3 text-left outline-none transition-colors focus-visible:ring-2 xl:col-span-3']"
+        :aria-label="`${list.name}: ${listCounts[list.id] ?? 'counting'}`"
+        @click="emit('openList', list)"
+      >
+        <span class="flex items-center gap-2 text-xs font-medium">
+          <ListFilter class="size-3.5" style="color: var(--tint-rose)" aria-hidden="true" />
+          <span class="text-muted-foreground truncate">{{ list.name }}</span>
+        </span>
+        <span class="text-3xl font-semibold tabular-nums">{{ listCounts[list.id] ?? '—' }}</span>
+        <span class="text-muted-foreground -mt-1 truncate text-xs">{{ typeLabel(list.recordTypeKey) }}</span>
+      </button>
       <button
         v-for="type in top"
         :key="type.name"

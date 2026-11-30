@@ -127,6 +127,8 @@ import { enumMetricSources, type MetricSource } from '@/components/records/table
 import { fieldTypeIcon, fieldTypeTint } from '@/components/records/recordContextIcons'
 import { recordTypeIconFor, recordTypeTint } from '@/pages/registry'
 import RecordContext, { type ContextChart, type ContextImage, type ContextLine } from '@/components/records/RecordContext.vue'
+import PaymentFacts from '@/components/records/PaymentFacts.vue'
+import RecordActions from '@/components/records/RecordActions.vue'
 import ContextPanel from '@/components/shell/ContextPanel.vue'
 import { useShownRecord } from '@/composables/useShownRecord'
 import { useContextColumn } from '@/composables/useContextColumn'
@@ -443,6 +445,22 @@ function openRecord(record: RecordMessage | 'new') {
 
 function close() {
   emit('update:recordId', '')
+}
+// A Record action created another Record (a payment): the Record it ran on has
+// new totals, so reload the list behind it and, on the record page, the form.
+async function onActionDone() {
+  const type = props.recordType
+  if (!type) return
+  afterWrite(type.name)
+  void load(false)
+  if (editing.value !== null && editing.value !== 'new') {
+    try {
+      const res = await recordClient.getRecord({ recordTypeKey: type.name, id: editing.value.id })
+      if (res.record) open(res.record)
+    } catch (err) {
+      toast.error(message(err))
+    }
+  }
 }
 
 watch(() => [props.recordId, props.recordType?.name] as const, async ([id]) => {
@@ -1594,6 +1612,7 @@ async function applySettle() {
           <StatusBadge v-if="booksBadge" :status="booksBadge.status" :label="booksBadge.label" />
           <small v-if="submittable && isExisting && editing !== 'new' && editing.name !== editing.id" class="muted-label">{{ editing.name }}</small>
         </div>
+        <RecordActions v-if="editing !== 'new' && recordType.actions?.length" :record-type="recordType" :record="editing" :record-types="recordTypes ?? []" @done="onActionDone" />
         <div v-if="submittable && editing !== 'new'" class="lifecycle-actions">
           <ActionButton v-if="docstate === 0 && canSeePosting" kind="secondary" label="Preview books entry" icon="eye" :busy="busy" @press="openPreview" />
           <ActionButton v-if="docstate === 0" kind="primary" label="Submit" icon="send" :busy="busy" @press="confirmingSubmit = true" />
@@ -2050,7 +2069,14 @@ async function applySettle() {
           @close="closeContext"
           @prev="stepContext(-1)"
           @next="stepContext(1)"
-        />
+        >
+          <template v-if="recordType.actions?.length" #actions>
+            <RecordActions :record-type="recordType" :record="contextRecord" :record-types="recordTypes ?? []" density="row" @done="onActionDone" />
+          </template>
+          <template #facts>
+            <PaymentFacts :record-type="recordType" :record="contextRecord" :record-types="recordTypes ?? []" />
+          </template>
+        </RecordContext>
       </ContextPanel>
       <ResponsiveDialog v-model:open="advancedOpen" title="Advanced filter" :wide="true">
         <p class="text-muted-foreground mb-2 text-sm">Show {{ recordType.label }} records matching the conditions. Saved lists apply one click from the chips above.</p>

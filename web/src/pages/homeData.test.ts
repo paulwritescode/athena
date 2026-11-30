@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { choiceCharts, greeting, rankedByRecords, statFactText, statFacts, totalRecords } from './homeData'
+import { choiceCharts, greeting, homeLists, rankedByRecords, statFactText, statFacts, totalRecords } from './homeData'
 import type { RecordType } from '@/types'
 
 const type = (name: string, count: number, extra: Partial<RecordType> = {}): RecordType => ({ name, label: name, description: '', kind: 'master', fields: [], revision: 1, record_count: count, ...extra }) as RecordType
@@ -49,5 +49,17 @@ describe('stat facts', () => {
     expect(statFactText(checked!, 1200)).toBe('1,200 plus one')
     const [positive] = statFacts(type('r', 1, { fields: [field('amount', 'Number', { label: 'Amount' })] }))
     expect(statFactText(positive!, 5)).toBe('5 with amount')
+  })
+})
+describe('homeLists', () => {
+  it('keeps marked lists on readable Record Types, at most the limit', () => {
+    const lists = [
+      { id: '1', showOnHome: true, recordTypeKey: 'a' },
+      { id: '2', showOnHome: false, recordTypeKey: 'a' },
+      { id: '3', showOnHome: true, recordTypeKey: 'hidden' },
+      { id: '4', showOnHome: true, recordTypeKey: 'a' },
+    ]
+    expect(homeLists(lists, [type('a', 1)], 4).map((list) => list.id)).toEqual(['1', '4'])
+    expect(homeLists(lists, [type('a', 1)], 1).map((list) => list.id)).toEqual(['1'])
   })
 })

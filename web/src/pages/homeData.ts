@@ -65,3 +65,8 @@ export function statFactText(plan: StatFactPlan, count: number, choiceLabel = ''
   const label = plan.field.label.toLowerCase()
   return plan.kind === 'checked' ? `${n} ${label}` : `${n} with ${label}`
 }
+
+/** Saved lists marked to show on Home, for Record Types the person can read, at most `limit`. */
+export function homeLists<T extends { showOnHome: boolean; recordTypeKey: string }>(lists: T[], types: RecordType[], limit: number): T[] {
+  return lists.filter((list) => list.showOnHome && types.some((type) => type.name === list.recordTypeKey)).slice(0, limit)
+}
