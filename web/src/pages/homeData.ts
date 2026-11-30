@@ -70,3 +70,17 @@ export function statFactText(plan: StatFactPlan, count: number, choiceLabel = ''
 export function homeLists<T extends { showOnHome: boolean; recordTypeKey: string }>(lists: T[], types: RecordType[], limit: number): T[] {
   return lists.filter((list) => list.showOnHome && types.some((type) => type.name === list.recordTypeKey)).slice(0, limit)
 }
+/**
+ * Packs fact phrases into groups that each fit one line, in order, joined by
+ * ", ". `fits` says whether a joined line fits. A phrase never splits: one that
+ * does not fit alone still becomes its own group (the line truncates it).
+ */
+export function groupFacts(phrases: string[], fits: (line: string) => boolean): string[][] {
+  const groups: string[][] = []
+  for (const phrase of phrases) {
+    const last = groups[groups.length - 1]
+    if (last && fits([...last, phrase].join(', '))) last.push(phrase)
+    else groups.push([phrase])
+  }
+  return groups
+}

@@ -8,7 +8,7 @@ import type { BarItem } from './BarList.vue'
 import type { Slice } from './chartColors'
 import type { LinePoint } from './LineChart.vue'
 
-export type ChartKind = 'line' | 'area' | 'donut' | 'bars' | 'grouped' | 'progress' | 'sparkline' | 'histogram' | 'number' | 'none'
+export type ChartKind = 'line' | 'area' | 'donut' | 'bars' | 'grouped' | 'sparkline' | 'histogram' | 'number' | 'none'
 
 export type MeasureSeries = { label: string; values: number[] }
 
@@ -19,7 +19,6 @@ export type ChartData =
   | { shape: 'categories'; items: Slice[]; additive: boolean; centerText?: string }
   /** Two measures over the same categories. */
   | { shape: 'measures'; labels: string[]; first: MeasureSeries; second: MeasureSeries }
-  | { shape: 'progress'; part: number; whole: number }
   /** One headline figure with its recent points. */
   | { shape: 'trend'; points: LinePoint[] }
   /** Many plain numbers, to show how they spread. */
@@ -29,8 +28,10 @@ export type ChartData =
 
 export type ChartChoice = { kind: ChartKind; reason: string }
 
-/** Most slices a donut carries before the rest go to a ranked list. */
+/** Most slices a donut carries: the top five and Other. */
 export const DONUT_MAX = 6
+/** Slices kept by name before the rest fold into Other. */
+export const DONUT_KEEP = 5
 /** Fewest real time points a line needs. */
 export const LINE_MIN_POINTS = 3
 /** Fewest numbers a histogram needs. */
@@ -56,7 +57,8 @@ export function pickChart(data: ChartData): ChartChoice {
       if (parts.length === 0) return { kind: 'none', reason: 'Every value is zero.' }
       if (parts.length === 1) return { kind: 'number', reason: 'One category: nothing to compare.' }
       const positive = parts.every((item) => item.value > 0)
-      if (data.additive && positive && parts.length <= DONUT_MAX) return { kind: 'donut', reason: 'Two to six parts of one whole.' }
+      // Group to the top five plus Other first, so many small parts of one whole still read as a donut.
+      if (data.additive && positive && topWithOther(parts, DONUT_KEEP).length <= DONUT_MAX) return { kind: 'donut', reason: 'Parts of one whole, the top five and the rest as Other.' }
       return { kind: 'bars', reason: positive ? 'Many categories, ranked.' : 'Negative values cannot be parts of a whole.' }
     }
     case 'measures': {
@@ -64,9 +66,6 @@ export function pickChart(data: ChartData): ChartChoice {
       if (!any || data.labels.length < 2) return { kind: 'none', reason: 'Not enough to compare.' }
       return { kind: 'grouped', reason: 'Two measures over the same categories.' }
     }
-    case 'progress':
-      if (!(data.whole > 0) || data.part < 0) return { kind: 'none', reason: 'No whole to measure against.' }
-      return { kind: 'progress', reason: 'A part against its whole.' }
     case 'trend': {
       const values = data.points.map((point) => point.value)
       if (values.length === 0) return { kind: 'none', reason: 'No figure yet.' }

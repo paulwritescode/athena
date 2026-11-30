@@ -22,12 +22,13 @@ describe('pickChart series', () => {
 })
 
 describe('pickChart categories', () => {
-  it('draws a donut for two to six parts of a whole', () => {
+  it('draws a donut for parts of a whole, grouping past five into Other', () => {
     expect(kind({ shape: 'categories', items: slices(3, 1), additive: true })).toBe('donut')
     expect(kind({ shape: 'categories', items: slices(1, 1, 1, 1, 1, 1), additive: true })).toBe('donut')
   })
   it('ranks many categories and anything that is not a whole', () => {
-    expect(kind({ shape: 'categories', items: slices(1, 1, 1, 1, 1, 1, 1), additive: true })).toBe('bars')
+    expect(kind({ shape: 'categories', items: slices(1, 1, 1, 1, 1, 1, 1, 1), additive: true })).toBe('donut')
+    expect(kind({ shape: 'categories', items: slices(1, 1, 1, 1, 1, 1, 1, 1), additive: false })).toBe('bars')
     expect(kind({ shape: 'categories', items: slices(3, 1), additive: false })).toBe('bars')
     expect(kind({ shape: 'categories', items: slices(3, -1), additive: true })).toBe('bars')
   })
@@ -44,10 +45,6 @@ describe('pickChart other shapes', () => {
     expect(kind(measures([1, 2], [2, 1]))).toBe('grouped')
     expect(kind(measures([0, 0], [0, 0]))).toBe('none')
     expect(kind(measures([1], [2]))).toBe('none')
-  })
-  it('shows progress only against a real whole', () => {
-    expect(kind({ shape: 'progress', part: 40, whole: 100 })).toBe('progress')
-    expect(kind({ shape: 'progress', part: 40, whole: 0 })).toBe('none')
   })
   it('uses a sparkline for a figure with a moving trend', () => {
     expect(kind({ shape: 'trend', points: pts(1, 2, 4) })).toBe('sparkline')

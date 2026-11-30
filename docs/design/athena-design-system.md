@@ -65,10 +65,10 @@ A screen describes its data and never names a chart. `web/src/components/charts/
 | --- | --- |
 | One measure over three or more time points that move | Line |
 | A running total over three or more dates | Area (the line with its fill) |
-| Two to six positive parts of one whole (status, share) | Donut with the total in the centre and a legend of five plus "Other" |
+| Positive parts of one whole (status, share), two or more | Donut with the total in the centre and a legend of the top five plus "Other", grouped before the chart is chosen; never bars for additive parts |
 | Many categories, categories that are not a whole, or negative values | Ranked bars, top rows plus "Other" |
 | Two measures over the same categories | Grouped bars (`--chart-1`, `--chart-2`) with a legend |
-| A part against its whole | Progress bar |
+| A part against its whole | Two-slice donut (part and remainder), a plain figure when one part is zero. No progress bars in the context column |
 | One figure with three or more recent points | Sparkline beside the figure |
 | Eight or more differing numbers | Histogram |
 | Fewer than three time points, one category, a value that never changes | The figure as text |
@@ -396,7 +396,8 @@ Every data table in the Desk is the shared `DataTable` and looks the same. Refer
 
 ## Payments and steady context column (Proposed, ADR-0037)
 - Record actions are `ActionButton`s in one fixed slot (the record page header and the context column's record card), secondary kind, disabled with a reason. Results are Sonner toasts; a refusal such as overpayment also shows in the dialog.
-- The paid-against-total bar is `web/src/components/charts/ProgressBar.vue`: a muted track and a fill in `--chart-1`, with the meaning also in words.
+- Paid against total is a two-slice donut (`PaymentFacts.vue` through `ChartFor`), not a progress bar; the legend carries the words and full amounts.
+- Home count tiles share one fixed height with one reserved fact line (`web/src/components/StatFacts.vue`): facts are comma separated on one line, and groups of whole phrases cross-fade every 4 s (120 ms), paused on hover or focus.
 - Home shows a saved list marked "show on Home" (`show_on_home`) as a count tile beside the biggest lists. The count is the list's own, and the tile opens the list.
 - The right context column stays mounted while the selected record changes; see `docs/design/athena-context-column.md`, Motion.
 

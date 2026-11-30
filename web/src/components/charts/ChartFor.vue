@@ -8,7 +8,6 @@ import DonutChart from './DonutChart.vue'
 import GroupedBars from './GroupedBars.vue'
 import Histogram from './Histogram.vue'
 import LineChart from './LineChart.vue'
-import ProgressBar from './ProgressBar.vue'
 import Sparkline from './Sparkline.vue'
 import { pickChart, toBarItems, topWithOther, type ChartData } from './chartPicker'
 
@@ -31,14 +30,12 @@ const slices = computed(() => (props.data.shape === 'categories' ? withText(topW
 const bars = computed(() => (props.data.shape === 'categories' ? toBarItems(topWithOther(props.data.items, 7), props.valueText) : []))
 const centre = computed(() => (props.data.shape === 'categories' ? props.data.centerText : undefined) ?? (props.figure || undefined))
 const points = computed(() => (props.data.shape === 'series' || props.data.shape === 'trend' ? props.data.points : []))
-const percent = computed(() => (props.data.shape === 'progress' ? (props.data.part / props.data.whole) * 100 : 0))
 </script>
 <template>
   <LineChart v-if="kind === 'line' || kind === 'area'" :points="points" :summary="summary" :height="height" />
   <DonutChart v-else-if="kind === 'donut'" :slices="slices" :center-label="summary" :center-text="centre" @pick="(key: string) => emit('pick', key)" />
   <BarList v-else-if="kind === 'bars'" :items="bars" class="-mx-1.5" @pick="(key: string) => emit('pick', key)" />
   <GroupedBars v-else-if="kind === 'grouped' && data.shape === 'measures'" :labels="data.labels" :first="data.first" :second="data.second" :summary="summary" />
-  <ProgressBar v-else-if="kind === 'progress'" :percent="percent" :label="summary" :summary="summary" />
   <Sparkline v-else-if="kind === 'sparkline'" :points="points" :summary="summary" />
   <Histogram v-else-if="kind === 'histogram' && data.shape === 'distribution'" :values="data.values" :summary="summary" />
   <p v-else-if="kind === 'number' && figure" class="text-2xl font-semibold tabular-nums" :aria-label="summary">{{ figure }}</p>

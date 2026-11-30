@@ -27,3 +27,11 @@ export function donutArcs(slices: Slice[], c: number): { key: string; length: nu
     return arc
   })
 }
+
+/** Key of the folded "everything else" slice made by topWithOther. */
+export const OTHER_KEY = '__other'
+/** One colour per slice: named slices take --chart-1 to --chart-5 in order, Other takes the muted grey. */
+export function sliceColors(slices: Slice[]): string[] {
+  let next = 0
+  return slices.map((slice) => (slice.key === OTHER_KEY ? 'var(--muted-foreground)' : sliceColor(next++)))
+}

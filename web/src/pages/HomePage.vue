@@ -11,6 +11,7 @@ import { pickChart } from '@/components/charts/chartPicker'
 import type { LinePoint } from '@/components/charts/LineChart.vue'
 import type { Slice } from '@/components/charts/chartColors'
 import EmptyState from '@/components/EmptyState.vue'
+import StatFacts from '@/components/StatFacts.vue'
 import ScopeFilterChip from '@/components/shell/ScopeFilterChip.vue'
 import { loadRecentTypes } from '@/components/shell/recentRecordTypes'
 import { useSavedLists } from '@/composables/useSavedLists'
@@ -147,6 +148,8 @@ function typeLabel(key: string): string {
   return props.recordTypes.find((type) => type.name === key)?.label ?? key
 }
 const tile = 'bg-card rounded-xl border p-4 shadow-(--context-card-shadow)'
+// Count tiles share one fixed height: label, figure and one reserved fact line.
+const countTile = 'h-32 min-w-0 overflow-hidden'
 </script>
 <template>
   <section class="page-content view-page" aria-label="Home">
@@ -164,7 +167,7 @@ const tile = 'bg-card rounded-xl border p-4 shadow-(--context-card-shadow)'
         v-for="list in homeTiles"
         :key="list.id"
         type="button"
-        :class="[tile, 'focus-visible:ring-ring hover:bg-accent/40 col-span-6 flex flex-col gap-3 text-left outline-none transition-colors focus-visible:ring-2 xl:col-span-3']"
+        :class="[tile, countTile, 'focus-visible:ring-ring hover:bg-accent/40 col-span-6 flex flex-col gap-3 text-left outline-none transition-colors focus-visible:ring-2 xl:col-span-3']"
         :aria-label="`${list.name}: ${listCounts[list.id] ?? 'counting'}`"
         @click="emit('openList', list)"
       >
@@ -173,13 +176,13 @@ const tile = 'bg-card rounded-xl border p-4 shadow-(--context-card-shadow)'
           <span class="text-muted-foreground truncate">{{ list.name }}</span>
         </span>
         <span class="text-3xl font-semibold tabular-nums">{{ listCounts[list.id] ?? '—' }}</span>
-        <span class="text-muted-foreground -mt-1 truncate text-xs">{{ typeLabel(list.recordTypeKey) }}</span>
+        <span class="text-muted-foreground -mt-1 block h-4 truncate text-xs leading-4">{{ typeLabel(list.recordTypeKey) }}</span>
       </button>
       <button
         v-for="type in top"
         :key="type.name"
         type="button"
-        :class="[tile, 'focus-visible:ring-ring hover:bg-accent/40 col-span-6 flex flex-col gap-3 text-left outline-none transition-colors focus-visible:ring-2 xl:col-span-3']"
+        :class="[tile, countTile, 'focus-visible:ring-ring hover:bg-accent/40 col-span-6 flex flex-col gap-3 text-left outline-none transition-colors focus-visible:ring-2 xl:col-span-3']"
         @click="emit('openType', type.name)"
       >
         <span class="flex items-center gap-2 text-xs font-medium">
@@ -187,9 +190,7 @@ const tile = 'bg-card rounded-xl border p-4 shadow-(--context-card-shadow)'
           <span class="text-muted-foreground truncate">{{ type.label }}</span>
         </span>
         <span class="text-3xl font-semibold tabular-nums">{{ (type.record_count ?? 0).toLocaleString('en-US') }}</span>
-        <span v-if="facts[type.name]?.length" class="text-muted-foreground -mt-1 flex flex-col text-xs">
-          <span v-for="line in facts[type.name]" :key="line" class="truncate">{{ line }}</span>
-        </span>
+        <StatFacts :facts="facts[type.name] ?? []" />
       </button>
 
       <section

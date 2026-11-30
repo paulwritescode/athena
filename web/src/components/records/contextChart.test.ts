@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest'
+import { pickChart } from '@/components/charts/chartPicker'
 import { buildContextChart, parentTotalField, pickAddingMeasure } from './contextChart'
 import type { Record as RecordMessage } from '@/gen/athena/v1/records_pb'
 import type { Field, RecordType } from '@/types'
@@ -50,6 +51,13 @@ describe('buildContextChart', () => {
     expect(chart.data.items.map((item) => item.label).sort()).toEqual(['Beans', 'Maize', 'Rice'])
     expect(chart.total).toContain('3\u00a0000')
     expect(chart.total).toContain('KSh')
+  })
+  it('keeps a donut for eight items by grouping the tail into Other', () => {
+    const many = Array.from({ length: 8 }, (_, i) => record(`m${i}`, { item: `x${i}`, unit: 'kg', quantity: '1', unit_cost: String(100 * (i + 1)) }))
+    const names = Object.fromEntries(many.map((_, i) => [`x${i}`, `Item ${i}`]))
+    const chart = buildContextChart({ ...base, rows: many, linkLabels: names, parent: record('p', { total_amount: '3600' }) })
+    expect(chart).not.toBeNull()
+    expect(pickChart(chart!.data).kind).toBe('donut')
   })
   it('shows no chart when the lines do not add up to the parent total', () => {
     expect(buildContextChart({ ...base, parent: record('p', { total_amount: '9999' }) })).toBeNull()

@@ -1,11 +1,11 @@
 <script setup lang="ts">
 // Money collected against a Record, for the context column: its status, when
-// it falls due, how much is paid and left as one bar with words, and the few
+// it falls due, how much is paid and left as a two-slice donut, and the few
 // most recent payments. Everything is chosen by field attributes (see
 // paymentFacts.ts), so any Record Type with a capped rollup gets it.
 import { computed, ref, watch } from 'vue'
 import { recordClient } from '@/api'
-import ProgressBar from '@/components/charts/ProgressBar.vue'
+import ChartFor from '@/components/charts/ChartFor.vue'
 import ContextCard from '@/components/shell/ContextCard.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
 import type { Record as RecordMessage } from '@/gen/athena/v1/records_pb'
@@ -32,6 +32,17 @@ const statusValue = computed(() => (plan.value ? rawValue(props.record, plan.val
 const statusLabel = computed(() => (plan.value?.status ? recordFieldText(plan.value.status, props.record, {}) : ''))
 const due = computed(() => (plan.value?.days ? dueText(rawValue(props.record, plan.value.days), statusValue.value) : ''))
 const summary = computed(() => `${money(paidRaw.value)} paid of ${money(totalRaw.value)}`)
+// Paid and remaining as parts of the total; the picker shows a plain figure when one part is nothing.
+const split = computed(() => ({
+  shape: 'categories' as const,
+  additive: true,
+  centerText: `${Math.round(percent.value)}%`,
+  items: [
+    { key: 'paid', label: plan.value?.paid.label ?? 'Paid', value: Number(paidRaw.value) },
+    { key: 'remaining', label: 'Remaining', value: Number(remaining.value || 0) },
+  ],
+}))
+const figure = computed(() => `${Math.round(percent.value)}% ${plan.value?.paid.label.toLowerCase() ?? 'paid'}`)
 type Line = { id: string; amount: string; detail: string }
 const payments = ref<Line[]>([])
 const more = ref(0)
@@ -69,12 +80,8 @@ watch(() => [props.record.id, props.record.revision] as const, async ([id]) => {
     </template>
     <div class="flex flex-col gap-2">
       <p v-if="due" class="text-xs" :class="statusValue === 'overdue' ? 'text-destructive font-medium' : 'text-muted-foreground'">{{ due }}</p>
-      <ProgressBar :percent="percent" :label="plan.paid.label" :summary="summary" />
+      <ChartFor :data="split" :summary="summary" :figure="figure" :value-text="(value: number) => money(String(value))" />
       <dl class="grid grid-cols-[1fr_auto] gap-x-3 gap-y-0.5 text-xs">
-        <dt class="text-muted-foreground">{{ plan.paid.label }}</dt>
-        <dd class="text-right tabular-nums">{{ money(paidRaw) }}</dd>
-        <dt class="text-muted-foreground">Remaining</dt>
-        <dd class="text-right font-medium tabular-nums">{{ remaining === '' ? '—' : money(remaining) }}</dd>
         <dt class="text-muted-foreground">{{ plan.total.label }}</dt>
         <dd class="text-right tabular-nums">{{ money(totalRaw) }}</dd>
       </dl>

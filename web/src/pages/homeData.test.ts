@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { choiceCharts, greeting, homeLists, rankedByRecords, statFactText, statFacts, totalRecords } from './homeData'
+import { choiceCharts, greeting, groupFacts, homeLists, rankedByRecords, statFactText, statFacts, totalRecords } from './homeData'
 import type { RecordType } from '@/types'
 
 const type = (name: string, count: number, extra: Partial<RecordType> = {}): RecordType => ({ name, label: name, description: '', kind: 'master', fields: [], revision: 1, record_count: count, ...extra }) as RecordType
@@ -61,5 +61,18 @@ describe('homeLists', () => {
     ]
     expect(homeLists(lists, [type('a', 1)], 4).map((list) => list.id)).toEqual(['1', '4'])
     expect(homeLists(lists, [type('a', 1)], 1).map((list) => list.id)).toEqual(['1'])
+  })
+})
+describe('groupFacts', () => {
+  const fitsIn = (width: number) => (line: string) => line.length <= width
+  it('keeps every fact on one comma separated line when they fit', () => {
+    expect(groupFacts(['30 yes', '10 plus one'], fitsIn(30))).toEqual([['30 yes', '10 plus one']])
+  })
+  it('moves a phrase that does not fit to the next group without splitting it', () => {
+    expect(groupFacts(['30 yes', '10 plus one', '4 maybe'], fitsIn(18))).toEqual([['30 yes'], ['10 plus one'], ['4 maybe']])
+  })
+  it('gives a phrase wider than the line its own group', () => {
+    expect(groupFacts(['a very long phrase here', '2 yes'], fitsIn(8))).toEqual([['a very long phrase here'], ['2 yes']])
+    expect(groupFacts([], fitsIn(8))).toEqual([])
   })
 })
