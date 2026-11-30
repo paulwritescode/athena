@@ -9,12 +9,13 @@ import { toast } from 'vue-sonner'
 import ChartFor from '@/components/charts/ChartFor.vue'
 import type { ContextChart } from './contextChart'
 import ContextCard from '@/components/shell/ContextCard.vue'
+import RecordHoverCard from '@/components/records/RecordHoverCard.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
 import WorkspaceImage from '@/components/WorkspaceImage.vue'
 import { ArrowRight, ChevronDown, ChevronUp, CircleCheck, Copy, Pencil, Plus, Trash2, Undo2, X } from '@/icons'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 
-export type ContextFact = { label: string; text: string; icon: Component; tint?: string; long?: boolean; glyph?: string }
+export type ContextFact = { label: string; text: string; icon: Component; tint?: string; long?: boolean; glyph?: string; link?: { typeKey: string; id: string } }
 export type ContextImage = { path: string; alt: string; label: string }
 export type ContextLineKind = 'created' | 'changed' | 'submitted' | 'cancelled' | 'deleted' | 'other'
 export type ContextLine = { key: string; kind: ContextLineKind; actor: string; text: string; when: string; whenFull: string; changes: string[] }
@@ -125,7 +126,8 @@ const iconButton = 'text-muted-foreground hover:bg-accent hover:text-foreground 
                   <span v-if="fact.glyph" class="text-muted-foreground flex size-3.5 shrink-0 items-center justify-center font-mono text-[10px] tabular-nums" aria-hidden="true">{{ fact.glyph }}</span>
                   <component :is="fact.icon" v-else class="size-3.5 shrink-0" :class="fact.tint ?? 'text-muted-foreground'" aria-hidden="true" />
                   <!-- One line, cut with an ellipsis and the whole text in the tooltip; only Long text may wrap, to three lines. -->
-                  <span class="min-w-0" :class="fact.long ? 'line-clamp-3 whitespace-pre-wrap [overflow-wrap:anywhere]' : 'truncate'" :title="fact.text">{{ fact.text }}</span>
+                  <RecordHoverCard v-if="fact.link" class="min-w-0 truncate" :record-type-key="fact.link.typeKey" :record-id="fact.link.id" :text="fact.text" />
+                  <span v-else class="min-w-0" :class="fact.long ? 'line-clamp-3 whitespace-pre-wrap [overflow-wrap:anywhere]' : 'truncate'" :title="fact.text">{{ fact.text }}</span>
                 </dd>
                 <button
                   class="text-muted-foreground hover:text-foreground focus-visible:ring-ring flex size-5 items-center justify-center rounded-md opacity-0 transition-opacity outline-none group-hover/fact:opacity-100 focus-visible:opacity-100 focus-visible:ring-2"

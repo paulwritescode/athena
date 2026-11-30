@@ -6,6 +6,7 @@
 // except for the cell renderers, so the suite pins the text and shape.
 import { h } from 'vue'
 import PrimaryCell from '@/components/PrimaryCell.vue'
+import RecordHoverCard from '@/components/records/RecordHoverCard.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
 import WorkspaceImage from '@/components/WorkspaceImage.vue'
 import type { ImageFieldValue } from '@/fieldRules'
@@ -175,6 +176,10 @@ export function buildRecordColumns(input: RecordColumnsInput): DataTableColumn<R
         accessorFn: (record) => recordFieldText(field, record, input.linkLabels),
         cell: ({ row }) => {
           const text = recordFieldText(field, row.original, input.linkLabels)
+          const linked = row.original.values[field.name]?.kind
+          if (text && field.type === 'Link' && field.target_record_type && linked?.case === 'stringValue' && linked.value) {
+            return h(RecordHoverCard, { recordTypeKey: field.target_record_type, recordId: linked.value, text })
+          }
           return h('span', { title: text || undefined }, text)
         },
         meta,

@@ -6,6 +6,7 @@
 import { onMounted, ref } from 'vue'
 import { toast } from 'vue-sonner'
 import { recordClient } from '@/api'
+import RecordHoverCard from '@/components/records/RecordHoverCard.vue'
 import { recordTypeIconFor, recordTypeTintVar } from '@/pages/registry'
 import { recordFieldText, humanFields, recordFieldHeader } from '@/components/records/recordColumns'
 import type { Record as RecordMessage } from '@/gen/athena/v1/records_pb'
@@ -39,6 +40,10 @@ async function load(section: Section) {
     toast.error(`Could not load ${section.type.label.toLowerCase()}: ${err instanceof Error ? err.message : 'try again'}`)
   }
 }
+function linkId(field: Field, row: RecordMessage): string {
+  const kind = row.values[field.name]?.kind
+  return field.type === 'Link' && field.target_record_type && kind?.case === 'stringValue' ? kind.value : ''
+}
 onMounted(() => { for (const section of sections.value) void load(section) })
 </script>
 <template>
@@ -61,7 +66,10 @@ onMounted(() => { for (const section of sections.value) void load(section) })
           </thead>
           <tbody>
             <tr v-for="row in section.rows" :key="row.id" class="border-b last:border-b-0">
-              <td v-for="field in section.fields" :key="field.name" class="max-w-64 truncate px-3 py-1.5" :class="numeric.has(field.type) ? 'text-right tabular-nums' : 'text-left'" :title="recordFieldText(field, row, section.labels)">{{ recordFieldText(field, row, section.labels) }}</td>
+              <td v-for="field in section.fields" :key="field.name" class="max-w-64 truncate px-3 py-1.5" :class="numeric.has(field.type) ? 'text-right tabular-nums' : 'text-left'" :title="recordFieldText(field, row, section.labels)">
+                <RecordHoverCard v-if="linkId(field, row)" :record-type-key="field.target_record_type!" :record-id="linkId(field, row)" :text="recordFieldText(field, row, section.labels)" />
+                <template v-else>{{ recordFieldText(field, row, section.labels) }}</template>
+              </td>
             </tr>
           </tbody>
         </table>

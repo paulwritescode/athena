@@ -75,6 +75,10 @@ export function contextFact(field: PlainField, record: PlainRecord, linkLabels: 
   const text = contextFieldText(field, record, linkLabels)
   const base = { label: field.label, icon: contextTypeIcon(field.type), tint: contextTypeTint(field.type), long: field.type === 'Long text' }
   if (text === '') return { ...base, text }
+  const linked = record.values[field.name]?.kind
+  if (field.type === 'Link' && field.target_record_type && linked?.case === 'stringValue' && linked.value) {
+    return { ...base, text, link: { typeKey: field.target_record_type, id: linked.value } }
+  }
   if (field.type === 'Number') return { ...base, text: formatNumber(text), icon: HashIcon }
   if (field.type === 'Money') {
     const own = record.values['currency']?.kind
