@@ -36,3 +36,32 @@ export function greeting(now: Date): string {
   const hour = now.getHours()
   return hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening'
 }
+
+/**
+ * What a tile can say under its count. `top-choice` needs the count of each
+ * choice (the largest wins), `positive` counts rows where a Number is above
+ * zero, `checked` counts rows where a Checkbox is true.
+ */
+export type StatFactPlan =
+  | { kind: 'top-choice'; field: Field }
+  | { kind: 'positive'; field: Field; filter: string }
+  | { kind: 'checked'; field: Field; filter: string }
+/** Up to two facts for a Record Type, in the order: choice, number, checkbox. */
+export function statFacts(type: RecordType): StatFactPlan[] {
+  const plans: StatFactPlan[] = []
+  const choice = type.fields.find((field) => field.type === 'Enum' && (field.values?.length ?? 0) >= 2 && (field.values?.length ?? 0) <= 6)
+  if (choice) plans.push({ kind: 'top-choice', field: choice })
+  const number = type.fields.find((field) => field.type === 'Number')
+  if (number) plans.push({ kind: 'positive', field: number, filter: `doc.${number.name} > dec("0")` })
+  const checkbox = type.fields.find((field) => field.type === 'Checkbox')
+  if (checkbox) plans.push({ kind: 'checked', field: checkbox, filter: `doc.${checkbox.name} == true` })
+  return plans.slice(0, 2)
+}
+/** The small line for a fact: "72 yes", "12 with plus one", "40 Confirmed". Null when there is nothing to say. */
+export function statFactText(plan: StatFactPlan, count: number, choiceLabel = ''): string | null {
+  if (!Number.isFinite(count) || count <= 0) return null
+  const n = count.toLocaleString('en-US')
+  if (plan.kind === 'top-choice') return choiceLabel === '' ? null : `${n} ${choiceLabel.toLowerCase()}`
+  const label = plan.field.label.toLowerCase()
+  return plan.kind === 'checked' ? `${n} ${label}` : `${n} with ${label}`
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { choiceCharts, greeting, rankedByRecords, totalRecords } from './homeData'
+import { choiceCharts, greeting, rankedByRecords, statFactText, statFacts, totalRecords } from './homeData'
 import type { RecordType } from '@/types'
 
 const type = (name: string, count: number, extra: Partial<RecordType> = {}): RecordType => ({ name, label: name, description: '', kind: 'master', fields: [], revision: 1, record_count: count, ...extra }) as RecordType
@@ -27,5 +27,27 @@ describe('home data', () => {
     expect(greeting(new Date(2026, 11, 1, 8))).toBe('Good morning')
     expect(greeting(new Date(2026, 11, 1, 14))).toBe('Good afternoon')
     expect(greeting(new Date(2026, 11, 1, 21))).toBe('Good evening')
+  })
+})
+
+describe('stat facts', () => {
+  const field = (name: string, kind: string, extra = {}) => ({ name, label: name, type: kind, required: false, ...extra }) as never
+  it('plans at most two facts in order choice, number, checkbox', () => {
+    const t = type('rsvp', 10, { fields: [field('answer', 'Enum', { values: [{ value: 'y', label: 'Yes' }, { value: 'n', label: 'No' }] }), field('guests', 'Number'), field('plus_one', 'Checkbox')] })
+    expect(statFacts(t).map((p) => p.kind)).toEqual(['top-choice', 'positive'])
+    expect(statFacts(type('x', 1, { fields: [field('guests', 'Number'), field('plus_one', 'Checkbox')] }))).toEqual([
+      { kind: 'positive', field: expect.anything(), filter: 'doc.guests > dec("0")' },
+      { kind: 'checked', field: expect.anything(), filter: 'doc.plus_one == true' },
+    ])
+    expect(statFacts(type('none', 1, { fields: [field('note', 'Text')] }))).toEqual([])
+  })
+  it('words the facts and skips empty ones', () => {
+    const [choice] = statFacts(type('r', 1, { fields: [field('answer', 'Enum', { values: [{ value: 'y', label: 'Yes' }, { value: 'n', label: 'No' }] })] }))
+    expect(statFactText(choice!, 72, 'Yes')).toBe('72 yes')
+    expect(statFactText(choice!, 0, 'Yes')).toBeNull()
+    const [checked] = statFacts(type('r', 1, { fields: [field('plus_one', 'Checkbox', { label: 'Plus one' })] }))
+    expect(statFactText(checked!, 1200)).toBe('1,200 plus one')
+    const [positive] = statFacts(type('r', 1, { fields: [field('amount', 'Number', { label: 'Amount' })] }))
+    expect(statFactText(positive!, 5)).toBe('5 with amount')
   })
 })

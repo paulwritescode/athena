@@ -17,7 +17,7 @@ import { LayoutGrid, ListFilter } from '@/icons'
 import { recordTypeIconFor, recordTypeTintVar } from '@/pages/registry'
 import type { SavedList } from '@/gen/athena/v1/lists_pb'
 import type { RecordType } from '@/types'
-import { choiceCharts, greeting, rankedByRecords, totalRecords, type ChoiceChart } from './homeData'
+import { choiceCharts, greeting, rankedByRecords, statFactText, statFacts, totalRecords, type ChoiceChart } from './homeData'
 import { changeText, toSeries, trendCandidates, worthDrawing, type Grain, type SeriesPoint } from './trends'
 
 const props = defineProps<{ recordTypes: RecordType[]; username: string; displayName?: string }>()
@@ -58,6 +58,32 @@ async function loadDonuts() {
 }
 watch(() => props.recordTypes.map((type) => `${type.name}:${type.record_count ?? 0}`).join('|'), () => { void loadDonuts() }, { immediate: true })
 
+// Tile facts: up to two small lines under a count, from the server's own
+// counts. A fact that fails or is zero is left out.
+const facts = ref<Record<string, string[]>>({})
+async function count(typeName: string, filter: string): Promise<number> {
+  const res = await recordClient.listRecords({ recordTypeKey: typeName, pageSize: 1, filter, includeTotal: true })
+  return Number(res.total)
+}
+async function loadFacts() {
+  const entries = await Promise.all(top.value.map(async (type) => {
+    const lines = await Promise.all(statFacts(type).map(async (plan) => {
+      try {
+        if (plan.kind === 'top-choice') {
+          const counts = await Promise.all((plan.field.values ?? []).map(async (choice) => ({ label: choice.label, value: await count(type.name, `doc.${plan.field.name} == '${choice.value}'`) })))
+          const best = counts.reduce((a, b) => (b.value > a.value ? b : a), counts[0]!)
+          return statFactText(plan, best.value, best.label)
+        }
+        return statFactText(plan, await count(type.name, plan.filter))
+      } catch {
+        return null
+      }
+    }))
+    return [type.name, lines.filter((line): line is string => line !== null)] as const
+  }))
+  facts.value = Object.fromEntries(entries)
+}
+watch(() => top.value.map((type) => `${type.name}:${type.record_count ?? 0}`).join('|'), () => { void loadFacts() }, { immediate: true })
 // Line charts: the date fields that carry the most meaning, over the last year.
 // Home asks for daily points, picks the grain that fits (days, weeks, months),
 // and shows a chart only when it has a shape: three points and some movement.
@@ -141,6 +167,9 @@ const tile = 'bg-card rounded-xl border p-4 shadow-(--context-card-shadow)'
           <span class="text-muted-foreground truncate">{{ type.label }}</span>
         </span>
         <span class="text-3xl font-semibold tabular-nums">{{ (type.record_count ?? 0).toLocaleString('en-US') }}</span>
+        <span v-if="facts[type.name]?.length" class="text-muted-foreground -mt-1 flex flex-col text-xs">
+          <span v-for="line in facts[type.name]" :key="line" class="truncate">{{ line }}</span>
+        </span>
       </button>
 
       <section
