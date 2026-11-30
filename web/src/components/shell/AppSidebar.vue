@@ -9,14 +9,15 @@ import { onKeyStroke } from '@vueuse/core'
 import { FocusScope } from 'reka-ui'
 import WorkspaceMark from '@/components/WorkspaceMark.vue'
 import { identity } from '@/identity'
-import { House, ListFilter, PanelLeftClose, PanelLeftOpen, Search } from '@/icons'
+import { House, ListFilter, Search } from '@/icons'
 import SidebarCaption from '@/components/shell/SidebarCaption.vue'
+import SidebarEdge from '@/components/shell/SidebarEdge.vue'
 import { groupTypesByLabel } from '@/components/record-types/groupLabels'
 import { loadRecentTypes, pushRecentType, saveRecentTypes } from '@/components/shell/recentRecordTypes'
 import PreviewAsGroup from '@/components/shell/PreviewAsGroup.vue'
 import type { PreviewState } from '@/composables/usePreview'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
-import { Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarHeader, SidebarGroupContent, SidebarMenu, SidebarMenuBadge, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar'
+import { Sidebar, SidebarContent, SidebarGroup, SidebarHeader, SidebarGroupContent, SidebarMenu, SidebarMenuBadge, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar'
 import { isEntryVisible, loadCollapsedGroups, pageEntry, visibleBuildEntries, recordTypeIconFor, recordTypeTintVar, saveCollapsedGroups, visibleBuildGroups, visibleViewStubs, type PageEntry } from '@/pages/registry'
 import type { SavedList } from '@/gen/athena/v1/lists_pb'
 import type { Page, RecordType } from '@/types'
@@ -343,20 +344,7 @@ function badge(entry: PageEntry): string | null {
         </SidebarGroup>
       </template>
     </SidebarContent>
-    <SidebarFooter class="border-sidebar-border border-t px-3 py-2 group-data-[collapsible=icon]:px-2">
-      <SidebarMenu>
-        <SidebarMenuItem>
-          <SidebarMenuButton
-            :tooltip="expanded ? 'Collapse sidebar' : 'Expand sidebar'"
-            :aria-label="expanded ? 'Collapse sidebar' : 'Expand sidebar'"
-            @click="emit('toggle')"
-          >
-            <component :is="expanded ? PanelLeftClose : PanelLeftOpen" aria-hidden="true" />
-            <span>{{ expanded ? 'Collapse' : 'Expand' }}</span>
-          </SidebarMenuButton>
-        </SidebarMenuItem>
-      </SidebarMenu>
-    </SidebarFooter>
+    <SidebarEdge :expanded="expanded" @toggle="emit('toggle')" />
     </Sidebar>
   </FocusScope>
 </template>

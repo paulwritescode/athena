@@ -2,6 +2,9 @@
 **Status:** Implemented for Records 2026-11-30 (cards, properties, activity, row stepping, motion). Charts and the mini-metadata strip are specified here and not built yet. Part of [the desk philosophy](athena-desk-philosophy.md); surfaces and type sizes are defined there.
 **Source:** a side-by-side audit of Linear's project and issue windows, light and dark (three screenshots, 2026-11-30), measured as ratios because the captures are scaled. Sizes below are the values Athena adopts, chosen to match those ratios against Linear's published 13/12/11 px working scale.
 
+## Amendment, 2026-12-02: one floating column
+The column is **one floating panel from top to bottom**, inset 8 px from the window's top, right and bottom edges, with a 16 px radius (G2) and a hairline. It is **true white** (`--card`) and carries **no drop shadow in light mode** (the canvas around it is porcelain white, so it lifts without one); dark keeps its shadow. Inside, the sections (record, properties, lines chart, images, activity) are separated by hairlines instead of being separate cards, the title bar stays pinned at the top while the body scrolls, and a detail sheet or a second panel shares the height. Where this document says "cards" or "card shadow" below, read "sections" and this amendment.
+
 ## What the column is
 A page-owned region to the right of the work. It exists only while a page has something to say, only from 1280 px, and never holds the task itself. Below 1280 px the page keeps its own sheet or drawer. It is a stack of hairline cards sitting directly on the canvas, not a second app and not a wall with a divider.
 

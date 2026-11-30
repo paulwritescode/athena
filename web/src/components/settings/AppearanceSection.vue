@@ -43,7 +43,7 @@ const loadError = ref('')
 const saving = ref(false)
 const preset = ref('ink')
 const accentHex = ref('')
-const chartPalette = ref('match')
+const chartPalette = ref('vivid')
 const charts = ref<string[]>(['', '', '', '', ''])
 const suggested = ref('')
 // True once a custom accent exists (saved, or picked this session), so the
@@ -98,7 +98,7 @@ const dirty = computed(() => loaded.value && draftSignature() !== savedSignature
 
 function fillFrom(appearance: Appearance) {
   preset.value = appearance.preset || 'ink'
-  chartPalette.value = appearance.chartPalette || (appearance.chartColors.length > 0 ? 'custom' : 'match')
+  chartPalette.value = appearance.chartPalette || (appearance.chartColors.length > 0 ? 'custom' : 'vivid')
   accentHex.value = appearance.preset === 'custom' && appearance.accent ? oklchToHex(appearance.accent) : oklchToHex('oklch(0.21 0.034 264.665)')
   charts.value = [0, 1, 2, 3, 4].map((i) => {
     const raw = appearance.chartColors[i] ?? ''

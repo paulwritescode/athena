@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest'
-import { createApp, nextTick, type Component } from 'vue'
+import { createApp, h, nextTick, type Component } from 'vue'
+import { TooltipProvider } from 'reka-ui'
 import DeskTopBar from './DeskTopBar.vue'
 
 Object.defineProperty(window, 'matchMedia', {
@@ -14,7 +15,8 @@ afterEach(() => {
 async function mountBar(canBuildDesk: boolean): Promise<string> {
   const el = document.createElement('div')
   document.body.appendChild(el)
-  const app = createApp(DeskTopBar as Component, {
+  const props = {
+    sidebarOpen: true,
     crumbs: [{ label: 'Records' }],
     mode: 'view',
     canBuildDesk,
@@ -26,7 +28,9 @@ async function mountBar(canBuildDesk: boolean): Promise<string> {
     preview: { roles: { value: [] }, rolesState: { value: 'ready' }, previewName: { value: '' }, previewing: { value: false }, role: { value: null } },
     previewAllowed: false,
     previewDeniedReason: '',
-  })
+  }
+  // The sidebar provider supplies the tooltip context in the app.
+  const app = createApp({ render: () => h(TooltipProvider as Component, null, () => h(DeskTopBar as Component, props)) })
   app.mount(el)
   roots.push({ unmount: () => app.unmount(), el })
   await nextTick()

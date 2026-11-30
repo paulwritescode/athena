@@ -98,10 +98,12 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { buildRecordColumns, combineRecordFilter, humanFields, looksLikeId, recordFieldText, recordImageValue } from '@/components/records/recordColumns'
 import TableMetrics, { type MetricItem } from '@/components/records/TableMetrics.vue'
 import ChildRecords from '@/components/records/ChildRecords.vue'
+import { addDecimalStrings } from '@/decimals'
+import { pickDateField, pickMeasure } from '@/pages/trends'
 import { enumMetricSources, type MetricSource } from '@/components/records/tableMetrics'
 import { fieldTypeIcon, fieldTypeTint } from '@/components/records/recordContextIcons'
 import { recordTypeIconFor, recordTypeTint } from '@/pages/registry'
-import RecordContext, { type ContextFact, type ContextImage, type ContextLine } from '@/components/records/RecordContext.vue'
+import RecordContext, { type ContextChart, type ContextFact, type ContextImage, type ContextLine } from '@/components/records/RecordContext.vue'
 import ContextPanel from '@/components/shell/ContextPanel.vue'
 import { useContextColumn } from '@/composables/useContextColumn'
 import { useCompanies } from '@/composables/useCompanies'
@@ -590,6 +592,45 @@ watch(contextId, async (id) => {
     if (contextId.value === id) contextHistory.value = { id, events: res.events, state: 'ready' }
   } catch {
     if (contextId.value === id) contextHistory.value = { id, events: [], state: 'error' }
+  }
+})
+// A chart for what sits under the selected record: its lines by amount, or over
+// time when they carry dates. Shown only when there are lines with an amount.
+const contextChart = ref<ContextChart | null>(null)
+let contextChartRequest = 0
+watch(contextId, async (id) => {
+  contextChart.value = null
+  const request = ++contextChartRequest
+  if (!id) return
+  for (const child of childTypes.value.filter((type) => type.kind === 'child')) {
+    const measure = pickMeasure(child.fields)
+    if (!measure) continue
+    try {
+      const res = await recordClient.listRecords({ recordTypeKey: child.name, parentId: id, pageSize: 50 })
+      if (request !== contextChartRequest) return
+      const rows = res.records.map((row) => ({ row, text: recordFieldText(measure, row, {}) })).filter((entry) => /^-?\d+(\.\d+)?$/.test(entry.text))
+      if (rows.length === 0) continue
+      const total = rows.reduce((sum, entry) => addDecimalStrings(sum, entry.text), '0')
+      const money = measure.type === 'Money'
+      const totalText = `${money && measure.currency ? `${measure.currency} ` : ''}${Number(total).toLocaleString('en-US', { maximumFractionDigits: 2 })}`
+      const dateField = pickDateField(child.fields)
+      const byDate = new Map<string, string>()
+      if (dateField) for (const entry of rows) { const day = recordFieldText(dateField, entry.row, {}); if (day) byDate.set(day, addDecimalStrings(byDate.get(day) ?? '0', entry.text)) }
+      if (byDate.size >= 3) {
+        const points = [...byDate.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([day, value]) => ({ key: day, label: day.slice(5), value: Number(value), text: Number(value).toLocaleString('en-US', { maximumFractionDigits: 2 }) }))
+        contextChart.value = { title: `${child.label} by ${dateField!.label.toLowerCase()}`, total: totalText, kind: 'line', bars: [], points, summary: `${child.label} by ${dateField!.label.toLowerCase()}, ${points.length} dates, total ${totalText}` }
+        return
+      }
+      const primary = child.fields.find((field) => field.name === child.label_field) ?? child.fields.find((field) => field.type === 'Text')
+      const bars = rows
+        .map((entry, index) => ({ key: entry.row.id, label: (primary ? recordFieldText(primary, entry.row, {}) : '') || `${child.label} ${index + 1}`, value: Number(entry.text), text: Number(entry.text).toLocaleString('en-US', { maximumFractionDigits: 2 }) }))
+        .sort((a, b) => b.value - a.value)
+        .slice(0, 6)
+      contextChart.value = { title: `${child.label} by ${measure.label.toLowerCase()}`, total: totalText, kind: 'bars', bars, points: [], summary: `${child.label} by ${measure.label.toLowerCase()}, total ${totalText}` }
+      return
+    } catch {
+      // No chart; the record's own details still show.
+    }
   }
 })
 const contextTitle = computed(() => {
@@ -1965,6 +2006,7 @@ async function applySettle() {
           :images="contextImages"
           :activity="contextActivity"
           :activity-note="contextActivityNote"
+          :chart="contextChart"
           :can-open="true"
           :position="contextPosition"
           :can-prev="contextIndex > 0"

@@ -6,6 +6,8 @@
 // Optional fields with no value are left out until they have one.
 import { computed, ref, type Component } from 'vue'
 import { toast } from 'vue-sonner'
+import BarList, { type BarItem } from '@/components/charts/BarList.vue'
+import LineChart, { type LinePoint } from '@/components/charts/LineChart.vue'
 import ContextCard from '@/components/shell/ContextCard.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
 import WorkspaceImage from '@/components/WorkspaceImage.vue'
@@ -14,6 +16,9 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 
 export type ContextFact = { label: string; text: string; icon: Component; tint?: string; long?: boolean }
 export type ContextImage = { path: string; alt: string; label: string }
+// A chart for what sits under the record (its lines): bars, or a line when the
+// lines carry dates. `total` is the sum shown beside the title.
+export type ContextChart = { title: string; total: string; kind: 'bars' | 'line'; bars: BarItem[]; points: LinePoint[]; summary: string }
 export type ContextLineKind = 'created' | 'changed' | 'submitted' | 'cancelled' | 'deleted' | 'other'
 export type ContextLine = { key: string; kind: ContextLineKind; actor: string; text: string; when: string; whenFull: string; changes: string[] }
 
@@ -30,6 +35,7 @@ const props = defineProps<{
   images: ContextImage[]
   activity: ContextLine[]
   activityNote?: string
+  chart?: ContextChart | null
   canOpen: boolean
   position?: string
   canPrev: boolean
@@ -59,12 +65,12 @@ async function copy(text: string) {
 const iconButton = 'text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring flex size-6 items-center justify-center rounded-md outline-none transition-colors focus-visible:ring-2 disabled:pointer-events-none disabled:opacity-40'
 </script>
 <template>
-  <div class="flex flex-col gap-2" data-record-context>
+  <div class="flex flex-col" data-record-context>
     <!-- The record: the title bar carries where you are, the stepper and the one
          primary action in the same place on every record; under it the name,
          its state and its properties together. -->
-    <section class="bg-card rounded-lg border shadow-(--context-card-shadow)" aria-label="Record">
-      <header class="flex h-9 items-center gap-1 pr-1.5 pl-3">
+    <section aria-label="Record">
+      <header class="bg-card sticky top-0 z-10 flex h-9 items-center gap-1 pr-1.5 pl-3">
         <component :is="listIcon" class="size-3.5 shrink-0" :class="listTint ?? 'text-muted-foreground'" aria-hidden="true" />
         <span class="text-foreground/80 min-w-0 flex-1 truncate text-xs font-medium">{{ listLabel }}</span>
         <span v-if="position" class="text-muted-foreground mr-0.5 text-xs tabular-nums">{{ position }}</span>
@@ -138,6 +144,12 @@ const iconButton = 'text-muted-foreground hover:bg-accent hover:text-foreground 
           <figcaption class="text-muted-foreground text-xs">{{ image.alt || image.label }}</figcaption>
         </figure>
       </div>
+    </ContextCard>
+
+    <ContextCard v-if="chart" :title="chart.title" :collapsible="false">
+      <template #action><span class="text-foreground pr-1.5 text-xs font-medium tabular-nums">{{ chart.total }}</span></template>
+      <LineChart v-if="chart.kind === 'line'" :points="chart.points" :summary="chart.summary" :height="132" />
+      <BarList v-else :items="chart.bars" class="-mx-1.5" />
     </ContextCard>
 
     <!-- Who last edited it belongs with what happened to it. -->

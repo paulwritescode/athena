@@ -2639,6 +2639,202 @@ func (x *EvaluateExpressionResponse) GetSqlReason() string {
 	return ""
 }
 
+type AggregateRecordsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	RecordTypeKey string                 `protobuf:"bytes,1,opt,name=record_type_key,json=recordTypeKey,proto3" json:"record_type_key,omitempty"`
+	// A Date field to group by. Empty groups by the day the Record was created.
+	GroupField string `protobuf:"bytes,2,opt,name=group_field,json=groupField,proto3" json:"group_field,omitempty"`
+	// day, week (starting Monday) or month. Defaults to month.
+	Bucket string `protobuf:"bytes,3,opt,name=bucket,proto3" json:"bucket,omitempty"`
+	// A Number, Currency, Quantity or Money field to sum. Empty counts Records.
+	MeasureField string `protobuf:"bytes,4,opt,name=measure_field,json=measureField,proto3" json:"measure_field,omitempty"`
+	// Optional expression, as for ListRecords.
+	Filter string `protobuf:"bytes,5,opt,name=filter,proto3" json:"filter,omitempty"`
+	// Optional inclusive YYYY-MM-DD bounds on the grouped date.
+	From          string `protobuf:"bytes,6,opt,name=from,proto3" json:"from,omitempty"`
+	To            string `protobuf:"bytes,7,opt,name=to,proto3" json:"to,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AggregateRecordsRequest) Reset() {
+	*x = AggregateRecordsRequest{}
+	mi := &file_athena_v1_records_proto_msgTypes[37]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AggregateRecordsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AggregateRecordsRequest) ProtoMessage() {}
+
+func (x *AggregateRecordsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_athena_v1_records_proto_msgTypes[37]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AggregateRecordsRequest.ProtoReflect.Descriptor instead.
+func (*AggregateRecordsRequest) Descriptor() ([]byte, []int) {
+	return file_athena_v1_records_proto_rawDescGZIP(), []int{37}
+}
+
+func (x *AggregateRecordsRequest) GetRecordTypeKey() string {
+	if x != nil {
+		return x.RecordTypeKey
+	}
+	return ""
+}
+
+func (x *AggregateRecordsRequest) GetGroupField() string {
+	if x != nil {
+		return x.GroupField
+	}
+	return ""
+}
+
+func (x *AggregateRecordsRequest) GetBucket() string {
+	if x != nil {
+		return x.Bucket
+	}
+	return ""
+}
+
+func (x *AggregateRecordsRequest) GetMeasureField() string {
+	if x != nil {
+		return x.MeasureField
+	}
+	return ""
+}
+
+func (x *AggregateRecordsRequest) GetFilter() string {
+	if x != nil {
+		return x.Filter
+	}
+	return ""
+}
+
+func (x *AggregateRecordsRequest) GetFrom() string {
+	if x != nil {
+		return x.From
+	}
+	return ""
+}
+
+func (x *AggregateRecordsRequest) GetTo() string {
+	if x != nil {
+		return x.To
+	}
+	return ""
+}
+
+type AggregatePoint struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The first day of the bucket, YYYY-MM-DD.
+	Bucket string `protobuf:"bytes,1,opt,name=bucket,proto3" json:"bucket,omitempty"`
+	// A count, or an exact decimal sum.
+	Value         string `protobuf:"bytes,2,opt,name=value,proto3" json:"value,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AggregatePoint) Reset() {
+	*x = AggregatePoint{}
+	mi := &file_athena_v1_records_proto_msgTypes[38]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AggregatePoint) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AggregatePoint) ProtoMessage() {}
+
+func (x *AggregatePoint) ProtoReflect() protoreflect.Message {
+	mi := &file_athena_v1_records_proto_msgTypes[38]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AggregatePoint.ProtoReflect.Descriptor instead.
+func (*AggregatePoint) Descriptor() ([]byte, []int) {
+	return file_athena_v1_records_proto_rawDescGZIP(), []int{38}
+}
+
+func (x *AggregatePoint) GetBucket() string {
+	if x != nil {
+		return x.Bucket
+	}
+	return ""
+}
+
+func (x *AggregatePoint) GetValue() string {
+	if x != nil {
+		return x.Value
+	}
+	return ""
+}
+
+type AggregateRecordsResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Oldest first; buckets with no Records are left out (the Desk fills gaps).
+	Points        []*AggregatePoint `protobuf:"bytes,1,rep,name=points,proto3" json:"points,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AggregateRecordsResponse) Reset() {
+	*x = AggregateRecordsResponse{}
+	mi := &file_athena_v1_records_proto_msgTypes[39]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AggregateRecordsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AggregateRecordsResponse) ProtoMessage() {}
+
+func (x *AggregateRecordsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_athena_v1_records_proto_msgTypes[39]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AggregateRecordsResponse.ProtoReflect.Descriptor instead.
+func (*AggregateRecordsResponse) Descriptor() ([]byte, []int) {
+	return file_athena_v1_records_proto_rawDescGZIP(), []int{39}
+}
+
+func (x *AggregateRecordsResponse) GetPoints() []*AggregatePoint {
+	if x != nil {
+		return x.Points
+	}
+	return nil
+}
+
 var File_athena_v1_records_proto protoreflect.FileDescriptor
 
 const file_athena_v1_records_proto_rawDesc = "" +
@@ -2870,9 +3066,25 @@ const file_athena_v1_records_proto_rawDesc = "" +
 	"\x05value\x18\x06 \x01(\tR\x05value\x12)\n" +
 	"\x10sql_translatable\x18\a \x01(\bR\x0fsqlTranslatable\x12\x1d\n" +
 	"\n" +
-	"sql_reason\x18\b \x01(\tR\tsqlReason2\xb9\t\n" +
+	"sql_reason\x18\b \x01(\tR\tsqlReason\"\xdb\x01\n" +
+	"\x17AggregateRecordsRequest\x12&\n" +
+	"\x0frecord_type_key\x18\x01 \x01(\tR\rrecordTypeKey\x12\x1f\n" +
+	"\vgroup_field\x18\x02 \x01(\tR\n" +
+	"groupField\x12\x16\n" +
+	"\x06bucket\x18\x03 \x01(\tR\x06bucket\x12#\n" +
+	"\rmeasure_field\x18\x04 \x01(\tR\fmeasureField\x12\x16\n" +
+	"\x06filter\x18\x05 \x01(\tR\x06filter\x12\x12\n" +
+	"\x04from\x18\x06 \x01(\tR\x04from\x12\x0e\n" +
+	"\x02to\x18\a \x01(\tR\x02to\">\n" +
+	"\x0eAggregatePoint\x12\x16\n" +
+	"\x06bucket\x18\x01 \x01(\tR\x06bucket\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value\"M\n" +
+	"\x18AggregateRecordsResponse\x121\n" +
+	"\x06points\x18\x01 \x03(\v2\x19.athena.v1.AggregatePointR\x06points2\x96\n" +
+	"\n" +
 	"\rRecordService\x12L\n" +
-	"\vListRecords\x12\x1d.athena.v1.ListRecordsRequest\x1a\x1e.athena.v1.ListRecordsResponse\x12F\n" +
+	"\vListRecords\x12\x1d.athena.v1.ListRecordsRequest\x1a\x1e.athena.v1.ListRecordsResponse\x12[\n" +
+	"\x10AggregateRecords\x12\".athena.v1.AggregateRecordsRequest\x1a#.athena.v1.AggregateRecordsResponse\x12F\n" +
 	"\tGetRecord\x12\x1b.athena.v1.GetRecordRequest\x1a\x1c.athena.v1.GetRecordResponse\x12O\n" +
 	"\fCreateRecord\x12\x1e.athena.v1.CreateRecordRequest\x1a\x1f.athena.v1.CreateRecordResponse\x12O\n" +
 	"\fUpdateRecord\x12\x1e.athena.v1.UpdateRecordRequest\x1a\x1f.athena.v1.UpdateRecordResponse\x12O\n" +
@@ -2899,7 +3111,7 @@ func file_athena_v1_records_proto_rawDescGZIP() []byte {
 	return file_athena_v1_records_proto_rawDescData
 }
 
-var file_athena_v1_records_proto_msgTypes = make([]protoimpl.MessageInfo, 42)
+var file_athena_v1_records_proto_msgTypes = make([]protoimpl.MessageInfo, 45)
 var file_athena_v1_records_proto_goTypes = []any{
 	(*FieldValue)(nil),                 // 0: athena.v1.FieldValue
 	(*ImageValue)(nil),                 // 1: athena.v1.ImageValue
@@ -2938,20 +3150,23 @@ var file_athena_v1_records_proto_goTypes = []any{
 	(*PreviewRecordResponse)(nil),      // 34: athena.v1.PreviewRecordResponse
 	(*EvaluateExpressionRequest)(nil),  // 35: athena.v1.EvaluateExpressionRequest
 	(*EvaluateExpressionResponse)(nil), // 36: athena.v1.EvaluateExpressionResponse
-	nil,                                // 37: athena.v1.Record.ValuesEntry
-	nil,                                // 38: athena.v1.CreateRecordRequest.ValuesEntry
-	nil,                                // 39: athena.v1.UpdateRecordRequest.ValuesEntry
-	nil,                                // 40: athena.v1.PreviewRecordRequest.ValuesEntry
-	nil,                                // 41: athena.v1.PreviewRecordResponse.ComputedEntry
+	(*AggregateRecordsRequest)(nil),    // 37: athena.v1.AggregateRecordsRequest
+	(*AggregatePoint)(nil),             // 38: athena.v1.AggregatePoint
+	(*AggregateRecordsResponse)(nil),   // 39: athena.v1.AggregateRecordsResponse
+	nil,                                // 40: athena.v1.Record.ValuesEntry
+	nil,                                // 41: athena.v1.CreateRecordRequest.ValuesEntry
+	nil,                                // 42: athena.v1.UpdateRecordRequest.ValuesEntry
+	nil,                                // 43: athena.v1.PreviewRecordRequest.ValuesEntry
+	nil,                                // 44: athena.v1.PreviewRecordResponse.ComputedEntry
 }
 var file_athena_v1_records_proto_depIdxs = []int32{
 	1,  // 0: athena.v1.FieldValue.image_value:type_name -> athena.v1.ImageValue
-	37, // 1: athena.v1.Record.values:type_name -> athena.v1.Record.ValuesEntry
+	40, // 1: athena.v1.Record.values:type_name -> athena.v1.Record.ValuesEntry
 	2,  // 2: athena.v1.ListRecordsResponse.records:type_name -> athena.v1.Record
 	2,  // 3: athena.v1.GetRecordResponse.record:type_name -> athena.v1.Record
-	38, // 4: athena.v1.CreateRecordRequest.values:type_name -> athena.v1.CreateRecordRequest.ValuesEntry
+	41, // 4: athena.v1.CreateRecordRequest.values:type_name -> athena.v1.CreateRecordRequest.ValuesEntry
 	2,  // 5: athena.v1.CreateRecordResponse.record:type_name -> athena.v1.Record
-	39, // 6: athena.v1.UpdateRecordRequest.values:type_name -> athena.v1.UpdateRecordRequest.ValuesEntry
+	42, // 6: athena.v1.UpdateRecordRequest.values:type_name -> athena.v1.UpdateRecordRequest.ValuesEntry
 	2,  // 7: athena.v1.UpdateRecordResponse.record:type_name -> athena.v1.Record
 	14, // 8: athena.v1.RecordEvent.changes:type_name -> athena.v1.FieldChange
 	15, // 9: athena.v1.ListRecordHistoryResponse.events:type_name -> athena.v1.RecordEvent
@@ -2961,47 +3176,50 @@ var file_athena_v1_records_proto_depIdxs = []int32{
 	24, // 13: athena.v1.ListRecordVersionsResponse.versions:type_name -> athena.v1.RecordVersion
 	27, // 14: athena.v1.ListRecordActivityResponse.events:type_name -> athena.v1.ActivityEvent
 	30, // 15: athena.v1.LookupRecordsResponse.items:type_name -> athena.v1.LookupItem
-	40, // 16: athena.v1.PreviewRecordRequest.values:type_name -> athena.v1.PreviewRecordRequest.ValuesEntry
-	41, // 17: athena.v1.PreviewRecordResponse.computed:type_name -> athena.v1.PreviewRecordResponse.ComputedEntry
+	43, // 16: athena.v1.PreviewRecordRequest.values:type_name -> athena.v1.PreviewRecordRequest.ValuesEntry
+	44, // 17: athena.v1.PreviewRecordResponse.computed:type_name -> athena.v1.PreviewRecordResponse.ComputedEntry
 	33, // 18: athena.v1.PreviewRecordResponse.states:type_name -> athena.v1.FieldState
-	0,  // 19: athena.v1.Record.ValuesEntry.value:type_name -> athena.v1.FieldValue
-	0,  // 20: athena.v1.CreateRecordRequest.ValuesEntry.value:type_name -> athena.v1.FieldValue
-	0,  // 21: athena.v1.UpdateRecordRequest.ValuesEntry.value:type_name -> athena.v1.FieldValue
-	0,  // 22: athena.v1.PreviewRecordRequest.ValuesEntry.value:type_name -> athena.v1.FieldValue
-	0,  // 23: athena.v1.PreviewRecordResponse.ComputedEntry.value:type_name -> athena.v1.FieldValue
-	3,  // 24: athena.v1.RecordService.ListRecords:input_type -> athena.v1.ListRecordsRequest
-	5,  // 25: athena.v1.RecordService.GetRecord:input_type -> athena.v1.GetRecordRequest
-	7,  // 26: athena.v1.RecordService.CreateRecord:input_type -> athena.v1.CreateRecordRequest
-	9,  // 27: athena.v1.RecordService.UpdateRecord:input_type -> athena.v1.UpdateRecordRequest
-	11, // 28: athena.v1.RecordService.DeleteRecord:input_type -> athena.v1.DeleteRecordRequest
-	29, // 29: athena.v1.RecordService.LookupRecords:input_type -> athena.v1.LookupRecordsRequest
-	13, // 30: athena.v1.RecordService.ListRecordHistory:input_type -> athena.v1.ListRecordHistoryRequest
-	17, // 31: athena.v1.RecordService.SubmitRecord:input_type -> athena.v1.SubmitRecordRequest
-	19, // 32: athena.v1.RecordService.CancelRecord:input_type -> athena.v1.CancelRecordRequest
-	21, // 33: athena.v1.RecordService.AmendRecord:input_type -> athena.v1.AmendRecordRequest
-	23, // 34: athena.v1.RecordService.ListRecordVersions:input_type -> athena.v1.ListRecordVersionsRequest
-	26, // 35: athena.v1.RecordService.ListRecordActivity:input_type -> athena.v1.ListRecordActivityRequest
-	32, // 36: athena.v1.RecordService.PreviewRecord:input_type -> athena.v1.PreviewRecordRequest
-	35, // 37: athena.v1.RecordService.EvaluateExpression:input_type -> athena.v1.EvaluateExpressionRequest
-	4,  // 38: athena.v1.RecordService.ListRecords:output_type -> athena.v1.ListRecordsResponse
-	6,  // 39: athena.v1.RecordService.GetRecord:output_type -> athena.v1.GetRecordResponse
-	8,  // 40: athena.v1.RecordService.CreateRecord:output_type -> athena.v1.CreateRecordResponse
-	10, // 41: athena.v1.RecordService.UpdateRecord:output_type -> athena.v1.UpdateRecordResponse
-	12, // 42: athena.v1.RecordService.DeleteRecord:output_type -> athena.v1.DeleteRecordResponse
-	31, // 43: athena.v1.RecordService.LookupRecords:output_type -> athena.v1.LookupRecordsResponse
-	16, // 44: athena.v1.RecordService.ListRecordHistory:output_type -> athena.v1.ListRecordHistoryResponse
-	18, // 45: athena.v1.RecordService.SubmitRecord:output_type -> athena.v1.SubmitRecordResponse
-	20, // 46: athena.v1.RecordService.CancelRecord:output_type -> athena.v1.CancelRecordResponse
-	22, // 47: athena.v1.RecordService.AmendRecord:output_type -> athena.v1.AmendRecordResponse
-	25, // 48: athena.v1.RecordService.ListRecordVersions:output_type -> athena.v1.ListRecordVersionsResponse
-	28, // 49: athena.v1.RecordService.ListRecordActivity:output_type -> athena.v1.ListRecordActivityResponse
-	34, // 50: athena.v1.RecordService.PreviewRecord:output_type -> athena.v1.PreviewRecordResponse
-	36, // 51: athena.v1.RecordService.EvaluateExpression:output_type -> athena.v1.EvaluateExpressionResponse
-	38, // [38:52] is the sub-list for method output_type
-	24, // [24:38] is the sub-list for method input_type
-	24, // [24:24] is the sub-list for extension type_name
-	24, // [24:24] is the sub-list for extension extendee
-	0,  // [0:24] is the sub-list for field type_name
+	38, // 19: athena.v1.AggregateRecordsResponse.points:type_name -> athena.v1.AggregatePoint
+	0,  // 20: athena.v1.Record.ValuesEntry.value:type_name -> athena.v1.FieldValue
+	0,  // 21: athena.v1.CreateRecordRequest.ValuesEntry.value:type_name -> athena.v1.FieldValue
+	0,  // 22: athena.v1.UpdateRecordRequest.ValuesEntry.value:type_name -> athena.v1.FieldValue
+	0,  // 23: athena.v1.PreviewRecordRequest.ValuesEntry.value:type_name -> athena.v1.FieldValue
+	0,  // 24: athena.v1.PreviewRecordResponse.ComputedEntry.value:type_name -> athena.v1.FieldValue
+	3,  // 25: athena.v1.RecordService.ListRecords:input_type -> athena.v1.ListRecordsRequest
+	37, // 26: athena.v1.RecordService.AggregateRecords:input_type -> athena.v1.AggregateRecordsRequest
+	5,  // 27: athena.v1.RecordService.GetRecord:input_type -> athena.v1.GetRecordRequest
+	7,  // 28: athena.v1.RecordService.CreateRecord:input_type -> athena.v1.CreateRecordRequest
+	9,  // 29: athena.v1.RecordService.UpdateRecord:input_type -> athena.v1.UpdateRecordRequest
+	11, // 30: athena.v1.RecordService.DeleteRecord:input_type -> athena.v1.DeleteRecordRequest
+	29, // 31: athena.v1.RecordService.LookupRecords:input_type -> athena.v1.LookupRecordsRequest
+	13, // 32: athena.v1.RecordService.ListRecordHistory:input_type -> athena.v1.ListRecordHistoryRequest
+	17, // 33: athena.v1.RecordService.SubmitRecord:input_type -> athena.v1.SubmitRecordRequest
+	19, // 34: athena.v1.RecordService.CancelRecord:input_type -> athena.v1.CancelRecordRequest
+	21, // 35: athena.v1.RecordService.AmendRecord:input_type -> athena.v1.AmendRecordRequest
+	23, // 36: athena.v1.RecordService.ListRecordVersions:input_type -> athena.v1.ListRecordVersionsRequest
+	26, // 37: athena.v1.RecordService.ListRecordActivity:input_type -> athena.v1.ListRecordActivityRequest
+	32, // 38: athena.v1.RecordService.PreviewRecord:input_type -> athena.v1.PreviewRecordRequest
+	35, // 39: athena.v1.RecordService.EvaluateExpression:input_type -> athena.v1.EvaluateExpressionRequest
+	4,  // 40: athena.v1.RecordService.ListRecords:output_type -> athena.v1.ListRecordsResponse
+	39, // 41: athena.v1.RecordService.AggregateRecords:output_type -> athena.v1.AggregateRecordsResponse
+	6,  // 42: athena.v1.RecordService.GetRecord:output_type -> athena.v1.GetRecordResponse
+	8,  // 43: athena.v1.RecordService.CreateRecord:output_type -> athena.v1.CreateRecordResponse
+	10, // 44: athena.v1.RecordService.UpdateRecord:output_type -> athena.v1.UpdateRecordResponse
+	12, // 45: athena.v1.RecordService.DeleteRecord:output_type -> athena.v1.DeleteRecordResponse
+	31, // 46: athena.v1.RecordService.LookupRecords:output_type -> athena.v1.LookupRecordsResponse
+	16, // 47: athena.v1.RecordService.ListRecordHistory:output_type -> athena.v1.ListRecordHistoryResponse
+	18, // 48: athena.v1.RecordService.SubmitRecord:output_type -> athena.v1.SubmitRecordResponse
+	20, // 49: athena.v1.RecordService.CancelRecord:output_type -> athena.v1.CancelRecordResponse
+	22, // 50: athena.v1.RecordService.AmendRecord:output_type -> athena.v1.AmendRecordResponse
+	25, // 51: athena.v1.RecordService.ListRecordVersions:output_type -> athena.v1.ListRecordVersionsResponse
+	28, // 52: athena.v1.RecordService.ListRecordActivity:output_type -> athena.v1.ListRecordActivityResponse
+	34, // 53: athena.v1.RecordService.PreviewRecord:output_type -> athena.v1.PreviewRecordResponse
+	36, // 54: athena.v1.RecordService.EvaluateExpression:output_type -> athena.v1.EvaluateExpressionResponse
+	40, // [40:55] is the sub-list for method output_type
+	25, // [25:40] is the sub-list for method input_type
+	25, // [25:25] is the sub-list for extension type_name
+	25, // [25:25] is the sub-list for extension extendee
+	0,  // [0:25] is the sub-list for field type_name
 }
 
 func init() { file_athena_v1_records_proto_init() }
@@ -3023,7 +3241,7 @@ func file_athena_v1_records_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_athena_v1_records_proto_rawDesc), len(file_athena_v1_records_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   42,
+			NumMessages:   45,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

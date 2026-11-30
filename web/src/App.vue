@@ -205,6 +205,7 @@ onMounted(async () => {
     />
     <SidebarInset class="min-w-0">
       <DeskTopBar
+        :sidebar-open="sidebarOpen"
         :crumbs="crumbs"
         :mode="route.mode.value"
         :can-build-desk="session.canBuild.value"
@@ -216,6 +217,7 @@ onMounted(async () => {
         :preview="preview"
         :preview-allowed="previewAllowed"
         :preview-denied-reason="previewDeniedReason"
+        @toggle-sidebar="toggleSidebar"
         @set-mode="route.setMode"
         @open-palette="paletteOpen = true"
         @toggle-theme="theme.toggle"

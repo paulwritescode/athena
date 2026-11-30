@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// One section of the context column: a hairline card on the canvas with a 32 px
-// title row (title, a tiny chevron when it collapses, actions at the far right)
+// One section of the context column: divided from the one above by a hairline,
+// with a 32 px title row (title, a tiny chevron when it collapses, actions at the far right)
 // and a body with 12 px side padding. See docs/design/athena-context-column.md.
 import { ChevronDown } from '@/icons'
 
@@ -8,7 +8,7 @@ withDefaults(defineProps<{ title: string; collapsible?: boolean }>(), { collapsi
 const open = defineModel<boolean>('open', { default: true })
 </script>
 <template>
-  <section class="bg-card rounded-lg border shadow-(--context-card-shadow)">
+  <section class="border-t">
     <header class="flex h-8 items-center gap-1 pr-1.5 pl-3">
       <button
         v-if="collapsible"

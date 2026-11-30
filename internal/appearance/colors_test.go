@@ -46,11 +46,11 @@ func TestAppearancePresetAndPaletteLists(t *testing.T) {
 	if len(Presets) != 10 || Presets[0] != "ink" || Presets[len(Presets)-1] != "custom" {
 		t.Fatalf("accent list drifted: %v", Presets)
 	}
-	if len(ChartPalettes) != 6 || ChartPalettes[0] != "match" || ChartPalettes[len(ChartPalettes)-1] != "custom" {
+	if len(ChartPalettes) != 7 || ChartPalettes[0] != "vivid" || ChartPalettes[len(ChartPalettes)-1] != "custom" {
 		t.Fatalf("chart list drifted: %v", ChartPalettes)
 	}
 	for _, preset := range Presets[:9] {
-		for _, palette := range ChartPalettes[:5] {
+		for _, palette := range ChartPalettes[:6] {
 			if _, err := Resolve(&v1.Appearance{Preset: preset, ChartPalette: palette}); err != nil {
 				t.Fatalf("%s/%s: %v", preset, palette, err)
 			}

@@ -8,6 +8,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { recordClient } from '@/api'
 import BarList, { type BarItem } from '@/components/charts/BarList.vue'
 import DonutChart from '@/components/charts/DonutChart.vue'
+import LineChart, { type LinePoint } from '@/components/charts/LineChart.vue'
 import type { Slice } from '@/components/charts/chartColors'
 import EmptyState from '@/components/EmptyState.vue'
 import { loadRecentTypes } from '@/components/shell/recentRecordTypes'
@@ -17,6 +18,7 @@ import { recordTypeIconFor, recordTypeTintVar } from '@/pages/registry'
 import type { SavedList } from '@/gen/athena/v1/lists_pb'
 import type { RecordType } from '@/types'
 import { choiceCharts, greeting, rankedByRecords, totalRecords, type ChoiceChart } from './homeData'
+import { changeText, toSeries, trendCandidates, worthDrawing, type Grain, type SeriesPoint } from './trends'
 
 const props = defineProps<{ recordTypes: RecordType[]; username: string; displayName?: string }>()
 const emit = defineEmits<{ openType: [name: string]; openList: [list: SavedList] }>()
@@ -55,6 +57,47 @@ async function loadDonuts() {
   donutsState.value = 'ready'
 }
 watch(() => props.recordTypes.map((type) => `${type.name}:${type.record_count ?? 0}`).join('|'), () => { void loadDonuts() }, { immediate: true })
+
+// Line charts: the date fields that carry the most meaning, over the last year.
+// Home asks for daily points, picks the grain that fits (days, weeks, months),
+// and shows a chart only when it has a shape: three points and some movement.
+type Trend = { key: string; title: string; caption: string; grain: Grain; points: SeriesPoint[]; latest: string; change: string; summary: string; money: boolean; typeName: string }
+const trends = ref<Trend[]>([])
+const trendsState = ref<'loading' | 'ready'>('loading')
+function moneyText(text: string, currency: string | undefined): string {
+  const amount = Number(text).toLocaleString('en-US', { maximumFractionDigits: 2 })
+  return currency ? `${currency} ${amount}` : amount
+}
+async function loadTrends() {
+  const candidates = trendCandidates(props.recordTypes, 5)
+  trendsState.value = 'loading'
+  const from = new Date(Date.now() - 365 * 86400000).toISOString().slice(0, 10)
+  const found = await Promise.all(candidates.map(async (candidate): Promise<Trend | null> => {
+    try {
+      const res = await recordClient.aggregateRecords({ recordTypeKey: candidate.type.name, groupField: candidate.dateField.name, bucket: 'day', measureField: candidate.measure?.name ?? '', from })
+      const { grain, points } = toSeries(res.points.map((point) => ({ bucket: point.bucket, value: point.value })))
+      if (!worthDrawing(points)) return null
+      const money = candidate.measure?.type === 'Money'
+      const measureLabel = candidate.measure ? candidate.measure.label.toLowerCase() : 'records'
+      const last = points[points.length - 1]!
+      const latest = candidate.measure ? moneyText(last.text, money ? candidate.measure.currency : candidate.measure.uom) : `${last.value.toLocaleString('en-US')} records`
+      const title = `${candidate.type.label}: ${measureLabel} by ${grain}`
+      return {
+        key: `${candidate.type.name}:${candidate.dateField.name}`, title, caption: `By ${candidate.dateField.label.toLowerCase()}`, grain, points, latest,
+        change: changeText(points, grain), money, typeName: candidate.type.name,
+        summary: `${title}: ${points.length} points from ${points[0]!.label} to ${last.label}, latest ${latest}`,
+      }
+    } catch {
+      return null
+    }
+  }))
+  trends.value = found.filter((trend): trend is Trend => trend !== null).slice(0, 2)
+  trendsState.value = 'ready'
+}
+watch(() => props.recordTypes.map((type) => `${type.name}:${type.record_count ?? 0}`).join('|'), () => { void loadTrends() }, { immediate: true })
+function linePoints(trend: Trend): LinePoint[] {
+  return trend.points.map((point) => ({ key: point.key, label: point.label, value: point.value, text: trend.money ? moneyText(point.text, undefined) : point.value.toLocaleString('en-US') }))
+}
 
 // Saved lists with their counts.
 const listCounts = ref<Record<string, number | null>>({})
@@ -99,6 +142,25 @@ const tile = 'bg-card rounded-xl border p-4 shadow-(--context-card-shadow)'
         </span>
         <span class="text-3xl font-semibold tabular-nums">{{ (type.record_count ?? 0).toLocaleString('en-US') }}</span>
       </button>
+
+      <section
+        v-for="(trend, index) in trends"
+        :key="trend.key"
+        :class="[tile, trends.length === 1 ? 'col-span-12' : 'col-span-12 xl:col-span-6']"
+        :aria-label="trend.title"
+      >
+        <div class="mb-2 flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            <p class="text-sm font-medium" role="heading" aria-level="2">{{ trend.title }}</p>
+            <p class="text-muted-foreground text-xs">{{ trend.caption }}</p>
+          </div>
+          <div class="text-right">
+            <p class="text-lg leading-tight font-semibold tabular-nums">{{ trend.latest }}</p>
+            <p v-if="trend.change" class="text-muted-foreground text-xs">{{ trend.change }}</p>
+          </div>
+        </div>
+        <LineChart :points="linePoints(trend)" :summary="trend.summary" :color="`var(--chart-${index + 1})`" />
+      </section>
 
       <section :class="[tile, 'col-span-12 xl:col-span-7']" aria-label="Records by list">
         <p class="mb-1 text-sm font-medium" role="heading" aria-level="2">Records by list</p>

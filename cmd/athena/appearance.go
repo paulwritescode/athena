@@ -9,7 +9,7 @@ import (
 	v1 "athena-erp/gen/athena/v1"
 )
 
-const appearanceUsage = `usage: athena workspace appearance show | set (--preset ink|slate|blue|sky|green|amber|orange|brown|red|custom | --accent 'oklch(...)' [--chart1 ...] ... [--chart5 ...]) [--workspace slug]
+const appearanceUsage = `usage: athena workspace appearance show | set (--preset ink|slate|blue|sky|green|amber|orange|brown|red|custom | --accent 'oklch(...)' [--charts vivid|match|neutral|earth|ocean|forest] [--chart1 ...] ... [--chart5 ...]) [--workspace slug]
 
 Examples:
   athena workspace appearance show --workspace demo
@@ -54,6 +54,7 @@ func appearanceCommand(args []string, out io.Writer) error {
 	case "set":
 		f.StringVar(&a.Preset, "preset", "", "accent preset name")
 		f.StringVar(&a.Accent, "accent", "", "custom light-theme accent")
+		f.StringVar(&a.ChartPalette, "charts", "", "named chart palette (vivid, match, neutral, earth, ocean, forest)")
 		for i := range charts {
 			f.StringVar(&charts[i], fmt.Sprintf("chart%d", i+1), "", "custom chart color")
 		}

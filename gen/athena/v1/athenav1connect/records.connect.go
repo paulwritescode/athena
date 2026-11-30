@@ -26,6 +26,9 @@ const (
 const (
 	// RecordServiceListRecordsProcedure is the procedure name of the RecordService's ListRecords RPC.
 	RecordServiceListRecordsProcedure = "/athena.v1.RecordService/ListRecords"
+	// RecordServiceAggregateRecordsProcedure is the procedure name of the RecordService's
+	// AggregateRecords RPC.
+	RecordServiceAggregateRecordsProcedure = "/athena.v1.RecordService/AggregateRecords"
 	// RecordServiceGetRecordProcedure is the procedure name of the RecordService's GetRecord RPC.
 	RecordServiceGetRecordProcedure = "/athena.v1.RecordService/GetRecord"
 	// RecordServiceCreateRecordProcedure is the procedure name of the RecordService's CreateRecord RPC.
@@ -66,6 +69,13 @@ var (
 			StreamType: connect.StreamTypeUnary,
 			Schema:     v1.File_athena_v1_records_proto.Services().ByName("RecordService").Methods().ByName("ListRecords"),
 			Procedure:  RecordServiceListRecordsProcedure,
+		}
+	})
+	recordServiceAggregateRecordsSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_athena_v1_records_proto.Services().ByName("RecordService").Methods().ByName("AggregateRecords"),
+			Procedure:  RecordServiceAggregateRecordsProcedure,
 		}
 	})
 	recordServiceGetRecordSpec = sync.OnceValue(func() connect.Spec {
@@ -164,6 +174,11 @@ var (
 // RecordServiceClient is a client for the athena.v1.RecordService service.
 type RecordServiceClient interface {
 	ListRecords(context.Context, *v1.ListRecordsRequest) (*v1.ListRecordsResponse, error)
+	// AggregateRecords counts Records, or sums one number or money field, by day,
+	// week or month of a date field (or of when the Record was created). The Desk
+	// draws its line charts from it. It follows the caller's read scope and never
+	// groups or sums a field the caller may not read.
+	AggregateRecords(context.Context, *v1.AggregateRecordsRequest) (*v1.AggregateRecordsResponse, error)
 	GetRecord(context.Context, *v1.GetRecordRequest) (*v1.GetRecordResponse, error)
 	CreateRecord(context.Context, *v1.CreateRecordRequest) (*v1.CreateRecordResponse, error)
 	UpdateRecord(context.Context, *v1.UpdateRecordRequest) (*v1.UpdateRecordResponse, error)
@@ -206,6 +221,11 @@ func NewRecordServiceClient(client *connect.Client) RecordServiceClient {
 // RecordServiceHandler is an implementation of the athena.v1.RecordService service.
 type RecordServiceHandler interface {
 	ListRecords(context.Context, *v1.ListRecordsRequest) (*v1.ListRecordsResponse, error)
+	// AggregateRecords counts Records, or sums one number or money field, by day,
+	// week or month of a date field (or of when the Record was created). The Desk
+	// draws its line charts from it. It follows the caller's read scope and never
+	// groups or sums a field the caller may not read.
+	AggregateRecords(context.Context, *v1.AggregateRecordsRequest) (*v1.AggregateRecordsResponse, error)
 	GetRecord(context.Context, *v1.GetRecordRequest) (*v1.GetRecordResponse, error)
 	CreateRecord(context.Context, *v1.CreateRecordRequest) (*v1.CreateRecordResponse, error)
 	UpdateRecord(context.Context, *v1.UpdateRecordRequest) (*v1.UpdateRecordResponse, error)
@@ -245,6 +265,7 @@ func RegisterRecordServiceHandler(server *connect.Server, svc RecordServiceHandl
 	adapter := recordServiceHandler{svc: svc}
 	server.Register(
 		connect.Method{Spec: recordServiceListRecordsSpec(), Handler: adapter.listRecords},
+		connect.Method{Spec: recordServiceAggregateRecordsSpec(), Handler: adapter.aggregateRecords},
 		connect.Method{Spec: recordServiceGetRecordSpec(), Handler: adapter.getRecord},
 		connect.Method{Spec: recordServiceCreateRecordSpec(), Handler: adapter.createRecord},
 		connect.Method{Spec: recordServiceUpdateRecordSpec(), Handler: adapter.updateRecord},
@@ -266,6 +287,10 @@ type UnimplementedRecordServiceHandler struct{}
 
 func (UnimplementedRecordServiceHandler) ListRecords(context.Context, *v1.ListRecordsRequest) (*v1.ListRecordsResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "athena.v1.RecordService.ListRecords is not implemented")
+}
+
+func (UnimplementedRecordServiceHandler) AggregateRecords(context.Context, *v1.AggregateRecordsRequest) (*v1.AggregateRecordsResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "athena.v1.RecordService.AggregateRecords is not implemented")
 }
 
 func (UnimplementedRecordServiceHandler) GetRecord(context.Context, *v1.GetRecordRequest) (*v1.GetRecordResponse, error) {
@@ -327,6 +352,14 @@ type recordServiceClient struct {
 func (c *recordServiceClient) ListRecords(ctx context.Context, req *v1.ListRecordsRequest) (*v1.ListRecordsResponse, error) {
 	var res v1.ListRecordsResponse
 	if err := c.client.CallUnary(ctx, recordServiceListRecordsSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *recordServiceClient) AggregateRecords(ctx context.Context, req *v1.AggregateRecordsRequest) (*v1.AggregateRecordsResponse, error) {
+	var res v1.AggregateRecordsResponse
+	if err := c.client.CallUnary(ctx, recordServiceAggregateRecordsSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -444,6 +477,18 @@ func (h recordServiceHandler) listRecords(ctx context.Context, _ connect.Spec, s
 		return err
 	}
 	res, err := h.svc.ListRecords(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h recordServiceHandler) aggregateRecords(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.AggregateRecordsRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.AggregateRecords(ctx, &req)
 	if err != nil {
 		return err
 	}

@@ -6,6 +6,11 @@ option go_package = "athena-erp/gen/athena/v1;athenav1";
 // that belongs to its Record Type.
 service RecordService {
   rpc ListRecords(ListRecordsRequest) returns (ListRecordsResponse);
+  // AggregateRecords counts Records, or sums one number or money field, by day,
+  // week or month of a date field (or of when the Record was created). The Desk
+  // draws its line charts from it. It follows the caller's read scope and never
+  // groups or sums a field the caller may not read.
+  rpc AggregateRecords(AggregateRecordsRequest) returns (AggregateRecordsResponse);
   rpc GetRecord(GetRecordRequest) returns (GetRecordResponse);
   rpc CreateRecord(CreateRecordRequest) returns (CreateRecordResponse);
   rpc UpdateRecord(UpdateRecordRequest) returns (UpdateRecordResponse);
@@ -386,4 +391,31 @@ message EvaluateExpressionResponse {
   // True when the expression can run in the database (a ListRecords filter).
   bool sql_translatable = 7;
   string sql_reason = 8;
+}
+
+message AggregateRecordsRequest {
+  string record_type_key = 1;
+  // A Date field to group by. Empty groups by the day the Record was created.
+  string group_field = 2;
+  // day, week (starting Monday) or month. Defaults to month.
+  string bucket = 3;
+  // A Number, Currency, Quantity or Money field to sum. Empty counts Records.
+  string measure_field = 4;
+  // Optional expression, as for ListRecords.
+  string filter = 5;
+  // Optional inclusive YYYY-MM-DD bounds on the grouped date.
+  string from = 6;
+  string to = 7;
+}
+
+message AggregatePoint {
+  // The first day of the bucket, YYYY-MM-DD.
+  string bucket = 1;
+  // A count, or an exact decimal sum.
+  string value = 2;
+}
+
+message AggregateRecordsResponse {
+  // Oldest first; buckets with no Records are left out (the Desk fills gaps).
+  repeated AggregatePoint points = 1;
 }

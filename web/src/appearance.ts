@@ -31,13 +31,13 @@ export const ACCENT_PRESETS = [
 export const PRESET_ACCENTS: Record<string, string> = {
   ink: 'oklch(0.21 0.034 264.665)',
   slate: 'oklch(0.38 0.03 260)',
-  blue: 'oklch(0.45 0.15 260)',
-  sky: 'oklch(0.52 0.11 235)',
-  green: 'oklch(0.47 0.115 155)',
-  amber: 'oklch(0.55 0.1139 80)',
-  orange: 'oklch(0.52 0.1288 55)',
+  blue: 'oklch(0.546 0.245 262.881)',
+  sky: 'oklch(0.5 0.134 242.749)',
+  green: 'oklch(0.527 0.154 150.069)',
+  amber: 'oklch(0.555 0.163 48.998)',
+  orange: 'oklch(0.553 0.195 38.402)',
   brown: 'oklch(0.42 0.07 50)',
-  red: 'oklch(0.42 0.13 22)',
+  red: 'oklch(0.577 0.245 27.325)',
 }
 
 // The match-accent ramp for custom drafts, which scope no data-accent: the
@@ -93,6 +93,7 @@ export function rampFallbackHex(accent: string, index: number): string {
 // The one shared chart list: a tonal ramp of the accent, four named
 // palettes, or custom colors.
 export const CHART_PALETTES = [
+  { value: 'vivid', label: 'Vivid', blurb: 'True blue, green, amber, violet and rose.' },
   { value: 'match', label: 'Match accent', blurb: 'A tonal ramp of the accent.' },
   { value: 'neutral', label: 'Neutral', blurb: 'Quiet grays for formal reports.' },
   { value: 'earth', label: 'Earth', blurb: 'Warm browns and ochres.' },
@@ -303,8 +304,9 @@ export function applyAppearance(choice: AppearanceChoice, palette: ResolvedPalet
       document.head.appendChild(el)
     }
   }
-  if (choice.chartPalette !== 'custom' && choice.chartPalette !== 'match' && choice.chartPalette !== '') {
-    root.dataset.charts = choice.chartPalette
+  if (choice.chartPalette !== 'custom' && choice.chartPalette !== 'match') {
+    // An unset palette is the default, Vivid.
+    root.dataset.charts = choice.chartPalette || 'vivid'
   }
 }
 

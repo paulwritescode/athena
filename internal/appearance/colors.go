@@ -138,7 +138,7 @@ var Presets = []string{"ink", "slate", "blue", "sky", "green", "amber", "orange"
 // ChartPalettes is the one shared chart list: a tonal ramp of the accent,
 // four named palettes, or custom colors. The Desk mirrors it in
 // web/src/appearance.ts; the tokens live once in web/src/theme.css.
-var ChartPalettes = []string{"match", "neutral", "earth", "ocean", "forest", "custom"}
+var ChartPalettes = []string{"vivid", "match", "neutral", "earth", "ocean", "forest", "custom"}
 
 func in(list []string, name string) bool {
 	for _, n := range list {
@@ -150,7 +150,7 @@ func in(list []string, name string) bool {
 }
 
 // Resolve validates the saved choice and derives displayable custom tokens.
-// An empty chart palette reads as match, or custom when chart colors are
+// An empty chart palette reads as vivid, or custom when chart colors are
 // stored (appearances saved before B4b knew palettes).
 func Resolve(a *v1.Appearance) (Palette, error) {
 	if a == nil {
@@ -161,7 +161,7 @@ func Resolve(a *v1.Appearance) (Palette, error) {
 	}
 	charts := a.GetChartPalette()
 	if charts == "" {
-		charts = "match"
+		charts = "vivid"
 		if len(a.GetChartColors()) > 0 {
 			charts = "custom"
 		}

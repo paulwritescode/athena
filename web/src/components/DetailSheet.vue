@@ -45,8 +45,8 @@ onUnmounted(() => {
 </script>
 <template>
   <ContextPanel v-if="open && inColumn" :title="title" :wide="wide">
-    <section class="bg-card flex max-h-[calc(100svh-5.5rem)] flex-col overflow-hidden rounded-lg border shadow-(--context-card-shadow)" data-detail-sheet @keydown.esc="open = false">
-      <header class="flex items-start gap-2 border-b py-2 pr-1.5 pl-3">
+    <section class="flex min-h-full flex-col" data-detail-sheet @keydown.esc="open = false">
+      <header class="bg-card sticky top-0 z-10 flex items-start gap-2 border-b py-2 pr-1.5 pl-3">
         <div class="min-w-0 flex-1">
           <div class="flex flex-wrap items-center gap-2">
             <h3 class="text-sm font-semibold [overflow-wrap:anywhere]">{{ title }}</h3>
@@ -59,10 +59,10 @@ onUnmounted(() => {
           <X class="size-3.5" aria-hidden="true" />
         </button>
       </header>
-      <div class="overlay-stack min-h-0 flex-1 overflow-y-auto p-3">
+      <div class="overlay-stack flex-1 p-3">
         <slot />
       </div>
-      <footer v-if="$slots.footer" class="flex flex-wrap items-center justify-end gap-2 border-t p-3">
+      <footer v-if="$slots.footer" class="bg-card sticky bottom-0 flex flex-wrap items-center justify-end gap-2 border-t p-3">
         <slot name="footer" />
       </footer>
     </section>

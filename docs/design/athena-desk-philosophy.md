@@ -284,3 +284,19 @@ A form that names a company never asks you to type it: it starts on the Workspac
 
 ### The phone navigation follows the sidebar (2026-12-01)
 Home, then each label as one destination (a label with one list goes straight there; one with several opens a drawer of its lists, with counts), then Records or Other, Work queue and Count. With more than four destinations the bar swipes sideways and the next one peeks in at the edge; there is no More button. Build pages swipe the same way.
+
+### Light surfaces, vivid colour, charts, the sidebar edge (2026-12-02)
+**Light surfaces.** The canvas is **porcelain white** (`oklch(0.974 0.003 100)`, about #F7F7F5). Cards, tables, tiles, popovers and the context column are **true white** (`oklch(1 0 0)`) and lift off the canvas by colour alone. The sidebar is a touch more muted than the canvas (`oklch(0.955 0.004 100)`) and its active row is muted again (`0.925`). Hover and secondary fills are `0.945`. The context column has no shadow in light.
+
+**Vivid colour, true values.** Icon tints, status colours, accent presets and charts use Tailwind's true hues instead of muted ones. Tints and charts are the 500 steps in light and the 400 steps in dark (blue, emerald or teal, amber, violet, rose). Status: success green-600, warning amber-500, info blue-500. Accent presets: blue-600, sky-700, green-700, amber-700, orange-700 and red-600 (the darker steps keep white text above 4.5:1); in dark the 400 steps. The default chart palette is **Vivid** (blue, emerald, amber, violet, rose); Match accent, Neutral, Earth, Ocean, Forest and Custom stay available in Settings, Appearance.
+
+**Who sets the appearance.** The Instance Owner holds `settings:appearance` and `settings:workspace`, so the person who owns the Workspace can set its accent, charts, name and logo without being a builder. System Roles are refreshed to their definition at start-up.
+
+**Charts that choose themselves.** Home and the context column show a chart only when it has something to say.
+- *Line charts* (a smooth curve, a soft area, round axis ticks, a crosshair and a readout on hover): Home looks at the Record Types with date fields, prefers money (a total over time) and then the biggest lists, asks the server for daily points over the last year (`AggregateRecords`), and chooses the grain that fits: days up to a month, weeks up to five months, months beyond. Gaps become zero. A chart needs three points and some movement or it is not drawn. Beside it, the latest figure and how it compares with the period before ("Up 12% on the week before").
+- *Donuts* show how one choice field splits a list; legends name every slice with its count and share.
+- *Bars* rank lists by size.
+- *In the context column*, a record with lines under it (an invoice and its lines) gets a chart of them: a line over time when the lines carry three or more dates, otherwise bars of the biggest lines, with the total beside the title.
+Chart colours are the chart tokens only; every figure is also written as text.
+
+**The sidebar edge.** The sidebar has no Collapse button at its foot. A panel button at the left of the top bar (and Ctrl or Cmd+B) collapses and expands it. The seam between the sidebar and the canvas is a handle: hovering shows a grip and a label ("Collapse sidebar, drag or click"); one click toggles; dragging toward the sidebar collapses it and dragging away opens it.

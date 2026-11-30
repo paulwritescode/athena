@@ -3,7 +3,7 @@
 // compare a handful of things. The bar is --chart-1; the figure is also text.
 import { computed } from 'vue'
 
-export type BarItem = { key: string; label: string; value: number; hint?: string }
+export type BarItem = { key: string; label: string; value: number; hint?: string; text?: string }
 const props = defineProps<{ items: BarItem[] }>()
 defineEmits<{ pick: [key: string] }>()
 const max = computed(() => Math.max(1, ...props.items.map((item) => item.value)))
@@ -16,7 +16,7 @@ const max = computed(() => Math.max(1, ...props.items.map((item) => item.value))
         <span class="bg-muted h-2 overflow-hidden rounded-full" aria-hidden="true">
           <span class="block h-full rounded-full transition-[width] duration-(--duration-slow) ease-(--ease-out)" :style="{ width: `${Math.max(2, (item.value / max) * 100)}%`, background: 'var(--chart-1)' }" />
         </span>
-        <span class="text-right tabular-nums">{{ item.value.toLocaleString('en-US') }}</span>
+        <span class="text-right tabular-nums">{{ item.text ?? item.value.toLocaleString('en-US') }}</span>
       </button>
     </li>
   </ul>
