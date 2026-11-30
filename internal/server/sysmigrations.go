@@ -1106,6 +1106,18 @@ func SystemMigrations() []store.Migration {
 				KEY idx_comments_record (record_type, record_id)
 			) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
 		)},
+		// Migration 26 adds the Workspace options table. It holds one named
+		// JSON value per option; the first option is the view scope type
+		// (ADR-0036, Proposed). It seeds nothing.
+		{Version: 26, Name: "workspace_options", Up: execAll(
+			`CREATE TABLE IF NOT EXISTS athena_workspace_options (
+				name VARCHAR(63) NOT NULL PRIMARY KEY,
+				value_json JSON NOT NULL,
+				revision BIGINT NOT NULL DEFAULT 1,
+				updated_by VARCHAR(255) NOT NULL DEFAULT '',
+				updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+			) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
+		)},
 	}
 }
 

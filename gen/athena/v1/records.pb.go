@@ -439,9 +439,13 @@ type ListRecordsRequest struct {
 	// When true the response also carries the number of Records that match the
 	// parent, filter, query and read scope, ignoring paging. The Desk shows it
 	// as the table's quick metrics.
-	IncludeTotal  bool `protobuf:"varint,8,opt,name=include_total,json=includeTotal,proto3" json:"include_total,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	IncludeTotal bool `protobuf:"varint,8,opt,name=include_total,json=includeTotal,proto3" json:"include_total,omitempty"`
+	// Limits the result to Records that reach this Record of the Workspace's
+	// view scope type within 3 links (view scope, ADR-0036). Empty is the
+	// combined view. Types with no path to the scope type stay unfiltered.
+	ViewScopeRecordId string `protobuf:"bytes,9,opt,name=view_scope_record_id,json=viewScopeRecordId,proto3" json:"view_scope_record_id,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *ListRecordsRequest) Reset() {
@@ -528,6 +532,13 @@ func (x *ListRecordsRequest) GetIncludeTotal() bool {
 		return x.IncludeTotal
 	}
 	return false
+}
+
+func (x *ListRecordsRequest) GetViewScopeRecordId() string {
+	if x != nil {
+		return x.ViewScopeRecordId
+	}
+	return ""
 }
 
 type ListRecordsResponse struct {
@@ -2087,9 +2098,13 @@ type LookupRecordsRequest struct {
 	// When set, query and paging are ignored and these Records (at most 50)
 	// are returned whatever their state. A picker uses it to label the value a
 	// Record already holds.
-	Ids           []string `protobuf:"bytes,5,rep,name=ids,proto3" json:"ids,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Ids []string `protobuf:"bytes,5,rep,name=ids,proto3" json:"ids,omitempty"`
+	// Limits a search (not an ids lookup) to Records that reach this Record of the Workspace's
+	// view scope type within 3 links (view scope, ADR-0036). Empty is the
+	// combined view. Types with no path to the scope type stay unfiltered.
+	ViewScopeRecordId string `protobuf:"bytes,6,opt,name=view_scope_record_id,json=viewScopeRecordId,proto3" json:"view_scope_record_id,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *LookupRecordsRequest) Reset() {
@@ -2155,6 +2170,13 @@ func (x *LookupRecordsRequest) GetIds() []string {
 		return x.Ids
 	}
 	return nil
+}
+
+func (x *LookupRecordsRequest) GetViewScopeRecordId() string {
+	if x != nil {
+		return x.ViewScopeRecordId
+	}
+	return ""
 }
 
 // LookupItem is one Record as a picker shows it. The ID is the stored value;
@@ -2651,10 +2673,14 @@ type AggregateRecordsRequest struct {
 	// Optional expression, as for ListRecords.
 	Filter string `protobuf:"bytes,5,opt,name=filter,proto3" json:"filter,omitempty"`
 	// Optional inclusive YYYY-MM-DD bounds on the grouped date.
-	From          string `protobuf:"bytes,6,opt,name=from,proto3" json:"from,omitempty"`
-	To            string `protobuf:"bytes,7,opt,name=to,proto3" json:"to,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	From string `protobuf:"bytes,6,opt,name=from,proto3" json:"from,omitempty"`
+	To   string `protobuf:"bytes,7,opt,name=to,proto3" json:"to,omitempty"`
+	// Limits the result to Records that reach this Record of the Workspace's
+	// view scope type within 3 links (view scope, ADR-0036). Empty is the
+	// combined view. Types with no path to the scope type stay unfiltered.
+	ViewScopeRecordId string `protobuf:"bytes,8,opt,name=view_scope_record_id,json=viewScopeRecordId,proto3" json:"view_scope_record_id,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *AggregateRecordsRequest) Reset() {
@@ -2732,6 +2758,13 @@ func (x *AggregateRecordsRequest) GetFrom() string {
 func (x *AggregateRecordsRequest) GetTo() string {
 	if x != nil {
 		return x.To
+	}
+	return ""
+}
+
+func (x *AggregateRecordsRequest) GetViewScopeRecordId() string {
+	if x != nil {
+		return x.ViewScopeRecordId
 	}
 	return ""
 }
@@ -2886,7 +2919,7 @@ const file_athena_v1_records_proto_rawDesc = "" +
 	"\feffective_to\x18\x14 \x01(\tR\veffectiveTo\x1aP\n" +
 	"\vValuesEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12+\n" +
-	"\x05value\x18\x02 \x01(\v2\x15.athena.v1.FieldValueR\x05value:\x028\x01\"\xfd\x01\n" +
+	"\x05value\x18\x02 \x01(\v2\x15.athena.v1.FieldValueR\x05value:\x028\x01\"\xae\x02\n" +
 	"\x12ListRecordsRequest\x12&\n" +
 	"\x0frecord_type_key\x18\x01 \x01(\tR\rrecordTypeKey\x12\x1b\n" +
 	"\tpage_size\x18\x02 \x01(\x05R\bpageSize\x12\x1d\n" +
@@ -2896,7 +2929,8 @@ const file_athena_v1_records_proto_rawDesc = "" +
 	"\x06filter\x18\x05 \x01(\tR\x06filter\x12\x13\n" +
 	"\x05as_of\x18\x06 \x01(\tR\x04asOf\x12\x14\n" +
 	"\x05query\x18\a \x01(\tR\x05query\x12#\n" +
-	"\rinclude_total\x18\b \x01(\bR\fincludeTotal\"\x80\x01\n" +
+	"\rinclude_total\x18\b \x01(\bR\fincludeTotal\x12/\n" +
+	"\x14view_scope_record_id\x18\t \x01(\tR\x11viewScopeRecordId\"\x80\x01\n" +
 	"\x13ListRecordsResponse\x12+\n" +
 	"\arecords\x18\x01 \x03(\v2\x11.athena.v1.RecordR\arecords\x12&\n" +
 	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\x12\x14\n" +
@@ -3013,14 +3047,15 @@ const file_athena_v1_records_proto_rawDesc = "" +
 	"related_id\x18\x06 \x01(\tR\trelatedId\x12\x0e\n" +
 	"\x02at\x18\a \x01(\tR\x02at\"N\n" +
 	"\x1aListRecordActivityResponse\x120\n" +
-	"\x06events\x18\x01 \x03(\v2\x18.athena.v1.ActivityEventR\x06events\"\xa2\x01\n" +
+	"\x06events\x18\x01 \x03(\v2\x18.athena.v1.ActivityEventR\x06events\"\xd3\x01\n" +
 	"\x14LookupRecordsRequest\x12&\n" +
 	"\x0frecord_type_key\x18\x01 \x01(\tR\rrecordTypeKey\x12\x14\n" +
 	"\x05query\x18\x02 \x01(\tR\x05query\x12\x1b\n" +
 	"\tpage_size\x18\x03 \x01(\x05R\bpageSize\x12\x1d\n" +
 	"\n" +
 	"page_token\x18\x04 \x01(\tR\tpageToken\x12\x10\n" +
-	"\x03ids\x18\x05 \x03(\tR\x03ids\"H\n" +
+	"\x03ids\x18\x05 \x03(\tR\x03ids\x12/\n" +
+	"\x14view_scope_record_id\x18\x06 \x01(\tR\x11viewScopeRecordId\"H\n" +
 	"\n" +
 	"LookupItem\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
@@ -3066,7 +3101,7 @@ const file_athena_v1_records_proto_rawDesc = "" +
 	"\x05value\x18\x06 \x01(\tR\x05value\x12)\n" +
 	"\x10sql_translatable\x18\a \x01(\bR\x0fsqlTranslatable\x12\x1d\n" +
 	"\n" +
-	"sql_reason\x18\b \x01(\tR\tsqlReason\"\xdb\x01\n" +
+	"sql_reason\x18\b \x01(\tR\tsqlReason\"\x8c\x02\n" +
 	"\x17AggregateRecordsRequest\x12&\n" +
 	"\x0frecord_type_key\x18\x01 \x01(\tR\rrecordTypeKey\x12\x1f\n" +
 	"\vgroup_field\x18\x02 \x01(\tR\n" +
@@ -3075,7 +3110,8 @@ const file_athena_v1_records_proto_rawDesc = "" +
 	"\rmeasure_field\x18\x04 \x01(\tR\fmeasureField\x12\x16\n" +
 	"\x06filter\x18\x05 \x01(\tR\x06filter\x12\x12\n" +
 	"\x04from\x18\x06 \x01(\tR\x04from\x12\x0e\n" +
-	"\x02to\x18\a \x01(\tR\x02to\">\n" +
+	"\x02to\x18\a \x01(\tR\x02to\x12/\n" +
+	"\x14view_scope_record_id\x18\b \x01(\tR\x11viewScopeRecordId\">\n" +
 	"\x0eAggregatePoint\x12\x16\n" +
 	"\x06bucket\x18\x01 \x01(\tR\x06bucket\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value\"M\n" +

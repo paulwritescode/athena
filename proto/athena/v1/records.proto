@@ -130,6 +130,10 @@ message ListRecordsRequest {
   // parent, filter, query and read scope, ignoring paging. The Desk shows it
   // as the table's quick metrics.
   bool include_total = 8;
+  // Limits the result to Records that reach this Record of the Workspace's
+  // view scope type within 3 links (view scope, ADR-0036). Empty is the
+  // combined view. Types with no path to the scope type stay unfiltered.
+  string view_scope_record_id = 9;
 }
 
 message ListRecordsResponse {
@@ -324,6 +328,10 @@ message LookupRecordsRequest {
   // are returned whatever their state. A picker uses it to label the value a
   // Record already holds.
   repeated string ids = 5;
+  // Limits a search (not an ids lookup) to Records that reach this Record of the Workspace's
+  // view scope type within 3 links (view scope, ADR-0036). Empty is the
+  // combined view. Types with no path to the scope type stay unfiltered.
+  string view_scope_record_id = 6;
 }
 // LookupItem is one Record as a picker shows it. The ID is the stored value;
 // people see the label.
@@ -406,6 +414,10 @@ message AggregateRecordsRequest {
   // Optional inclusive YYYY-MM-DD bounds on the grouped date.
   string from = 6;
   string to = 7;
+  // Limits the result to Records that reach this Record of the Workspace's
+  // view scope type within 3 links (view scope, ADR-0036). Empty is the
+  // combined view. Types with no path to the scope type stay unfiltered.
+  string view_scope_record_id = 8;
 }
 
 message AggregatePoint {

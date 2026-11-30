@@ -75,6 +75,12 @@ func (s recordService) AggregateRecords(ctx context.Context, req *athenav1.Aggre
 		where += " AND (" + scope.where + ")"
 		args = append(args, scope.args...)
 	}
+	if scoped, err := resolveViewScope(ctx, s.db, req.GetViewScopeRecordId()); err != nil {
+		return nil, err
+	} else if w, a, ok := scoped.predicate(recordType); ok {
+		where += " AND " + w
+		args = append(args, a...)
+	}
 	if req.GetFilter() != "" {
 		predicate, err := filterPredicate(ctx, s.db, visibleDefinition(recordType, hidden), req.GetFilter())
 		if err != nil {

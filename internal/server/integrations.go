@@ -70,6 +70,8 @@ func (s integrationService) readyFiles() error {
 type recordAccess struct {
 	s integrationService
 	p *auth.Principal
+	// scope narrows reads to one view scope Record (ADR-0036); nil is the combined view.
+	scope *viewScope
 }
 
 func (s integrationService) access(ctx context.Context) (recordAccess, error) {
@@ -111,6 +113,19 @@ func (a recordAccess) allowed(ctx context.Context, recordType, recordID, action 
 	rows.Close()
 	if !found {
 		return false, nil
+	}
+	if action == auth.ActionRead {
+		if w, args, ok := a.scope.predicate(d); ok {
+			rows, err := a.s.db.QueryContext(ctx, "SELECT 1 FROM "+dialect.QuoteIdent(recordTypeTableName(d.Name))+" WHERE `id` = ? AND "+w+" LIMIT 1", append([]any{recordID}, args...)...)
+			if err != nil {
+				return false, err
+			}
+			inScope := rows.Next()
+			rows.Close()
+			if !inScope {
+				return false, nil
+			}
+		}
 	}
 	if a.p == nil {
 		return true, nil
@@ -323,6 +338,9 @@ func (s integrationService) Search(ctx context.Context, req *athenav1.SearchRequ
 	}
 	access, err := s.access(ctx)
 	if err != nil {
+		return nil, err
+	}
+	if access.scope, err = resolveViewScope(ctx, s.db, req.GetViewScopeRecordId()); err != nil {
 		return nil, err
 	}
 	hits, err := integrations.Search(ctx, s.db, dialect, req.GetQuery(), searchLimit(req.GetLimit()), access)

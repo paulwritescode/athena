@@ -685,6 +685,177 @@ func (x *SetIdentityResponse) GetIdentity() *Identity {
 	return nil
 }
 
+// The view scope type is the Record Type whose Records the Desk switches
+// between (for example the party every other Record belongs to). Empty means
+// the Workspace has no view scope.
+type GetViewScopeRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetViewScopeRequest) Reset() {
+	*x = GetViewScopeRequest{}
+	mi := &file_athena_v1_workspace_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetViewScopeRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetViewScopeRequest) ProtoMessage() {}
+
+func (x *GetViewScopeRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_athena_v1_workspace_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetViewScopeRequest.ProtoReflect.Descriptor instead.
+func (*GetViewScopeRequest) Descriptor() ([]byte, []int) {
+	return file_athena_v1_workspace_proto_rawDescGZIP(), []int{12}
+}
+
+type GetViewScopeResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	RecordTypeKey string                 `protobuf:"bytes,1,opt,name=record_type_key,json=recordTypeKey,proto3" json:"record_type_key,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetViewScopeResponse) Reset() {
+	*x = GetViewScopeResponse{}
+	mi := &file_athena_v1_workspace_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetViewScopeResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetViewScopeResponse) ProtoMessage() {}
+
+func (x *GetViewScopeResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_athena_v1_workspace_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetViewScopeResponse.ProtoReflect.Descriptor instead.
+func (*GetViewScopeResponse) Descriptor() ([]byte, []int) {
+	return file_athena_v1_workspace_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *GetViewScopeResponse) GetRecordTypeKey() string {
+	if x != nil {
+		return x.RecordTypeKey
+	}
+	return ""
+}
+
+type SetViewScopeRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	RecordTypeKey string                 `protobuf:"bytes,1,opt,name=record_type_key,json=recordTypeKey,proto3" json:"record_type_key,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetViewScopeRequest) Reset() {
+	*x = SetViewScopeRequest{}
+	mi := &file_athena_v1_workspace_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetViewScopeRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetViewScopeRequest) ProtoMessage() {}
+
+func (x *SetViewScopeRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_athena_v1_workspace_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetViewScopeRequest.ProtoReflect.Descriptor instead.
+func (*SetViewScopeRequest) Descriptor() ([]byte, []int) {
+	return file_athena_v1_workspace_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *SetViewScopeRequest) GetRecordTypeKey() string {
+	if x != nil {
+		return x.RecordTypeKey
+	}
+	return ""
+}
+
+type SetViewScopeResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	RecordTypeKey string                 `protobuf:"bytes,1,opt,name=record_type_key,json=recordTypeKey,proto3" json:"record_type_key,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetViewScopeResponse) Reset() {
+	*x = SetViewScopeResponse{}
+	mi := &file_athena_v1_workspace_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetViewScopeResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetViewScopeResponse) ProtoMessage() {}
+
+func (x *SetViewScopeResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_athena_v1_workspace_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetViewScopeResponse.ProtoReflect.Descriptor instead.
+func (*SetViewScopeResponse) Descriptor() ([]byte, []int) {
+	return file_athena_v1_workspace_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *SetViewScopeResponse) GetRecordTypeKey() string {
+	if x != nil {
+		return x.RecordTypeKey
+	}
+	return ""
+}
+
 var File_athena_v1_workspace_proto protoreflect.FileDescriptor
 
 const file_athena_v1_workspace_proto_rawDesc = "" +
@@ -740,12 +911,21 @@ const file_athena_v1_workspace_proto_rawDesc = "" +
 	"\x10clear_logo_light\x18\x04 \x01(\bR\x0eclearLogoLight\x12&\n" +
 	"\x0fclear_logo_dark\x18\x05 \x01(\bR\rclearLogoDark\"F\n" +
 	"\x13SetIdentityResponse\x12/\n" +
-	"\bidentity\x18\x01 \x01(\v2\x13.athena.v1.IdentityR\bidentity2\xd6\x02\n" +
+	"\bidentity\x18\x01 \x01(\v2\x13.athena.v1.IdentityR\bidentity\"\x15\n" +
+	"\x13GetViewScopeRequest\">\n" +
+	"\x14GetViewScopeResponse\x12&\n" +
+	"\x0frecord_type_key\x18\x01 \x01(\tR\rrecordTypeKey\"=\n" +
+	"\x13SetViewScopeRequest\x12&\n" +
+	"\x0frecord_type_key\x18\x01 \x01(\tR\rrecordTypeKey\">\n" +
+	"\x14SetViewScopeResponse\x12&\n" +
+	"\x0frecord_type_key\x18\x01 \x01(\tR\rrecordTypeKey2\xf8\x03\n" +
 	"\x10WorkspaceService\x12R\n" +
 	"\rGetAppearance\x12\x1f.athena.v1.GetAppearanceRequest\x1a .athena.v1.GetAppearanceResponse\x12R\n" +
 	"\rSetAppearance\x12\x1f.athena.v1.SetAppearanceRequest\x1a .athena.v1.SetAppearanceResponse\x12L\n" +
 	"\vGetIdentity\x12\x1d.athena.v1.GetIdentityRequest\x1a\x1e.athena.v1.GetIdentityResponse\x12L\n" +
-	"\vSetIdentity\x12\x1d.athena.v1.SetIdentityRequest\x1a\x1e.athena.v1.SetIdentityResponseB#Z!athena-erp/gen/athena/v1;athenav1b\x06proto3"
+	"\vSetIdentity\x12\x1d.athena.v1.SetIdentityRequest\x1a\x1e.athena.v1.SetIdentityResponse\x12O\n" +
+	"\fGetViewScope\x12\x1e.athena.v1.GetViewScopeRequest\x1a\x1f.athena.v1.GetViewScopeResponse\x12O\n" +
+	"\fSetViewScope\x12\x1e.athena.v1.SetViewScopeRequest\x1a\x1f.athena.v1.SetViewScopeResponseB#Z!athena-erp/gen/athena/v1;athenav1b\x06proto3"
 
 var (
 	file_athena_v1_workspace_proto_rawDescOnce sync.Once
@@ -759,7 +939,7 @@ func file_athena_v1_workspace_proto_rawDescGZIP() []byte {
 	return file_athena_v1_workspace_proto_rawDescData
 }
 
-var file_athena_v1_workspace_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
+var file_athena_v1_workspace_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
 var file_athena_v1_workspace_proto_goTypes = []any{
 	(*Appearance)(nil),                // 0: athena.v1.Appearance
 	(*GetAppearanceRequest)(nil),      // 1: athena.v1.GetAppearanceRequest
@@ -773,6 +953,10 @@ var file_athena_v1_workspace_proto_goTypes = []any{
 	(*LogoUpload)(nil),                // 9: athena.v1.LogoUpload
 	(*SetIdentityRequest)(nil),        // 10: athena.v1.SetIdentityRequest
 	(*SetIdentityResponse)(nil),       // 11: athena.v1.SetIdentityResponse
+	(*GetViewScopeRequest)(nil),       // 12: athena.v1.GetViewScopeRequest
+	(*GetViewScopeResponse)(nil),      // 13: athena.v1.GetViewScopeResponse
+	(*SetViewScopeRequest)(nil),       // 14: athena.v1.SetViewScopeRequest
+	(*SetViewScopeResponse)(nil),      // 15: athena.v1.SetViewScopeResponse
 }
 var file_athena_v1_workspace_proto_depIdxs = []int32{
 	0,  // 0: athena.v1.GetAppearanceResponse.appearance:type_name -> athena.v1.Appearance
@@ -786,12 +970,16 @@ var file_athena_v1_workspace_proto_depIdxs = []int32{
 	3,  // 8: athena.v1.WorkspaceService.SetAppearance:input_type -> athena.v1.SetAppearanceRequest
 	7,  // 9: athena.v1.WorkspaceService.GetIdentity:input_type -> athena.v1.GetIdentityRequest
 	10, // 10: athena.v1.WorkspaceService.SetIdentity:input_type -> athena.v1.SetIdentityRequest
-	2,  // 11: athena.v1.WorkspaceService.GetAppearance:output_type -> athena.v1.GetAppearanceResponse
-	4,  // 12: athena.v1.WorkspaceService.SetAppearance:output_type -> athena.v1.SetAppearanceResponse
-	8,  // 13: athena.v1.WorkspaceService.GetIdentity:output_type -> athena.v1.GetIdentityResponse
-	11, // 14: athena.v1.WorkspaceService.SetIdentity:output_type -> athena.v1.SetIdentityResponse
-	11, // [11:15] is the sub-list for method output_type
-	7,  // [7:11] is the sub-list for method input_type
+	12, // 11: athena.v1.WorkspaceService.GetViewScope:input_type -> athena.v1.GetViewScopeRequest
+	14, // 12: athena.v1.WorkspaceService.SetViewScope:input_type -> athena.v1.SetViewScopeRequest
+	2,  // 13: athena.v1.WorkspaceService.GetAppearance:output_type -> athena.v1.GetAppearanceResponse
+	4,  // 14: athena.v1.WorkspaceService.SetAppearance:output_type -> athena.v1.SetAppearanceResponse
+	8,  // 15: athena.v1.WorkspaceService.GetIdentity:output_type -> athena.v1.GetIdentityResponse
+	11, // 16: athena.v1.WorkspaceService.SetIdentity:output_type -> athena.v1.SetIdentityResponse
+	13, // 17: athena.v1.WorkspaceService.GetViewScope:output_type -> athena.v1.GetViewScopeResponse
+	15, // 18: athena.v1.WorkspaceService.SetViewScope:output_type -> athena.v1.SetViewScopeResponse
+	13, // [13:19] is the sub-list for method output_type
+	7,  // [7:13] is the sub-list for method input_type
 	7,  // [7:7] is the sub-list for extension type_name
 	7,  // [7:7] is the sub-list for extension extendee
 	0,  // [0:7] is the sub-list for field type_name
@@ -808,7 +996,7 @@ func file_athena_v1_workspace_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_athena_v1_workspace_proto_rawDesc), len(file_athena_v1_workspace_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   12,
+			NumMessages:   16,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

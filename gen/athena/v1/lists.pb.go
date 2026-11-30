@@ -544,12 +544,16 @@ func (*DeleteListResponse) Descriptor() ([]byte, []int) {
 }
 
 type RunListRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	PageSize      int32                  `protobuf:"varint,2,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
-	PageToken     string                 `protobuf:"bytes,3,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	Id        string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	PageSize  int32                  `protobuf:"varint,2,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	PageToken string                 `protobuf:"bytes,3,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
+	// Limits the result to Records that reach this Record of the Workspace's
+	// view scope type within 3 links (view scope, ADR-0036). Empty is the
+	// combined view. Types with no path to the scope type stay unfiltered.
+	ViewScopeRecordId string `protobuf:"bytes,4,opt,name=view_scope_record_id,json=viewScopeRecordId,proto3" json:"view_scope_record_id,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *RunListRequest) Reset() {
@@ -599,6 +603,13 @@ func (x *RunListRequest) GetPageSize() int32 {
 func (x *RunListRequest) GetPageToken() string {
 	if x != nil {
 		return x.PageToken
+	}
+	return ""
+}
+
+func (x *RunListRequest) GetViewScopeRecordId() string {
+	if x != nil {
+		return x.ViewScopeRecordId
 	}
 	return ""
 }
@@ -960,12 +971,13 @@ const file_athena_v1_lists_proto_rawDesc = "" +
 	"\x11DeleteListRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12+\n" +
 	"\x11expected_revision\x18\x02 \x01(\x03R\x10expectedRevision\"\x14\n" +
-	"\x12DeleteListResponse\"\\\n" +
+	"\x12DeleteListResponse\"\x8d\x01\n" +
 	"\x0eRunListRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1b\n" +
 	"\tpage_size\x18\x02 \x01(\x05R\bpageSize\x12\x1d\n" +
 	"\n" +
-	"page_token\x18\x03 \x01(\tR\tpageToken\"\x90\x01\n" +
+	"page_token\x18\x03 \x01(\tR\tpageToken\x12/\n" +
+	"\x14view_scope_record_id\x18\x04 \x01(\tR\x11viewScopeRecordId\"\x90\x01\n" +
 	"\x0fRunListResponse\x12(\n" +
 	"\x04list\x18\x01 \x01(\v2\x14.athena.v1.SavedListR\x04list\x12+\n" +
 	"\arecords\x18\x02 \x03(\v2\x11.athena.v1.RecordR\arecords\x12&\n" +

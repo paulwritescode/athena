@@ -36,6 +36,12 @@ const (
 	// WorkspaceServiceSetIdentityProcedure is the procedure name of the WorkspaceService's SetIdentity
 	// RPC.
 	WorkspaceServiceSetIdentityProcedure = "/athena.v1.WorkspaceService/SetIdentity"
+	// WorkspaceServiceGetViewScopeProcedure is the procedure name of the WorkspaceService's
+	// GetViewScope RPC.
+	WorkspaceServiceGetViewScopeProcedure = "/athena.v1.WorkspaceService/GetViewScope"
+	// WorkspaceServiceSetViewScopeProcedure is the procedure name of the WorkspaceService's
+	// SetViewScope RPC.
+	WorkspaceServiceSetViewScopeProcedure = "/athena.v1.WorkspaceService/SetViewScope"
 )
 
 var (
@@ -67,6 +73,20 @@ var (
 			Procedure:  WorkspaceServiceSetIdentityProcedure,
 		}
 	})
+	workspaceServiceGetViewScopeSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_athena_v1_workspace_proto.Services().ByName("WorkspaceService").Methods().ByName("GetViewScope"),
+			Procedure:  WorkspaceServiceGetViewScopeProcedure,
+		}
+	})
+	workspaceServiceSetViewScopeSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_athena_v1_workspace_proto.Services().ByName("WorkspaceService").Methods().ByName("SetViewScope"),
+			Procedure:  WorkspaceServiceSetViewScopeProcedure,
+		}
+	})
 )
 
 // WorkspaceServiceClient is a client for the athena.v1.WorkspaceService service.
@@ -79,6 +99,11 @@ type WorkspaceServiceClient interface {
 	// SetIdentity needs settings:workspace. Logos are PNG or sanitized SVG of
 	// at most 512 KB, stored as Workspace files under brand/.
 	SetIdentity(context.Context, *v1.SetIdentityRequest) (*v1.SetIdentityResponse, error)
+	// GetViewScope returns the Record Type the Workspace uses as its view scope
+	// (ADR-0036, Proposed). Any signed-in user may read it.
+	GetViewScope(context.Context, *v1.GetViewScopeRequest) (*v1.GetViewScopeResponse, error)
+	// SetViewScope needs settings:workspace. An empty key clears the scope.
+	SetViewScope(context.Context, *v1.SetViewScopeRequest) (*v1.SetViewScopeResponse, error)
 }
 
 // NewWorkspaceServiceClient constructs a client for the athena.v1.WorkspaceService service.
@@ -97,6 +122,11 @@ type WorkspaceServiceHandler interface {
 	// SetIdentity needs settings:workspace. Logos are PNG or sanitized SVG of
 	// at most 512 KB, stored as Workspace files under brand/.
 	SetIdentity(context.Context, *v1.SetIdentityRequest) (*v1.SetIdentityResponse, error)
+	// GetViewScope returns the Record Type the Workspace uses as its view scope
+	// (ADR-0036, Proposed). Any signed-in user may read it.
+	GetViewScope(context.Context, *v1.GetViewScopeRequest) (*v1.GetViewScopeResponse, error)
+	// SetViewScope needs settings:workspace. An empty key clears the scope.
+	SetViewScope(context.Context, *v1.SetViewScopeRequest) (*v1.SetViewScopeResponse, error)
 }
 
 // RegisterWorkspaceServiceHandler registers svc as the athena.v1.WorkspaceService implementation on
@@ -108,6 +138,8 @@ func RegisterWorkspaceServiceHandler(server *connect.Server, svc WorkspaceServic
 		connect.Method{Spec: workspaceServiceSetAppearanceSpec(), Handler: adapter.setAppearance},
 		connect.Method{Spec: workspaceServiceGetIdentitySpec(), Handler: adapter.getIdentity},
 		connect.Method{Spec: workspaceServiceSetIdentitySpec(), Handler: adapter.setIdentity},
+		connect.Method{Spec: workspaceServiceGetViewScopeSpec(), Handler: adapter.getViewScope},
+		connect.Method{Spec: workspaceServiceSetViewScopeSpec(), Handler: adapter.setViewScope},
 	)
 }
 
@@ -128,6 +160,14 @@ func (UnimplementedWorkspaceServiceHandler) GetIdentity(context.Context, *v1.Get
 
 func (UnimplementedWorkspaceServiceHandler) SetIdentity(context.Context, *v1.SetIdentityRequest) (*v1.SetIdentityResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "athena.v1.WorkspaceService.SetIdentity is not implemented")
+}
+
+func (UnimplementedWorkspaceServiceHandler) GetViewScope(context.Context, *v1.GetViewScopeRequest) (*v1.GetViewScopeResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "athena.v1.WorkspaceService.GetViewScope is not implemented")
+}
+
+func (UnimplementedWorkspaceServiceHandler) SetViewScope(context.Context, *v1.SetViewScopeRequest) (*v1.SetViewScopeResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "athena.v1.WorkspaceService.SetViewScope is not implemented")
 }
 
 type workspaceServiceClient struct {
@@ -161,6 +201,22 @@ func (c *workspaceServiceClient) GetIdentity(ctx context.Context, req *v1.GetIde
 func (c *workspaceServiceClient) SetIdentity(ctx context.Context, req *v1.SetIdentityRequest) (*v1.SetIdentityResponse, error) {
 	var res v1.SetIdentityResponse
 	if err := c.client.CallUnary(ctx, workspaceServiceSetIdentitySpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *workspaceServiceClient) GetViewScope(ctx context.Context, req *v1.GetViewScopeRequest) (*v1.GetViewScopeResponse, error) {
+	var res v1.GetViewScopeResponse
+	if err := c.client.CallUnary(ctx, workspaceServiceGetViewScopeSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *workspaceServiceClient) SetViewScope(ctx context.Context, req *v1.SetViewScopeRequest) (*v1.SetViewScopeResponse, error) {
+	var res v1.SetViewScopeResponse
+	if err := c.client.CallUnary(ctx, workspaceServiceSetViewScopeSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -210,6 +266,30 @@ func (h workspaceServiceHandler) setIdentity(ctx context.Context, _ connect.Spec
 		return err
 	}
 	res, err := h.svc.SetIdentity(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h workspaceServiceHandler) getViewScope(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.GetViewScopeRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.GetViewScope(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h workspaceServiceHandler) setViewScope(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.SetViewScopeRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.SetViewScope(ctx, &req)
 	if err != nil {
 		return err
 	}

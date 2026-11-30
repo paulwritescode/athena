@@ -11,6 +11,11 @@ service WorkspaceService {
   // SetIdentity needs settings:workspace. Logos are PNG or sanitized SVG of
   // at most 512 KB, stored as Workspace files under brand/.
   rpc SetIdentity(SetIdentityRequest) returns (SetIdentityResponse);
+  // GetViewScope returns the Record Type the Workspace uses as its view scope
+  // (ADR-0036, Proposed). Any signed-in user may read it.
+  rpc GetViewScope(GetViewScopeRequest) returns (GetViewScopeResponse);
+  // SetViewScope needs settings:workspace. An empty key clears the scope.
+  rpc SetViewScope(SetViewScopeRequest) returns (SetViewScopeResponse);
 }
 message Appearance {
   // One of the nine named presets or custom. Named presets use the Desk's preset tokens.
@@ -75,4 +80,17 @@ message SetIdentityRequest {
 }
 message SetIdentityResponse {
   Identity identity = 1;
+}
+// The view scope type is the Record Type whose Records the Desk switches
+// between (for example the party every other Record belongs to). Empty means
+// the Workspace has no view scope.
+message GetViewScopeRequest {}
+message GetViewScopeResponse {
+  string record_type_key = 1;
+}
+message SetViewScopeRequest {
+  string record_type_key = 1;
+}
+message SetViewScopeResponse {
+  string record_type_key = 1;
 }

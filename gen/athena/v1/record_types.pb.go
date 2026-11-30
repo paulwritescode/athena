@@ -433,7 +433,11 @@ type RecordType struct {
 	// "Cows". The Desk groups the sidebar by it: Record Types that share a label
 	// sit together under it. Empty means no label. At most 40 characters, no
 	// control characters; it does not touch the table.
-	GroupLabel    string `protobuf:"bytes,24,opt,name=group_label,json=groupLabel,proto3" json:"group_label,omitempty"`
+	GroupLabel string `protobuf:"bytes,24,opt,name=group_label,json=groupLabel,proto3" json:"group_label,omitempty"`
+	// Filled by ListRecordTypes, ignored on save. "self" is the view scope
+	// type, "scoped" has a path to it, "shared" has none and shows in every
+	// scope. Empty when the Workspace has no view scope type.
+	ScopeReach    string `protobuf:"bytes,25,opt,name=scope_reach,json=scopeReach,proto3" json:"scope_reach,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -632,6 +636,13 @@ func (x *RecordType) GetEffectiveDated() bool {
 func (x *RecordType) GetGroupLabel() string {
 	if x != nil {
 		return x.GroupLabel
+	}
+	return ""
+}
+
+func (x *RecordType) GetScopeReach() string {
+	if x != nil {
+		return x.ScopeReach
 	}
 	return ""
 }
@@ -1129,9 +1140,13 @@ func (x *RecordTypeAccess) GetPermissionLevel() int32 {
 }
 
 type ListRecordTypesRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Limits record_count to Records that reach this Record of the Workspace's
+	// view scope type within 3 links (view scope, ADR-0036). Empty is the
+	// combined view. Types with no path to the scope type stay unfiltered.
+	ViewScopeRecordId string `protobuf:"bytes,1,opt,name=view_scope_record_id,json=viewScopeRecordId,proto3" json:"view_scope_record_id,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *ListRecordTypesRequest) Reset() {
@@ -1162,6 +1177,13 @@ func (x *ListRecordTypesRequest) ProtoReflect() protoreflect.Message {
 // Deprecated: Use ListRecordTypesRequest.ProtoReflect.Descriptor instead.
 func (*ListRecordTypesRequest) Descriptor() ([]byte, []int) {
 	return file_athena_v1_record_types_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *ListRecordTypesRequest) GetViewScopeRecordId() string {
+	if x != nil {
+		return x.ViewScopeRecordId
+	}
+	return ""
 }
 
 type ListRecordTypesResponse struct {
@@ -1683,7 +1705,7 @@ const file_athena_v1_record_types_proto_rawDesc = "" +
 	"\n" +
 	"depends_on\x18\x19 \x01(\tR\tdependsOn\x12)\n" +
 	"\x10permission_level\x18\x1a \x01(\x05R\x0fpermissionLevelB\b\n" +
-	"\x06_scale\"\xb3\x06\n" +
+	"\x06_scale\"\xd4\x06\n" +
 	"\n" +
 	"RecordType\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
@@ -1714,7 +1736,9 @@ const file_athena_v1_record_types_proto_rawDesc = "" +
 	"\x04tree\x18\x16 \x01(\bR\x04tree\x12'\n" +
 	"\x0feffective_dated\x18\x17 \x01(\bR\x0eeffectiveDated\x12\x1f\n" +
 	"\vgroup_label\x18\x18 \x01(\tR\n" +
-	"groupLabel\"@\n" +
+	"groupLabel\x12\x1f\n" +
+	"\vscope_reach\x18\x19 \x01(\tR\n" +
+	"scopeReach\"@\n" +
 	"\n" +
 	"FormLayout\x122\n" +
 	"\bsections\x18\x01 \x03(\v2\x16.athena.v1.FormSectionR\bsections\"\xb0\x01\n" +
@@ -1744,8 +1768,9 @@ const file_athena_v1_record_types_proto_rawDesc = "" +
 	"\x03key\x18\x01 \x01(\tR\x03key\"W\n" +
 	"\x10RecordTypeAccess\x12\x18\n" +
 	"\aactions\x18\x01 \x03(\tR\aactions\x12)\n" +
-	"\x10permission_level\x18\x02 \x01(\x05R\x0fpermissionLevel\"\x18\n" +
-	"\x16ListRecordTypesRequest\"S\n" +
+	"\x10permission_level\x18\x02 \x01(\x05R\x0fpermissionLevel\"I\n" +
+	"\x16ListRecordTypesRequest\x12/\n" +
+	"\x14view_scope_record_id\x18\x01 \x01(\tR\x11viewScopeRecordId\"S\n" +
 	"\x17ListRecordTypesResponse\x128\n" +
 	"\frecord_types\x18\x01 \x03(\v2\x15.athena.v1.RecordTypeR\vrecordTypes\"\xfb\x02\n" +
 	"\x15SaveRecordTypeRequest\x126\n" +

@@ -98,6 +98,10 @@ message RunListRequest {
   string id = 1;
   int32 page_size = 2;
   string page_token = 3;
+  // Limits the result to Records that reach this Record of the Workspace's
+  // view scope type within 3 links (view scope, ADR-0036). Empty is the
+  // combined view. Types with no path to the scope type stay unfiltered.
+  string view_scope_record_id = 4;
 }
 
 message RunListResponse {

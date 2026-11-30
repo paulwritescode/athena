@@ -296,10 +296,11 @@ func (s listService) RunList(ctx context.Context, req *v1.RunListRequest) (*v1.R
 		return nil, err
 	}
 	listed, err := s.recordService.ListRecords(ctx, &v1.ListRecordsRequest{
-		RecordTypeKey: doc.GetRecordTypeKey(),
-		Filter:        doc.GetConditionExpr(),
-		PageSize:      req.GetPageSize(),
-		PageToken:     req.GetPageToken(),
+		RecordTypeKey:     doc.GetRecordTypeKey(),
+		Filter:            doc.GetConditionExpr(),
+		PageSize:          req.GetPageSize(),
+		PageToken:         req.GetPageToken(),
+		ViewScopeRecordId: req.GetViewScopeRecordId(),
 	})
 	if err != nil {
 		return nil, err

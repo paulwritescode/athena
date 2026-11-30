@@ -199,7 +199,7 @@ type recordTypeService struct {
 	db *sql.DB
 }
 
-func (s recordTypeService) ListRecordTypes(ctx context.Context, _ *athenav1.ListRecordTypesRequest) (*athenav1.ListRecordTypesResponse, error) {
+func (s recordTypeService) ListRecordTypes(ctx context.Context, req *athenav1.ListRecordTypesRequest) (*athenav1.ListRecordTypesResponse, error) {
 	if s.db == nil {
 		return nil, connect.NewError(connect.CodeUnavailable, "the database is not configured")
 	}
@@ -248,7 +248,7 @@ func (s recordTypeService) ListRecordTypes(ctx context.Context, _ *athenav1.List
 	if err := rows.Err(); err != nil {
 		return nil, internalError("list Record Types", err)
 	}
-	if err := s.enrichRecordTypes(ctx, p, res.RecordTypes, names); err != nil {
+	if err := s.enrichRecordTypes(ctx, p, res.RecordTypes, names, req.GetViewScopeRecordId()); err != nil {
 		return nil, err
 	}
 	return res, nil
@@ -257,15 +257,22 @@ func (s recordTypeService) ListRecordTypes(ctx context.Context, _ *athenav1.List
 // enrichRecordTypes fills the list-only columns: last save time and actor
 // from the journal, and Record counts for the Record Types the caller may
 // read. PackKey stays empty until Packs install in C3.
-func (s recordTypeService) enrichRecordTypes(ctx context.Context, p *auth.Principal, items []*athenav1.RecordType, names []string) error {
+func (s recordTypeService) enrichRecordTypes(ctx context.Context, p *auth.Principal, items []*athenav1.RecordType, names []string, scopeRecordID string) error {
 	if len(items) == 0 {
 		return nil
+	}
+	scope, err := resolveViewScope(ctx, s.db, scopeRecordID)
+	if err != nil {
+		return err
+	}
+	if err := scopeReaches(ctx, s.db, items); err != nil {
+		return err
 	}
 	saves, err := lastSaves(ctx, s.db)
 	if err != nil {
 		return internalError("read Record Type saves", err)
 	}
-	counts, err := recordCounts(ctx, s.db, p, items)
+	counts, err := recordCounts(ctx, s.db, p, items, scope)
 	if err != nil {
 		return internalError("count Records", err)
 	}
@@ -366,7 +373,7 @@ func unsettledMemberOps(ctx context.Context, db *sql.DB) (map[string]bool, error
 // caller may not read, or may read only in part, are absent from the map, so
 // the caller sees 0 with count_hidden rather than a number that mixes rows
 // they can and cannot open.
-func recordCounts(ctx context.Context, db *sql.DB, p *auth.Principal, items []*athenav1.RecordType) (map[string]int64, error) {
+func recordCounts(ctx context.Context, db *sql.DB, p *auth.Principal, items []*athenav1.RecordType, scope *viewScope) (map[string]int64, error) {
 	var targets []*athenav1.RecordType
 	for _, item := range items {
 		if p == nil {
@@ -391,7 +398,7 @@ func recordCounts(ctx context.Context, db *sql.DB, p *auth.Principal, items []*a
 			}
 			existing[item.GetKey()] = ok
 		}
-		return runCountQuery(ctx, db, targets, existing)
+		return runCountQuery(ctx, db, targets, existing, scope)
 	})
 }
 
@@ -419,7 +426,7 @@ func countMemberSQL(d store.Dialect, key, kind string) string {
 
 // runCountQuery counts each existing table once. Missing tables count 0:
 // the definition outlived its table, which List still shows.
-func runCountQuery(ctx context.Context, db *sql.DB, targets []*athenav1.RecordType, existing map[string]bool) (map[string]int64, error) {
+func runCountQuery(ctx context.Context, db *sql.DB, targets []*athenav1.RecordType, existing map[string]bool, scope *viewScope) (map[string]int64, error) {
 	counts := map[string]int64{}
 	var query strings.Builder
 	var args []any
@@ -431,8 +438,17 @@ func runCountQuery(ctx context.Context, db *sql.DB, targets []*athenav1.RecordTy
 		if len(args) > 0 {
 			query.WriteString(" UNION ALL ")
 		}
-		query.WriteString(countMemberSQL(dialect, item.GetKey(), item.GetKind()))
+		member := countMemberSQL(dialect, item.GetKey(), item.GetKind())
 		args = append(args, item.GetKey())
+		if w, a, ok := scope.predicate(scope.definition(item.GetKey())); ok {
+			if strings.Contains(member, " WHERE ") {
+				member += " AND " + w
+			} else {
+				member += " WHERE " + w
+			}
+			args = append(args, a...)
+		}
+		query.WriteString(member)
 	}
 	if len(args) == 0 {
 		return counts, nil

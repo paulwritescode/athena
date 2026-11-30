@@ -148,6 +148,10 @@ message SearchRequest {
   string query = 1;
   // Defaults to 20; capped at 100.
   int32 limit = 2;
+  // Limits the result to Records that reach this Record of the Workspace's
+  // view scope type within 3 links (view scope, ADR-0036). Empty is the
+  // combined view. Types with no path to the scope type stay unfiltered.
+  string view_scope_record_id = 3;
 }
 
 message SearchHit {

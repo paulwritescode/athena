@@ -168,6 +168,10 @@ message RecordType {
   // sit together under it. Empty means no label. At most 40 characters, no
   // control characters; it does not touch the table.
   string group_label = 24;
+  // Filled by ListRecordTypes, ignored on save. "self" is the view scope
+  // type, "scoped" has a path to it, "shared" has none and shows in every
+  // scope. Empty when the Workspace has no view scope type.
+  string scope_reach = 25;
 }
 
 // FormLayout arranges a Record Type's fields into titled sections. Fields
@@ -227,7 +231,12 @@ message RecordTypeAccess {
   int32 permission_level = 2;
 }
 
-message ListRecordTypesRequest {}
+message ListRecordTypesRequest {
+  // Limits record_count to Records that reach this Record of the Workspace's
+  // view scope type within 3 links (view scope, ADR-0036). Empty is the
+  // combined view. Types with no path to the scope type stay unfiltered.
+  string view_scope_record_id = 1;
+}
 
 message ListRecordTypesResponse {
   repeated RecordType record_types = 1;
