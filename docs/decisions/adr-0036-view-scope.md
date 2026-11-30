@@ -4,6 +4,7 @@
 - **Decision owner:** not assigned (awaiting project owner review)
 - **Related decisions:** ADR-0014 and ADR-0017 (Grants and row Scope), ADR-0035 (search)
 - **Implementation notes (status only):** migration 26 `workspace_options`, `internal/server/view_scope.go`, `WorkspaceService.GetViewScope` and `SetViewScope`, `view_scope_record_id` on six requests, `scope_reach` on `RecordType`, `athena workspace scope show|set`, the sidebar switcher and the Settings Scope section are in. The decision stays Proposed until the sponsor accepts it.
+- **Amended by ADR-0040 (Proposed):** the choice is made in a header chip, not a sidebar switcher; types with no path are no longer captioned "Shared" in the sidebar (counts are muted and a page chip says so).
 ## Context
 A Workspace often serves a few parties (for example two clients) and almost every Record belongs to one of them through Link fields. People want to work inside one party by default and see the combined view when they choose. This must not become a second permission system, and the platform must not know any industry name.
 ## Options considered

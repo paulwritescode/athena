@@ -84,7 +84,7 @@ A hackathon produced Guides: changes grouped into human sections you can scroll,
 
 ### 3.1 Left, the map
 
-Persistent on desktop. Workspace, search, inbox, then groups with quiet captions. The design system §15 already groups Build, Operate, and Administer, and groups View by Pack. Collapse to icons with tooltips. The selected row is a neutral tint. The collapse control shows that the sidebar can be dragged, then gets out of the way, and the icon animates to the collapsed state. Group chevrons are slightly heavier than the rows they open. The sidebar selection and the canvas title name the same place. When the Workspace sets a scope type (ADR-0036, Proposed), a switcher under the Build and View switch picks All or one Record of it; the icon rail shows one icon that steps through the choices, and phones get a "View" destination after Home that opens a drawer. Types the scope does not reach carry a small "Shared" caption.
+Persistent on desktop. Workspace, search, inbox, then groups with quiet captions. The design system §15 already groups Build, Operate, and Administer, and groups View by Pack. Collapse to icons with tooltips. The selected row is a neutral tint. The collapse control shows that the sidebar can be dragged, then gets out of the way, and the icon animates to the collapsed state. Group chevrons are slightly heavier than the rows they open. The sidebar selection and the canvas title name the same place. When the Workspace sets a scope type (ADR-0036, Proposed), a labelled chip in the header, left of the bell, reads "{Label}: All" or the chosen Record and opens a searchable popover with the last three picks (ADR-0040, Proposed); phones get a 40 px "Viewing" strip under the header with a bottom sheet. The sidebar carries no scope control; counts of types the choice does not narrow are muted.
 
 ### 3.2 Center, the work
 
@@ -186,6 +186,7 @@ The desk works at 13 px, one step under the previous 14 px, because Linear's sid
 ### Breadcrumb
 The top bar always says where you are: "Build > Settings", or "Records > Guest > New record". 44 px tall, 13 px text, 14 px icons. Parents are muted and highlight on hover; separators are chevrons at half strength; the last crumb is foreground and medium weight, with its icon in the accent token (`--primary` at 80%), so the line follows the Workspace preset and is neutral in Ink. The current crumb truncates first. Search lives in the sidebar from 640 px; the top bar carries only the location and the right-hand controls.
 
+The scope chip sits at the right end of the bar, before the bell: a 32 px pill, 12 px text, outline `--control-edge` (3:1 against the header in both themes), icon, `{Label}: {value}` and a chevron. In a hub it shows a lock in place of the icon. Pages that list Records show a small page chip while a Record is chosen ("Showing X only" or "Not narrowed by X: showing all N"). See ADR-0040.
 ### Where each part is specified
 The right column: [athena-context-column.md](athena-context-column.md).
 
