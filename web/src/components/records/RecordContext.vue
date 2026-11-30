@@ -6,8 +6,8 @@
 // Optional fields with no value are left out until they have one.
 import { computed, ref, type Component } from 'vue'
 import { toast } from 'vue-sonner'
-import BarList, { type BarItem } from '@/components/charts/BarList.vue'
-import LineChart, { type LinePoint } from '@/components/charts/LineChart.vue'
+import ChartFor from '@/components/charts/ChartFor.vue'
+import type { ContextChart } from './contextChart'
 import ContextCard from '@/components/shell/ContextCard.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
 import WorkspaceImage from '@/components/WorkspaceImage.vue'
@@ -16,9 +16,6 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 
 export type ContextFact = { label: string; text: string; icon: Component; tint?: string; long?: boolean; glyph?: string }
 export type ContextImage = { path: string; alt: string; label: string }
-// A chart for what sits under the record (its lines): bars, or a line when the
-// lines carry dates. `total` is the sum shown beside the title.
-export type ContextChart = { title: string; total: string; kind: 'bars' | 'line'; bars: BarItem[]; points: LinePoint[]; summary: string }
 export type ContextLineKind = 'created' | 'changed' | 'submitted' | 'cancelled' | 'deleted' | 'other'
 export type ContextLine = { key: string; kind: ContextLineKind; actor: string; text: string; when: string; whenFull: string; changes: string[] }
 
@@ -155,8 +152,7 @@ const iconButton = 'text-muted-foreground hover:bg-accent hover:text-foreground 
 
     <ContextCard v-if="chart" :title="chart.title" :collapsible="false">
       <template #action><span class="text-foreground pr-1.5 text-xs font-medium tabular-nums">{{ chart.total }}</span></template>
-      <LineChart v-if="chart.kind === 'line'" :points="chart.points" :summary="chart.summary" :height="132" />
-      <BarList v-else :items="chart.bars" class="-mx-1.5" />
+      <ChartFor :data="chart.data" :summary="chart.summary" :value-text="chart.valueText" :height="132" />
     </ContextCard>
 
     <!-- Who last edited it belongs with what happened to it. -->
