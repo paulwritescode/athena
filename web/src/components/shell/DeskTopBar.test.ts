@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { createApp, h, nextTick, type Component } from 'vue'
 import { TooltipProvider } from 'reka-ui'
 import DeskTopBar from './DeskTopBar.vue'
+import { useViewScope } from '@/composables/useViewScope'
 
 Object.defineProperty(window, 'matchMedia', {
   configurable: true,
@@ -43,5 +44,28 @@ describe('top bar', () => {
       expect(el).not.toContain('View')
       expect(document.querySelector('[aria-label^="Theme"]')).toBeNull()
     }
+  })
+})
+describe('scope chip', () => {
+  it('reads "{Label}: All" in the header, names the pick, and never says Scope', async () => {
+    const scope = useViewScope()
+    scope.scopeTypeKey.value = 'event'
+    scope.typeLabel.value = 'Event'
+    scope.choices.value = [{ id: 'e1', label: 'Wedding' }]
+    try {
+      expect(await mountBar(false)).toContain('Event: All')
+      scope.selectedId.value = 'e1'
+      const text = await mountBar(false)
+      expect(text).toContain('Event: Wedding')
+      expect(text).not.toContain('Scope')
+      const chip = document.querySelector('[data-scope-chip]')
+      expect(chip?.getAttribute('aria-label')).toContain('Event: Wedding')
+    } finally {
+      scope.clear()
+    }
+  })
+  it('renders nothing when the Workspace has no scope type', async () => {
+    await mountBar(false)
+    expect(document.querySelector('[data-scope-chip]')).toBeNull()
   })
 })

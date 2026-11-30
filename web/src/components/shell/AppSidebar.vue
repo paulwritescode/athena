@@ -11,7 +11,6 @@ import WorkspaceMark from '@/components/WorkspaceMark.vue'
 import { identity } from '@/identity'
 import { House, ListFilter, Search } from '@/icons'
 import ModeSwitch from '@/components/shell/ModeSwitch.vue'
-import ScopeSwitcher from '@/components/shell/ScopeSwitcher.vue'
 import { useViewScope } from '@/composables/useViewScope'
 import SidebarCaption from '@/components/shell/SidebarCaption.vue'
 import SidebarEdge from '@/components/shell/SidebarEdge.vue'
@@ -74,7 +73,6 @@ const viewStubEntries = computed(() => {
 })
 
 const viewScope = useViewScope()
-const scopeTypeLabel = computed(() => props.recordTypes.find((type) => type.name === viewScope.scopeTypeKey.value)?.label ?? '')
 const collapsed = ref(loadCollapsedGroups(props.username))
 watch(() => props.username, (name) => {
   collapsed.value = loadCollapsedGroups(name)
@@ -113,13 +111,13 @@ function countOf(type: RecordType): string | null {
 // View groups say what each thing is: Records are what people work with,
 // Saved lists are questions already asked of a Record Type, Related records
 // are the lines that belong to another record, Settings hold one record each.
-type SidebarItem = { sub: string; key: string; label: string; hint: string; count: string | null; icon: Component; tint: string; typeName: string; active: boolean; list: SavedList | null }
+type SidebarItem = { sub: string; key: string; label: string; hint: string; count: string | null; shared: boolean; icon: Component; tint: string; typeName: string; active: boolean; list: SavedList | null }
 type SidebarSection = { key: string; label: string; items: SidebarItem[]; captions: boolean }
 function typeItem(type: RecordType, partOfHint = ''): SidebarItem {
-  // With a scope Record chosen, a type that no Link reaches shows in every
-  // scope; say so.
-  const hint = partOfHint || (viewScope.selectedId.value && type.scope_reach === 'shared' ? 'Shared' : '')
-  return { sub: subGroupOf(type), key: `type:${type.name}`, label: type.label, hint, count: countOf(type), icon: recordTypeIconFor(type), tint: recordTypeTintVar(type), typeName: type.name, active: type.name === props.activeRecordType, list: null }
+  // With a Record chosen in the header chip, a type that no Link reaches is not
+  // narrowed by it: its count stays the whole count and is shown muted.
+  const shared = viewScope.selectedId.value !== '' && type.scope_reach === 'shared'
+  return { sub: subGroupOf(type), key: `type:${type.name}`, label: type.label, hint: partOfHint, count: countOf(type), shared, icon: recordTypeIconFor(type), tint: recordTypeTintVar(type), typeName: type.name, active: type.name === props.activeRecordType, list: null }
 }
 // The sidebar's groups are the labels people gave their Record Types, and
 // nothing else: each label holds its Record Types (child lines under their
@@ -134,7 +132,7 @@ const viewSections = computed<SidebarSection[]>(() => {
     const names = new Set(members.map((type) => type.name))
     return props.savedLists
       .filter((list) => names.has(list.recordTypeKey))
-      .map((list): SidebarItem => ({ sub: 'Reports', key: `list:${list.id}`, label: list.name, hint: byName.get(list.recordTypeKey)?.label ?? '', count: null, icon: ListFilter, tint: 'var(--tint-rose)', typeName: list.recordTypeKey, active: false, list }))
+      .map((list): SidebarItem => ({ sub: 'Reports', key: `list:${list.id}`, label: list.name, hint: byName.get(list.recordTypeKey)?.label ?? '', count: null, shared: false, icon: ListFilter, tint: 'var(--tint-rose)', typeName: list.recordTypeKey, active: false, list }))
   }
   const section = (key: string, label: string, members: RecordType[]): SidebarSection => ({
     key,
@@ -206,7 +204,6 @@ function badge(entry: PageEntry): string | null {
           </span>
         </button>
         <ModeSwitch v-if="canBuild" :model-value="mode" @update:model-value="(next) => emit('setMode', next)" />
-        <ScopeSwitcher :type-label="scopeTypeLabel" />
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton variant="outline" tooltip="Search" class="text-muted-foreground" @click="emit('openPalette')">
@@ -325,7 +322,7 @@ function badge(entry: PageEntry): string | null {
                         <span class="truncate">{{ item.label }}</span>
                         <span v-if="item.hint" class="text-sidebar-foreground/55 truncate text-xs leading-tight font-normal">{{ item.hint }}</span>
                       </span>
-                      <SidebarMenuBadge v-if="item.count" class="text-sidebar-foreground/50 font-normal">{{ item.count }}</SidebarMenuBadge>
+                      <SidebarMenuBadge v-if="item.count" :class="item.shared ? 'text-sidebar-foreground/35 font-normal' : 'text-sidebar-foreground/50 font-normal'" :aria-label="item.shared ? `${item.count} in all, not narrowed by your choice` : undefined">{{ item.count }}</SidebarMenuBadge>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
                 </SidebarMenu>

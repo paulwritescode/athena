@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { loadStoredScope, saveStoredScope, scopePrefill, useViewScope, viewScopeKey } from './useViewScope'
+import { loadRecentScope, loadStoredScope, pushRecentScope, recentScopeKey, saveRecentScope, saveStoredScope, scopePrefill, useViewScope, viewScopeKey } from './useViewScope'
 const sent = vi.hoisted(() => ({ ids: [] as string[] }))
 vi.mock('@/api', () => ({
   recordClient: { lookupRecords: async () => ({ items: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }] }) },
@@ -113,5 +113,44 @@ describe('record hub scope', () => {
     scope.select('b')
     expect(scope.hubMove.value).toBe('b')
     expect(scope.selectedId.value).toBe('b')
+  })
+})
+
+describe('recent view scope picks', () => {
+  it('keeps the newest three without repeats', () => {
+    let list: string[] = []
+    for (const id of ['a', 'b', 'c', 'a', 'd']) list = pushRecentScope(list, id)
+    expect(list).toEqual(['d', 'a', 'c'])
+    expect(pushRecentScope(list, '')).toEqual(list)
+  })
+  it('stores them per origin and person and forgets them when empty', () => {
+    const storage = memory()
+    saveRecentScope('h', 'ana', ['a', 'b'], storage)
+    saveRecentScope('h', 'bo', ['c'], storage)
+    expect(loadRecentScope('h', 'ana', storage)).toEqual(['a', 'b'])
+    expect(loadRecentScope('h', 'bo', storage)).toEqual(['c'])
+    expect(recentScopeKey('h', '')).toBe('athena-scope-recent:h:shared')
+    saveRecentScope('h', 'ana', [], storage)
+    expect(loadRecentScope('h', 'ana', storage)).toEqual([])
+  })
+  it('ignores damaged storage', () => {
+    const storage = memory()
+    storage.setItem(recentScopeKey('h', 'ana'), '{not json')
+    expect(loadRecentScope('h', 'ana', storage)).toEqual([])
+    storage.setItem(recentScopeKey('h', 'ana'), '[1,"a",""]')
+    expect(loadRecentScope('h', 'ana', storage)).toEqual(['a'])
+  })
+})
+describe('recent picks in the composable', () => {
+  it('lists explicit picks only, newest first, and clears at sign-out', async () => {
+    const scope = useViewScope()
+    await scope.load('rita', 'recent.test')
+    scope.select('a')
+    scope.select('b')
+    expect(scope.recentChoices.value.map((choice) => choice.id)).toEqual(['b', 'a'])
+    scope.enterHub('a')
+    expect(scope.recent.value).toEqual(['b', 'a'])
+    scope.clear()
+    expect(scope.recent.value).toEqual([])
   })
 })

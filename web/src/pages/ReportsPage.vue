@@ -11,6 +11,7 @@ import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import { ClipboardList, ListFilter } from '@/icons'
 import PageHeader from '@/components/PageHeader.vue'
+import ScopeFilterChip from '@/components/shell/ScopeFilterChip.vue'
 import ResponsiveDialog from '@/components/ResponsiveDialog.vue'
 import FormSection from '@/components/FormSection.vue'
 import TextField from '@/components/fields/TextField.vue'
@@ -329,6 +330,7 @@ async function confirmDelete() {
 <template>
   <div class="space-y-6">
     <PageHeader title="Reports" description="Lists and totals from your records." />
+    <ScopeFilterChip class="mt-2" />
     <FormSection title="Saved lists" description="A saved list reruns its filter any time.">
       <div class="mb-4 flex flex-wrap items-center gap-2">
         <NativeSelect v-model="selectedType" aria-label="Record Type" @update:model-value="chosenByHand = true">

@@ -91,6 +91,7 @@ export function contextFact(field: PlainField, record: PlainRecord, linkLabels: 
 }
 </script>
 <script setup lang="ts">
+import ScopeFilterChip from '@/components/shell/ScopeFilterChip.vue'
 import { computed, nextTick, reactive, ref, watch } from 'vue'
 import { create } from '@bufbuild/protobuf'
 import { Code, ConnectError } from '@connectrpc/connect'
@@ -2001,7 +2002,7 @@ async function applySettle() {
     </template>
 
     <template v-else>
-      <div class="view-head"><div><h1>{{ recordType.label }}</h1><p v-if="recordType.description" class="lead">{{ recordType.description }}</p></div><ActionButton v-if="canCreate" kind="primary" label="New record" icon="plus" :disabled-reason="newDisabledReason" @press="openRecord('new')" /></div>
+      <div class="view-head"><div><h1>{{ recordType.label }}</h1><p v-if="recordType.description" class="lead">{{ recordType.description }}</p><ScopeFilterChip class="mt-2" :shared="recordType.scope_reach !== 'scoped'" :total="totalRecords" /></div><ActionButton v-if="canCreate" kind="primary" label="New record" icon="plus" :disabled-reason="newDisabledReason" @press="openRecord('new')" /></div>
       <PullToRefresh :refreshing="loading" @refresh="load(false)">
         <TableMetrics :items="metricItems" :active-key="appliedListId" @pick="pickMetric" />
         <div class="mb-2 flex flex-wrap items-center gap-2">

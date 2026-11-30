@@ -42,6 +42,37 @@ export function saveStoredScope(origin: string, username: string, id: string, st
   }
 }
 
+/** How many recent picks the chip lists. */
+export const RECENT_SCOPE_LIMIT = 3
+/** The storage key for one person's recent picks (newest first). */
+export function recentScopeKey(origin: string, username: string): string {
+  return `athena-scope-recent:${origin}:${username || 'shared'}`
+}
+/** Puts id first, drops repeats and keeps at most RECENT_SCOPE_LIMIT. */
+export function pushRecentScope(list: string[], id: string): string[] {
+  if (!id) return list
+  return [id, ...list.filter((entry) => entry !== id)].slice(0, RECENT_SCOPE_LIMIT)
+}
+export function loadRecentScope(origin: string, username: string, storage?: Reader): string[] {
+  const backend = storage ?? browserStore()
+  if (!backend) return []
+  try {
+    const parsed: unknown = JSON.parse(backend.getItem(recentScopeKey(origin, username)) ?? '[]')
+    return Array.isArray(parsed) ? parsed.filter((entry): entry is string => typeof entry === 'string' && entry !== '').slice(0, RECENT_SCOPE_LIMIT) : []
+  } catch {
+    return []
+  }
+}
+export function saveRecentScope(origin: string, username: string, list: string[], storage?: Pick<Storage, 'setItem' | 'removeItem'>): void {
+  const backend = storage ?? browserStore()
+  if (!backend) return
+  try {
+    if (list.length > 0) backend.setItem(recentScopeKey(origin, username), JSON.stringify(list))
+    else backend.removeItem(recentScopeKey(origin, username))
+  } catch {
+    // Private browsing and quotas must never break the desk.
+  }
+}
 /**
  * The scope link a new Record starts with: every Link field that points at the
  * scope type takes the selected Record. Fields that already hold a value stay.
@@ -75,12 +106,27 @@ const hubActive = computed(() => hubId.value !== '')
 // An explicit pick made in the switcher while a hub is open: the Desk follows
 // it ('' is All). The reader of this signal clears it.
 const hubMove = ref<string | null>(null)
+// The last picks of this person, newest first (kept in this browser). Only
+// explicit picks count; a hub never writes here.
+const recent = ref<string[]>([])
+// The scope type's own label ("Event", "Customer"), set by the shell once the
+// Record Types are known; the chip and the page chips say it, never "Scope".
+const typeLabel = ref('')
+// The chip's picker is open; the palette command and Ctrl/Cmd+Shift+K set it.
+const pickerOpen = ref(false)
 const selected = computed(() => choices.value.find((choice) => choice.id === selectedId.value) ?? null)
+const recentChoices = computed(() => recent.value
+  .map((id) => choices.value.find((choice) => choice.id === id))
+  .filter((choice): choice is ScopeChoice => choice !== undefined))
 
 function apply(id: string, remember: boolean) {
   selectedId.value = id
   setViewScopeRecordId(id)
-  if (remember) saveStoredScope(origin, user, id)
+  if (remember) {
+    saveStoredScope(origin, user, id)
+    recent.value = pushRecentScope(recent.value, id)
+    saveRecentScope(origin, user, recent.value)
+  }
   epoch.value += 1
 }
 
@@ -101,6 +147,7 @@ async function load(username: string = user, host: string = origin || window.loc
   } catch {
     // The switcher stays hidden; the desk works unfiltered.
   }
+  recent.value = loadRecentScope(origin, user).filter((id) => choices.value.some((choice) => choice.id === id))
   const stored = loadStoredScope(origin, user)
   const keep = stored !== '' && choices.value.some((choice) => choice.id === stored) ? stored : ''
   if (stored !== '' && keep === '') saveStoredScope(origin, user, '')
@@ -147,9 +194,11 @@ function clear() {
   beforeHub = ''
   loaded.value = false
   hubMove.value = null
+  recent.value = []
+  pickerOpen.value = false
   setViewScopeRecordId('')
 }
 
 export function useViewScope() {
-  return { scopeTypeKey, choices, selectedId, selected, epoch, loaded, hubActive, hubId, hubMove, load, select, enterHub, leaveHub, clear }
+  return { scopeTypeKey, choices, selectedId, selected, epoch, loaded, hubActive, hubId, hubMove, recent, recentChoices, typeLabel, pickerOpen, load, select, enterHub, leaveHub, clear }
 }

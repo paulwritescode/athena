@@ -11,6 +11,7 @@ import { pickChart } from '@/components/charts/chartPicker'
 import type { LinePoint } from '@/components/charts/LineChart.vue'
 import type { Slice } from '@/components/charts/chartColors'
 import EmptyState from '@/components/EmptyState.vue'
+import ScopeFilterChip from '@/components/shell/ScopeFilterChip.vue'
 import { loadRecentTypes } from '@/components/shell/recentRecordTypes'
 import { useSavedLists } from '@/composables/useSavedLists'
 import { LayoutGrid, ListFilter } from '@/icons'
@@ -153,6 +154,7 @@ const tile = 'bg-card rounded-xl border p-4 shadow-(--context-card-shadow)'
       <div>
         <h1>{{ greeting(new Date()) }}{{ displayName ? `, ${displayName.split(' ')[0]}` : '' }}</h1>
         <p class="lead">{{ today.format(new Date()) }}. <template v-if="total > 0">{{ total.toLocaleString('en-US') }} records across {{ typeCount }} lists.</template><template v-else>Nothing has been recorded yet.</template></p>
+        <ScopeFilterChip class="mt-2" />
       </div>
     </div>
 

@@ -47,6 +47,10 @@ export const glossary = {
   role: { label: 'Role', explanation: 'A named set of things a person is allowed to do.' },
   grant: { label: 'Grant', explanation: 'One allowed action on one kind of record.' },
   assignment: { label: 'Assignment', explanation: 'Giving a role to one person, with limits and dates.' },
+  // The header chip that narrows every list to one record of the kind the
+  // Workspace names (ADR-0040). View mode says the kind's own name, never "Scope".
+  viewing: { label: 'Viewing', explanation: 'The one record, such as an event or a customer, that every list is narrowed to. All shows everything.' },
+  notNarrowed: { label: 'Not narrowed', explanation: 'This list is not tied to the record you chose, so it shows everything.' },
   scope: { label: 'Scope', explanation: 'Which companies or warehouses an assignment reaches.' },
   session: { label: 'Session', explanation: 'One signed-in device. Ending it signs that device out.' },
   stepUp: { label: 'Confirm it is you', explanation: 'Entering your password again before a sensitive change.' },

@@ -3,7 +3,7 @@
 // navigation. Route, session, Record Types and theme each live in a
 // composable; the page registry drives nav and the page switch.
 <script setup lang="ts">
-import { computed, onMounted, provide, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, provide, ref, watch } from 'vue'
 import { useMediaQuery } from '@vueuse/core'
 import { toast } from 'vue-sonner'
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
@@ -30,6 +30,7 @@ import { useSession } from './composables/useSession'
 import { useSwipeNav } from './composables/useSwipeNav'
 import { useTheme } from './composables/useTheme'
 import { useViewScope } from './composables/useViewScope'
+import { registerShortcut, unregisterShortcut } from './shortcuts'
 import OfflinePage from './pages/OfflinePage.vue'
 import SignInPage from './pages/SignInPage.vue'
 import type { NotificationTarget } from './notifications'
@@ -80,6 +81,14 @@ watch(() => session.user.value?.username, (name) => {
   if (name) void viewScope.load(name)
   else viewScope.clear()
 }, { immediate: true })
+watch(() => [viewScope.scopeTypeKey.value, library.recordTypes.value] as const, ([key, types]) => {
+  viewScope.typeLabel.value = types.find((type) => type.name === key)?.label ?? ''
+}, { immediate: true })
+// Ctrl/Cmd+Shift+K opens the chip's picker.
+const openScopePickerCtrl = () => { if (viewScope.scopeTypeKey.value) viewScope.pickerOpen.value = true }
+const openScopePickerCmd = () => openScopePickerCtrl()
+onMounted(() => { registerShortcut('ctrl+shift+k', 'scope-chip', openScopePickerCtrl); registerShortcut('cmd+shift+k', 'scope-chip-mac', openScopePickerCmd) })
+onUnmounted(() => { unregisterShortcut(openScopePickerCtrl); unregisterShortcut(openScopePickerCmd) })
 watch(viewScope.epoch, () => { if (session.authState.value === 'signed-in') void library.load() })
 
 // The Appearance page offers the theme beside the Workspace choices.

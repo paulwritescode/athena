@@ -21,6 +21,8 @@
   --destructive: oklch(0.577 0.245 27.325); --destructive-foreground: oklch(0.985 0.002 247.839);
   --border: oklch(0.928 0.006 264.531); --input: oklch(0.928 0.006 264.531); --ring: oklch(0.707 0.022 261.325);
   --radius: 0.875rem;
+  /* The outline of a control that must be seen on the header (the scope chip): 3:1 against it. */
+  --control-edge: oklch(0.58 0.012 264);
   --sidebar: oklch(0.955 0.004 100); --sidebar-foreground: oklch(0.13 0.028 261.692);
   --sidebar-primary: oklch(0.21 0.034 264.665); --sidebar-primary-foreground: oklch(0.985 0.002 247.839);
   --sidebar-accent: oklch(0.925 0.005 100); --sidebar-accent-foreground: oklch(0.21 0.034 264.665);
@@ -62,6 +64,7 @@
   --accent: oklch(0.22 0 0); --accent-foreground: oklch(0.985 0 0);
   --destructive: oklch(0.704 0.191 22.216); --destructive-foreground: oklch(0.16 0 0); --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%); --ring: oklch(0.5 0 0);
+  --control-edge: oklch(0.58 0 0);
   --sidebar: oklch(0.085 0 0); --sidebar-foreground: oklch(0.985 0 0);
   --sidebar-primary: var(--primary); --sidebar-primary-foreground: oklch(0.985 0 0);
   --sidebar-accent: oklch(0.16 0 0); --sidebar-accent-foreground: oklch(0.985 0 0);
