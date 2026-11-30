@@ -9,6 +9,7 @@ import DataTable, { type TableFilter } from '@/components/DataTable.vue'
 import PageHeader from '@/components/PageHeader.vue'
 import PullToRefresh from '@/components/PullToRefresh.vue'
 import RecordTypeSummaryDrawer from '@/components/record-types/RecordTypeSummaryDrawer.vue'
+import { existingLabels } from '@/components/record-types/groupLabels'
 import { filterRecordTypes, kindLabel, kindOptions, listSortValues, packLabel } from '@/components/record-types/recordTypeList'
 import { Badge } from '@/components/ui/badge'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
@@ -27,6 +28,7 @@ const emit = defineEmits<{
 const search = ref('')
 const kindSelected = ref<string[]>([])
 const packSelected = ref<string[]>([])
+const labelSelected = ref<string[]>([])
 const drawerRow = ref<RecordType | null>(null)
 const drawerOpen = ref(false)
 const isPhone = useMediaQuery('(max-width: 639px)')
@@ -46,14 +48,20 @@ const filters = computed<TableFilter[]>(() => {
       options: [{ value: 'none', label: 'None' }, ...packs.map((pack) => ({ value: pack, label: pack }))],
       selected: packSelected.value,
     },
+    {
+      id: 'label', label: 'Label',
+      options: [{ value: 'none', label: 'No label' }, ...existingLabels(props.recordTypes).map((label) => ({ value: label, label }))],
+      selected: labelSelected.value,
+    },
   ]
 })
-const filtered = computed(() => filterRecordTypes(props.recordTypes, search.value, kindSelected.value, packSelected.value))
-const hasActiveFilters = computed(() => search.value.trim() !== '' || kindSelected.value.length > 0 || packSelected.value.length > 0)
+const filtered = computed(() => filterRecordTypes(props.recordTypes, search.value, kindSelected.value, packSelected.value, labelSelected.value))
+const hasActiveFilters = computed(() => search.value.trim() !== '' || kindSelected.value.length > 0 || packSelected.value.length > 0 || labelSelected.value.length > 0)
 
 function onFiltersChanged(next: TableFilter[]) {
   kindSelected.value = next.find((filter) => filter.id === 'kind')?.selected ?? []
   packSelected.value = next.find((filter) => filter.id === 'pack')?.selected ?? []
+  labelSelected.value = next.find((filter) => filter.id === 'label')?.selected ?? []
 }
 
 function onRowClick(row: RecordType) {
@@ -86,6 +94,10 @@ const columns = [
   {
     id: 'kind', header: 'Kind', accessorFn: (type: RecordType) => listSortValues.kind(type), meta: { label: 'Kind' },
     cell: ({ row }: { row: { original: RecordType } }) => h(Badge, { variant: 'secondary' }, () => kindLabel(row.original.kind || 'master')),
+  },
+  {
+    id: 'label', header: 'Label', accessorFn: (type: RecordType) => (type.group_label ?? '').trim(), meta: { label: 'Label', hideOnMobile: true },
+    cell: ({ row }: { row: { original: RecordType } }) => ((row.original.group_label ?? '').trim() ? h(Badge, { variant: 'outline' }, () => (row.original.group_label ?? '').trim()) : muted('—')),
   },
   {
     id: 'fields', header: 'Fields', accessorFn: (type: RecordType) => listSortValues.fields(type), meta: { label: 'Fields', numeric: true },
