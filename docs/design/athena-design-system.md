@@ -236,7 +236,7 @@ Every interactive component has these states, styled from tokens: rest, hover, f
 | **Error states** | layout + alert | Inline field errors; an error summary at the top of long forms linking to each field; page-level error card with what happened, what to try, and the request reference (`X-Request-Id`) in mono caption; permission-denied card that names the missing permission in plain words and who to ask. | same |
 | **Confirmation and conflict** | dialog | Conflict (stale revision) keeps the user's changes, shows what changed, offers Reload or Apply mine. | same |
 | **Form layout** | form + form builder (B9) | Sections with h2, fields in 1 or 2 columns, logical order top to bottom; actions in a sticky footer on long forms. | 1 column / 1 column / 1 or 2 columns + rail |
-| **Sign-in and first-run** | card + art registry | No card, border or fill on `--background`. At 768 px and up the hairline figure and headline sit left and the form right; below that they stack. | full width, padding 16 / same / same |
+| **Sign-in and first-run** | card + art registry | No card, border or fill on `--background`. At 640 px and up two equal columns share one vertical axis: the hairline figure alone on the left (240 px, 160 px below 1024), and on the right the Workspace logo (40 px, no tile) beside the name in the h1, "Sign in to continue.", then the form (up to 400 px, left-aligned with the inputs). The First login and reset screen uses the same columns. Below 640 px one column: logo and name, the sentence, the form; the figure is hidden. The offline page follows the same two columns. | full width, padding 16 / same / same |
 
 ## 8. Words
 

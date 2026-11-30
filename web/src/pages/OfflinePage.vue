@@ -12,8 +12,10 @@ const emit = defineEmits<{ retry: [] }>()
 <template>
   <main class="offline-page">
     <ArtFigure art-key="offline" />
-    <h1>You are offline</h1>
-    <p>Check your connection, then try again.</p>
-    <ActionButton kind="primary" class="offline-retry" label="Try again" icon="refresh-ccw" @press="emit('retry')" />
+    <div class="offline-text">
+      <h1>You are offline</h1>
+      <p>Check your connection, then try again.</p>
+      <ActionButton kind="primary" class="offline-retry" label="Try again" icon="refresh-ccw" @press="emit('retry')" />
+    </div>
   </main>
 </template>

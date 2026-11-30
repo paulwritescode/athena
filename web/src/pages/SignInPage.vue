@@ -108,53 +108,57 @@ async function complete() {
 <template>
   <main class="sign-in">
     <div class="sign-in-inner">
-      <div class="sign-in-intro">
+      <div class="sign-in-figure" aria-hidden="true">
         <ArtFigure art-key="signin" />
-        <div class="sign-in-title">
-          <WorkspaceMark :height="48" />
-          <h1>{{ identity.displayName || 'Athena' }}</h1>
-          <p>Sign in to continue.</p>
-        </div>
       </div>
-      <div class="sign-in-card">
-        <div v-if="pageState" class="sign-in-state is-error" role="alert">
-          <strong>{{ pageState.kind === 'database' ? 'Database not connected' : 'Server unreachable' }}</strong>
-          <p>{{ pageState.message }}</p>
-          <ActionButton kind="secondary" :label="checking ? 'Checking…' : 'Check again'" icon="refresh-ccw" :busy="checking" @press="emit('recheck')" />
+      <div class="sign-in-main">
+        <header class="sign-in-title">
+          <div class="sign-in-name">
+            <WorkspaceMark :height="40" />
+            <h1>{{ identity.displayName || 'Athena' }}</h1>
+          </div>
+          <p>Sign in to continue.</p>
+        </header>
+        <div class="sign-in-card">
+          <div v-if="pageState" class="sign-in-state is-error" role="alert">
+            <strong>{{ pageState.kind === 'database' ? 'Database not connected' : 'Server unreachable' }}</strong>
+            <p>{{ pageState.message }}</p>
+            <ActionButton kind="secondary" :label="checking ? 'Checking…' : 'Check again'" icon="refresh-ccw" :busy="checking" @press="emit('recheck')" />
+          </div>
+          <div v-else-if="!hasUsers" class="sign-in-setup">
+            <strong>No users yet</strong>
+            <p>Create the owner on the server, then choose a password with the shown code on the First login screen:</p>
+            <code>{{ ownerCommand }}</code>
+            <div class="toolbar-actions">
+              <ActionButton kind="secondary" label="Copy command" icon="copy" @press="copyCommand" />
+              <ActionButton kind="primary" :label="checking ? 'Checking…' : 'Check again'" icon="refresh-ccw" :busy="checking" @press="emit('recheck')" />
+            </div>
+          </div>
+          <form v-if="showForm && screen === 'signin'" class="sign-in-form" novalidate @submit.prevent="signIn">
+            <p v-if="note" class="sign-in-state" role="status">{{ note }}</p>
+            <div v-if="formState" class="sign-in-state is-error" role="alert">
+              <strong>{{ formState.kind === 'locked' ? 'Account locked' : formState.kind === 'disabled' ? 'Account disabled' : formState.kind === 'database' ? 'Database not connected' : 'Server unreachable' }}</strong>
+              <p>{{ formState.message }}</p>
+            </div>
+            <TextField id="sign-in-username" label="Username" v-model="username" autocomplete="username" autofocus :spellcheck="false" :error="problems.username" :disabled="busy" @update:model-value="problems.username = undefined" />
+            <TextField id="sign-in-password" label="Password" type="password" v-model="password" autocomplete="current-password" :error="problems.password" :disabled="busy" @update:model-value="problems.password = undefined" />
+            <CheckboxField id="sign-in-remember" label="Keep me signed in on this device" v-model="rememberDevice" help="Stay signed in for 7 days. Builders and root always use shorter sessions." :disabled="busy" />
+            <ActionButton type="submit" kind="primary" class="sign-in-submit" :label="busy ? 'Signing in…' : 'Sign in'" icon="key-round" :busy="busy" />
+            <button type="button" class="sign-in-link" :disabled="busy" @click="screen = 'complete'">Have an invite or reset code? First login</button>
+          </form>
+          <form v-if="showForm && screen === 'complete'" class="sign-in-form" novalidate @submit.prevent="complete">
+            <div class="complete-toggle" role="group" aria-label="Code purpose">
+              <Button type="button" :variant="purpose === 'first_login' ? 'secondary' : 'ghost'" size="sm" :disabled="busy" @click="purpose = 'first_login'">First login</Button>
+              <Button type="button" :variant="purpose === 'reset' ? 'secondary' : 'ghost'" size="sm" :disabled="busy" @click="purpose = 'reset'">Password reset</Button>
+            </div>
+            <TextField id="complete-username" label="Username" v-model="challengeUsername" autocomplete="username" :error="challengeIssues.username" :disabled="busy" @update:model-value="challengeIssues.username = undefined" />
+            <TextField id="complete-challenge" :label="purpose === 'reset' ? 'Reset code' : 'Invite code'" v-model="challenge" autocomplete="off" :error="challengeIssues.challenge" :disabled="busy" @update:model-value="challengeIssues.challenge = undefined" />
+            <TextField id="complete-password" label="New password" type="password" v-model="newPassword" autocomplete="new-password" :error="challengeIssues.password" :disabled="busy" @update:model-value="challengeIssues.password = undefined" />
+            <TextField id="complete-confirm" label="Repeat the password" type="password" v-model="confirmPassword" autocomplete="new-password" :error="challengeIssues.confirm" :disabled="busy" @update:model-value="challengeIssues.confirm = undefined" />
+            <ActionButton type="submit" kind="primary" class="sign-in-submit" :label="busy ? 'Signing in…' : 'Choose password and sign in'" icon="check" :busy="busy" />
+            <button type="button" class="sign-in-link" :disabled="busy" @click="screen = 'signin'">Back to sign in</button>
+          </form>
         </div>
-        <div v-else-if="!hasUsers" class="sign-in-setup">
-          <strong>No users yet</strong>
-          <p>Create the owner on the server, then choose a password with the shown code on the First login screen:</p>
-          <code>{{ ownerCommand }}</code>
-          <div class="toolbar-actions">
-            <ActionButton kind="secondary" label="Copy command" icon="copy" @press="copyCommand" />
-            <ActionButton kind="primary" :label="checking ? 'Checking…' : 'Check again'" icon="refresh-ccw" :busy="checking" @press="emit('recheck')" />
-          </div>
-        </div>
-        <form v-if="showForm && screen === 'signin'" class="sign-in-form" novalidate @submit.prevent="signIn">
-          <p v-if="note" class="sign-in-state" role="status">{{ note }}</p>
-          <div v-if="formState" class="sign-in-state is-error" role="alert">
-            <strong>{{ formState.kind === 'locked' ? 'Account locked' : formState.kind === 'disabled' ? 'Account disabled' : formState.kind === 'database' ? 'Database not connected' : 'Server unreachable' }}</strong>
-            <p>{{ formState.message }}</p>
-          </div>
-          <TextField id="sign-in-username" label="Username" v-model="username" autocomplete="username" autofocus :spellcheck="false" :error="problems.username" :disabled="busy" @update:model-value="problems.username = undefined" />
-          <TextField id="sign-in-password" label="Password" type="password" v-model="password" autocomplete="current-password" :error="problems.password" :disabled="busy" @update:model-value="problems.password = undefined" />
-          <CheckboxField id="sign-in-remember" label="Keep me signed in on this device" v-model="rememberDevice" help="Stay signed in for 7 days. Builders and root always use shorter sessions." :disabled="busy" />
-          <ActionButton type="submit" kind="primary" class="sign-in-submit" :label="busy ? 'Signing in…' : 'Sign in'" icon="key-round" :busy="busy" />
-          <button type="button" class="sign-in-link" :disabled="busy" @click="screen = 'complete'">Have an invite or reset code? First login</button>
-        </form>
-        <form v-if="showForm && screen === 'complete'" class="sign-in-form" novalidate @submit.prevent="complete">
-          <div class="complete-toggle" role="group" aria-label="Code purpose">
-            <Button type="button" :variant="purpose === 'first_login' ? 'secondary' : 'ghost'" size="sm" :disabled="busy" @click="purpose = 'first_login'">First login</Button>
-            <Button type="button" :variant="purpose === 'reset' ? 'secondary' : 'ghost'" size="sm" :disabled="busy" @click="purpose = 'reset'">Password reset</Button>
-          </div>
-          <TextField id="complete-username" label="Username" v-model="challengeUsername" autocomplete="username" :error="challengeIssues.username" :disabled="busy" @update:model-value="challengeIssues.username = undefined" />
-          <TextField id="complete-challenge" :label="purpose === 'reset' ? 'Reset code' : 'Invite code'" v-model="challenge" autocomplete="off" :error="challengeIssues.challenge" :disabled="busy" @update:model-value="challengeIssues.challenge = undefined" />
-          <TextField id="complete-password" label="New password" type="password" v-model="newPassword" autocomplete="new-password" :error="challengeIssues.password" :disabled="busy" @update:model-value="challengeIssues.password = undefined" />
-          <TextField id="complete-confirm" label="Repeat the password" type="password" v-model="confirmPassword" autocomplete="new-password" :error="challengeIssues.confirm" :disabled="busy" @update:model-value="challengeIssues.confirm = undefined" />
-          <ActionButton type="submit" kind="primary" class="sign-in-submit" :label="busy ? 'Signing in…' : 'Choose password and sign in'" icon="check" :busy="busy" />
-          <button type="button" class="sign-in-link" :disabled="busy" @click="screen = 'signin'">Back to sign in</button>
-        </form>
       </div>
     </div>
   </main>
