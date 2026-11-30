@@ -4,6 +4,7 @@
 // a chart only when it has a shape to show: at least three points and some
 // change. Pure, so the suite pins the choices.
 import { addDecimalStrings } from '@/decimals'
+import { pickChart } from '@/components/charts/chartPicker'
 import type { Field, RecordType } from '@/types'
 
 export type Grain = 'day' | 'week' | 'month'
@@ -99,13 +100,10 @@ export function toSeries(points: RawPoint[], grainOverride?: Grain): { grain: Gr
   return { grain, points: out }
 }
 
-/** A series is worth drawing with three or more points and some movement. */
+/** A series is worth drawing when the chart picker answers with a line. */
 export function worthDrawing(points: SeriesPoint[]): boolean {
-  if (points.length < 3) return false
-  const values = points.map((point) => point.value)
-  return Math.max(...values) !== Math.min(...values)
+  return pickChart({ shape: 'series', points: points.map((point) => ({ key: point.key, label: point.label, value: point.value })) }).kind === 'line'
 }
-
 /** "Up 12% on the month before", or "" when there is nothing to compare. */
 export function changeText(points: SeriesPoint[], grain: Grain): string {
   if (points.length < 2) return ''

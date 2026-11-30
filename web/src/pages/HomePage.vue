@@ -6,9 +6,9 @@
 // server (ListRecords with a total); nothing here is made up.
 import { computed, onMounted, ref, watch } from 'vue'
 import { recordClient } from '@/api'
-import BarList, { type BarItem } from '@/components/charts/BarList.vue'
-import DonutChart from '@/components/charts/DonutChart.vue'
-import LineChart, { type LinePoint } from '@/components/charts/LineChart.vue'
+import ChartFor from '@/components/charts/ChartFor.vue'
+import { pickChart } from '@/components/charts/chartPicker'
+import type { LinePoint } from '@/components/charts/LineChart.vue'
 import type { Slice } from '@/components/charts/chartColors'
 import EmptyState from '@/components/EmptyState.vue'
 import { loadRecentTypes } from '@/components/shell/recentRecordTypes'
@@ -27,7 +27,7 @@ const lists = useSavedLists()
 onMounted(() => { void lists.load() })
 
 const top = computed(() => rankedByRecords(props.recordTypes, 4))
-const bars = computed<BarItem[]>(() => rankedByRecords(props.recordTypes, 8).map((type) => ({ key: type.name, label: type.label, value: type.record_count ?? 0 })))
+const bars = computed<Slice[]>(() => rankedByRecords(props.recordTypes, 8).map((type) => ({ key: type.name, label: type.label, value: type.record_count ?? 0 })))
 const total = computed(() => totalRecords(props.recordTypes))
 const typeCount = computed(() => props.recordTypes.length)
 const recent = computed(() => loadRecentTypes(props.username).map((name) => props.recordTypes.find((type) => type.name === name)).filter((type): type is RecordType => type !== undefined).slice(0, 5))
@@ -51,9 +51,10 @@ async function loadDonuts() {
     }))
     return { chart, slices }
   }))
+  // A split that is not at least two real parts has no chart worth showing.
   donuts.value = result
     .map((donut) => ({ ...donut, slices: donut.slices.filter((slice) => slice.value > 0) }))
-    .filter((donut) => donut.slices.length > 0)
+    .filter((donut) => pickChart({ shape: 'categories', items: donut.slices, additive: true }).kind === 'donut')
   donutsState.value = 'ready'
 }
 watch(() => props.recordTypes.map((type) => `${type.name}:${type.record_count ?? 0}`).join('|'), () => { void loadDonuts() }, { immediate: true })
@@ -190,7 +191,7 @@ const tile = 'bg-card rounded-xl border p-4 shadow-(--context-card-shadow)'
       </button>
 
       <section
-        v-for="(trend, index) in trends"
+        v-for="trend in trends"
         :key="trend.key"
         :class="[tile, trends.length === 1 ? 'col-span-12' : 'col-span-12 xl:col-span-6']"
         :aria-label="trend.title"
@@ -205,20 +206,20 @@ const tile = 'bg-card rounded-xl border p-4 shadow-(--context-card-shadow)'
             <p v-if="trend.change" class="text-muted-foreground text-xs">{{ trend.change }}</p>
           </div>
         </div>
-        <LineChart :points="linePoints(trend)" :summary="trend.summary" :color="`var(--chart-${index + 1})`" />
+        <ChartFor :data="{ shape: 'series', points: linePoints(trend) }" :summary="trend.summary" />
       </section>
 
       <section :class="[tile, 'col-span-12 xl:col-span-7']" aria-label="Records by list">
         <p class="mb-1 text-sm font-medium" role="heading" aria-level="2">Records by list</p>
         <p class="text-muted-foreground mb-3 text-xs">The lists that hold the most.</p>
-        <BarList :items="bars" @pick="(key: string) => emit('openType', key)" />
+        <ChartFor :data="{ shape: 'categories', items: bars, additive: false }" summary="Records by list" @pick="(key: string) => emit('openType', key)" />
       </section>
 
       <section v-if="donutsState === 'loading' || donuts.length > 0" :class="[tile, 'col-span-12 xl:col-span-5']" :aria-label="donuts[0] ? `${donuts[0].chart.type.label} by ${donuts[0].chart.field.label}` : 'Breakdown'">
         <template v-if="donuts[0]">
           <p class="mb-1 text-sm font-medium" role="heading" aria-level="2">{{ donuts[0].chart.type.label }} by {{ donuts[0].chart.field.label.toLowerCase() }}</p>
           <p class="text-muted-foreground mb-3 text-xs">How the {{ donuts[0].chart.type.label.toLowerCase() }} records split.</p>
-          <DonutChart :slices="donuts[0].slices" :center-label="donuts[0].chart.type.label" @pick="emit('openType', donuts[0]!.chart.type.name)" />
+          <ChartFor :data="{ shape: 'categories', items: donuts[0].slices, additive: true }" :summary="donuts[0].chart.type.label" @pick="emit('openType', donuts[0]!.chart.type.name)" />
         </template>
         <p v-else class="text-muted-foreground text-xs">Counting…</p>
       </section>
@@ -226,7 +227,7 @@ const tile = 'bg-card rounded-xl border p-4 shadow-(--context-card-shadow)'
       <section v-if="donuts[1]" :class="[tile, 'col-span-12 xl:col-span-4']" :aria-label="`${donuts[1].chart.type.label} by ${donuts[1].chart.field.label}`">
         <p class="mb-1 text-sm font-medium" role="heading" aria-level="2">{{ donuts[1].chart.type.label }} by {{ donuts[1].chart.field.label.toLowerCase() }}</p>
         <p class="text-muted-foreground mb-3 text-xs">How the {{ donuts[1].chart.type.label.toLowerCase() }} records split.</p>
-        <DonutChart :slices="donuts[1].slices" :center-label="donuts[1].chart.type.label" @pick="emit('openType', donuts[1]!.chart.type.name)" />
+        <ChartFor :data="{ shape: 'categories', items: donuts[1].slices, additive: true }" :summary="donuts[1].chart.type.label" @pick="emit('openType', donuts[1]!.chart.type.name)" />
       </section>
 
       <section :class="[tile, donuts[1] ? 'xl:col-span-4' : 'xl:col-span-6', 'col-span-12']" aria-label="Saved lists">

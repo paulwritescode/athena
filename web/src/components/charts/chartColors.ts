@@ -5,7 +5,7 @@ export function sliceColor(index: number): string {
   return index < 5 ? `var(--chart-${index + 1})` : 'var(--muted-foreground)'
 }
 
-export type Slice = { key: string; label: string; value: number }
+export type Slice = { key: string; label: string; value: number; text?: string }
 
 /** Percent of the whole, rounded, "0%" for an empty chart. */
 export function percent(value: number, total: number): string {
