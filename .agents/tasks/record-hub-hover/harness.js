@@ -85,8 +85,9 @@ module.exports = async (h) => {
         if (i > 120) throw new Error(`the ${tag} Workspace server did not start`);
         await new Promise((r) => setTimeout(r, 500));
       }
-      // localhost, not 127.0.0.1: cookies ignore ports, so the harness's own session must not collide.
-      ws.base = `http://localhost:${port}`;
+      // A host of its own under .localhost (Chrome resolves it to loopback): cookies
+      // ignore ports, so neither the harness's session nor the other Workspace's collides.
+      ws.base = `http://${tag}.localhost:${port}`;
       const reset = ws.athena('user', 'reset', 'administrator');
       const challenge = /(?:Invite|Reset) challenge, shown once: (\S+)/.exec(reset)[1];
       const password = crypto.randomBytes(15).toString('base64url');
@@ -153,11 +154,23 @@ module.exports = async (h) => {
     await evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`);
   }
 
+  // Leave the hub in the page (its back control), as a person would: the hub
+  // sidebar goes and the primary sidebar comes back from the rail.
   async function leaveHub(ws, scopeType) {
+    await setViewport(1440, 900);
     await goto(`${ws.base}/view/${scopeType}`);
+    await waitFor(`!!document.querySelector('tbody tr[tabindex]')`, `${scopeType} rows`, 40000);
+    const before = await evaluate(`document.querySelector('[data-slot="sidebar-container"]').getBoundingClientRect().width`);
+    // A row click shows the record in the context column; its Open opens the hub.
+    await evaluate(`document.querySelector('tbody tr[tabindex]').click()`);
+    await waitFor(`[...document.querySelectorAll('button')].some((b) => /^Open( hub)?$/.test(b.textContent.trim()) && !b.closest('tbody'))`, 'Open in the context column', 20000);
+    await evaluate(`[...document.querySelectorAll('button')].find((b) => /^Open( hub)?$/.test(b.textContent.trim()) && !b.closest('tbody')).click()`);
+    await waitFor(`!!document.querySelector('[data-hub-sidebar]')`, 'hub opened in the page', 20000);
+    await waitFor(`document.querySelector('[data-slot="sidebar-container"]').getBoundingClientRect().width < 100`, 'primary sidebar on the rail in the hub', 5000);
+    await evaluate(`document.querySelector('[data-hub-sidebar] [data-hub-entry]').click()`);
     await waitFor(`!document.querySelector('[data-hub-sidebar]')`, 'hub sidebar gone outside the hub', 20000);
-    const rail = await evaluate(`document.querySelector('[data-slot="sidebar"]').getBoundingClientRect().width`);
-    assert(rail > 100, `the primary sidebar did not return after the hub (${rail}px)`);
+    await waitFor(`document.querySelector('[data-slot="sidebar-container"]').getBoundingClientRect().width >= ${before} - 1`, 'primary sidebar back as it was', 5000);
+    await shot(`${ws.tag}-left-hub`);
   }
 
   async function matrix(ws, path0, name) {
@@ -191,10 +204,24 @@ module.exports = async (h) => {
     const invoiceId = idOf(invoice);
     await goto(`${events.base}/view/client/${clientId}/sales_invoice`);
     await waitFor(`!!document.querySelector('[data-record-hub] tbody tr[tabindex]')`, 'invoice rows in the hub', 40000);
-    await evaluate(`document.querySelector('[data-record-hub] tbody tr[tabindex]').click()`);
-    await waitFor(`[...document.querySelectorAll('button')].some((b) => b.textContent.includes('Receive payment'))`, 'Receive payment action', 30000);
-    await evaluate(`[...document.querySelectorAll('button')].find((b) => b.textContent.includes('Receive payment')).click()`);
+    const failed = await evaluate(`JSON.stringify(performance.getEntriesByType('resource').filter((e) => e.responseStatus >= 400).map((e) => e.name.replace(location.origin, '') + ' ' + e.responseStatus))`);
+    assert(failed === '[]', `the hub's related list made failing calls: ${failed}`);
+    // Open invoices until one still owes money, so its "Receive payment" is enabled.
+    const rowCount = await evaluate(`document.querySelectorAll('[data-record-hub] tbody tr[tabindex]').length`);
+    let enabled = false;
+    for (let i = 0; i < rowCount && !enabled; i++) {
+      await goto(`${events.base}/view/client/${clientId}/sales_invoice`);
+      await waitFor(`document.querySelectorAll('[data-record-hub] tbody tr[tabindex]').length > ${i}`, 'invoice rows in the hub', 40000);
+      await evaluate(`document.querySelectorAll('[data-record-hub] tbody tr[tabindex]')[${i}].click()`);
+      await waitFor(`[...document.querySelectorAll('button')].some((b) => b.textContent.includes('Receive payment'))`, 'Receive payment action', 30000);
+      await new Promise((r) => setTimeout(r, 800));
+      enabled = await evaluate(`[...document.querySelectorAll('button')].some((b) => b.textContent.includes('Receive payment') && !b.disabled && b.getAttribute('aria-disabled') !== 'true')`);
+    }
+    assert(enabled, 'no invoice of this client owes money');
+    await evaluate(`[...document.querySelectorAll('button')].find((b) => b.textContent.includes('Receive payment') && !b.disabled).click()`);
     await waitFor(`!!document.querySelector('[role="dialog"] button[type="submit"]')`, 'action form', 15000);
+    // Fill any empty text box the action asks for (the sample's Reference), as a person would.
+    await evaluate(`(() => { for (const input of document.querySelectorAll('[role="dialog"] input')) { if (input.type !== 'hidden' && !input.readOnly && !input.disabled && input.value === '' && (input.type === 'text' || input.type === '')) { input.value = 'HUB-TEST-1'; input.dispatchEvent(new Event('input', { bubbles: true })); } } })()`);
     await evaluate(`document.querySelector('[role="dialog"] button[type="submit"]').click()`);
     await waitFor(`!!document.querySelector('[data-hub-change]')`, 'effect line after the payment', 30000);
     const effect = await evaluate(`document.querySelector('[data-hub-change]').textContent`);

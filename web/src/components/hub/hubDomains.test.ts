@@ -39,7 +39,7 @@ describe.each(domains)('hub model on the $name', (domain) => {
     expect(plan.sourceType).toBe(domain.payment)
     const strip = summaryStrip(plan, { total: '100', paid: '40' }, 1)
     expect(strip.map((x) => x.text)).toEqual(['$100', '$40', '$60', '1'])
-    expect(effectSentence(plan, { paid: '0' }, { total: '100', paid: '40' })).toBe('Paid $40. $60 remaining.')
+    expect(effectSentence(plan, { paid: '0' }, { total: '100', paid: '40' })).toBe('Paid $40. Total less paid $60.')
   })
   it('words the hover footer from the library label of the related type', () => {
     const related = types.find((type) => type.name === domain.linked)!

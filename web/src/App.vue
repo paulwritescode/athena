@@ -20,7 +20,7 @@ import ContextColumn from './components/shell/ContextColumn.vue'
 import type { Crumb } from './components/shell/Crumbs.vue'
 import DeskTopBar from './components/shell/DeskTopBar.vue'
 import HubSidebar from './components/shell/HubSidebar.vue'
-import { hubTypeNames, relatedTypes } from './components/hub/hubModel'
+import { useHubShell } from './composables/useHubShell'
 import { useDeskRoute } from './composables/useDeskRoute'
 import { useOnlineStatus } from './composables/useOnlineStatus'
 import { usePreview } from './composables/usePreview'
@@ -82,38 +82,6 @@ watch(() => session.user.value?.username, (name) => {
 }, { immediate: true })
 watch(viewScope.epoch, () => { if (session.authState.value === 'signed-in') void library.load() })
 
-// A record hub is the page of one Record of the scope type (/view/<scope type>/<id>).
-// While it is open that Record is the view scope, the primary sidebar is the
-// icon rail, and the secondary sidebar lists what the Record reaches.
-const hubRecordId = computed(() => {
-  const id = route.recordRoute.value
-  const scopeType = viewScope.scopeTypeKey.value
-  const inRecords = route.mode.value === 'view' && route.page.value === 'overview'
-  return inRecords && scopeType !== '' && route.selectedRecordType.value === scopeType && id !== '' && id !== 'new' ? id : ''
-})
-const hubShown = computed(() => hubRecordId.value !== '')
-watch([hubRecordId, viewScope.loaded], ([id, ready]) => {
-  if (!ready) return
-  if (id) viewScope.enterHub(id)
-  else viewScope.leaveHub()
-}, { immediate: true })
-// A pick in the sidebar switcher while a hub is open moves the hub (or leaves it for All).
-watch(viewScope.hubMove, (move) => {
-  if (move === null) return
-  viewScope.hubMove.value = null
-  if (move) route.recordRoute.value = move
-  else route.openRecordType(viewScope.scopeTypeKey.value)
-})
-const hubSections = computed(() => (hubShown.value ? relatedTypes(library.viewRecordTypes.value) : []))
-// The primary sidebar leaves out whatever the hub sidebar lists.
-const hubNames = computed(() => (hubShown.value ? hubTypeNames(library.viewRecordTypes.value) : new Set<string>()))
-const primaryViewTypes = computed(() => (hubShown.value ? library.viewRecordTypes.value.filter((type) => !hubNames.value.has(type.name)) : library.viewRecordTypes.value))
-const primaryLists = computed(() => (hubShown.value ? sidebarLists.lists.value.filter((list) => !hubNames.value.has(list.recordTypeKey)) : sidebarLists.lists.value))
-const hubBarTypes = computed(() => (hubShown.value ? library.viewRecordTypes.value.filter((type) => hubNames.value.has(type.name)) : []))
-const scopeTypeLabel = computed(() => library.viewRecordTypes.value.find((type) => type.name === viewScope.scopeTypeKey.value)?.label ?? 'records')
-function openHubType(name: string) {
-  route.relatedRoute.value = name
-}
 // The Appearance page offers the theme beside the Workspace choices.
 provide('athena-theme', theme)
 // Record hover cards read the library for type names and icons, and Open does
@@ -146,30 +114,19 @@ function toggleSidebar() {
   sidebarOverride.value = !(sidebarOverride.value ?? isDesktop.value)
 }
 
-// Opening a hub collapses the primary sidebar to the rail; leaving restores
-// what it was. The hub sidebar sits beside the page on desktop and overlays it
-// on tablet.
-let overrideBeforeHub: boolean | null | undefined
-watch(hubShown, (shown) => {
-  if (shown) {
-    overrideBeforeHub = sidebarOverride.value
-    sidebarOverride.value = false
-  } else if (overrideBeforeHub !== undefined) {
-    sidebarOverride.value = overrideBeforeHub
-    overrideBeforeHub = undefined
-  }
-}, { immediate: true })
-const hubDesktopOpen = ref(true)
-const hubOverlayOpen = ref(false)
-const hubSidebarOpen = computed(() => (isDesktop.value ? hubDesktopOpen.value : hubOverlayOpen.value))
-const hubSidebarOverlay = computed(() => isTablet.value)
-function toggleHubSidebar() {
-  if (isDesktop.value) hubDesktopOpen.value = !hubDesktopOpen.value
-  else hubOverlayOpen.value = !hubOverlayOpen.value
-}
-// The hub page offers the toggle below 1024 px, where the sidebar is hidden.
-provide('toggleHubSidebar', toggleHubSidebar)
-watch(hubRecordId, () => { hubOverlayOpen.value = false })
+const {
+  hubRecordId, hubShown, hubSections, primaryViewTypes, primaryLists, hubBarTypes, scopeTypeLabel,
+  openHubType, openHubList, hubSidebarOpen, hubSidebarOverlay, toggleHubSidebar,
+} = useHubShell({
+  route,
+  viewScope,
+  types: library.viewRecordTypes,
+  lists: sidebarLists.lists,
+  requestList: sidebarLists.request,
+  sidebarOverride,
+  isDesktop,
+  isTablet,
+})
 
 const paletteOpen = ref(false)
 
@@ -317,6 +274,7 @@ onMounted(async () => {
           :overlay="hubSidebarOverlay"
           :back-label="`All ${scopeTypeLabel.toLowerCase()}`"
           @pick="openHubType"
+          @saved-list="openHubList"
           @toggle="toggleHubSidebar"
           @back="route.openRecordType(viewScope.scopeTypeKey.value)"
         />

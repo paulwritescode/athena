@@ -9,11 +9,14 @@ import { computed, inject, onMounted, ref, watch } from 'vue'
 import { toast } from 'vue-sonner'
 import { recordClient } from '@/api'
 import ActionButton from '@/components/ActionButton.vue'
-import { countOverdue, creatableLinks, effectSentence, linkFilter, planType, recordStrip, summaryStrip, sumPoints, tabTypes, type StripFigure } from '@/components/hub/hubModel'
+import HubOverview from '@/components/hub/HubOverview.vue'
+import { chosenLink, countOverdue, effectSentence, hubLinkStorageKey, linkFilter, newPlan, planType, recordStrip, summaryStrip, sumPoints, tabTypes, type StripFigure } from '@/components/hub/hubModel'
+import { NativeSelect } from '@/components/ui/native-select'
+import type { Record as RecordMessage } from '@/gen/athena/v1/records_pb'
 import { paymentPlan, rawValue, type PaymentPlan } from '@/components/records/paymentFacts'
 import { resolveRecords } from '@/lookup'
 import RecordsPage from '@/pages/RecordsPage.vue'
-import type { RecordType } from '@/types'
+import type { Field, RecordType } from '@/types'
 
 const props = withDefaults(defineProps<{
   // The hub's Record Type and Record.
@@ -50,7 +53,8 @@ const tabs = computed(() => (props.kind === 'tabs' ? tabTypes(props.recordTypes,
 const relatedType = computed(() => props.recordTypes.find((type) => type.name === props.related) ?? null)
 const activeTab = computed(() => tabs.value.find((tab) => tab.typeName === props.related) ?? null)
 // Nothing named in the address that this hub can show falls back to the record itself.
-const showRelated = computed(() => relatedType.value !== null && (props.kind === 'scope' || activeTab.value !== null))
+// A scope hub shows only the types its record reaches (a shared type typed into the address is not one of them).
+const showRelated = computed(() => relatedType.value !== null && (props.kind === 'scope' ? relatedType.value.scope_reach === 'scoped' : activeTab.value !== null))
 
 const relatedRecordId = ref('')
 watch(() => props.related, () => { relatedRecordId.value = '' })
@@ -60,30 +64,49 @@ const fixedFilter = computed(() => {
   if (!tab) return ''
   return tab.linkFields.map((field) => linkFilter(field.name, props.recordId)).filter((piece) => piece !== '').join(' || ')
 })
-const prefill = computed<Record<string, string>>(() => {
-  const first = activeTab.value?.linkFields[0]
-  return first ? { [first.name]: props.recordId } : {}
-})
 const scopeLabel = computed(() => props.recordType.label)
-const newDisabledReason = computed(() => {
+// How New starts here: the fields that link the new record to this one, a
+// chooser when there are several (remembered per person and type), or a path
+// through another type this record reaches.
+const plan = computed(() => {
   const type = relatedType.value
-  if (!type || props.kind !== 'scope') return null
-  return creatableLinks(type, props.recordType.name).length > 0 ? null : `No link to ${scopeLabel.value.toLowerCase()}`
+  if (!type || !showRelated.value) return null
+  if (props.kind === 'scope') return newPlan(type, props.recordType.name, props.recordTypes, scopeLabel.value)
+  const fields = activeTab.value?.linkFields ?? []
+  return fields.length > 0 ? ({ how: 'direct', fields } as const) : null
 })
-
+const linkChoices = computed(() => plan.value?.how === 'direct' ? plan.value.fields : [])
+const remembered = ref('')
+watch(() => [relatedType.value?.name, props.username] as const, ([name, user]) => {
+  remembered.value = name ? (localStorage.getItem(hubLinkStorageKey(window.location.origin, user, name)) ?? '') : ''
+}, { immediate: true })
+const chosen = computed(() => chosenLink(linkChoices.value, remembered.value))
+function chooseLink(name: string) {
+  remembered.value = name
+  const type = relatedType.value
+  if (type) localStorage.setItem(hubLinkStorageKey(window.location.origin, props.username, type.name), name)
+}
+const prefill = computed<Record<string, string>>(() => (chosen.value ? { [chosen.value.name]: props.recordId } : {}))
+const newDisabledReason = computed(() => (plan.value?.how === 'none' ? plan.value.reason : null))
 // The figures. They count submitted records only, like the totals the server
 // keeps in the rollup, so a draft or a cancelled one never moves them.
 type Totals = { total: string; paid: string }
 const strip = ref<StripFigure[]>([])
 const stripPlan = ref<PaymentPlan | null>(null)
+const stripFields = ref<Field[]>([])
 const totals = ref<Totals | null>(null)
 const stripError = ref(false)
-const lastChange = ref('')
+const changes = ref<{ text: string; at: string }[]>([])
+const series = ref<{ key: string; label: string; value: number }[]>([])
+const planRows = ref<RecordMessage[]>([])
+const sourceRows = ref<{ type: RecordType; records: RecordMessage[] }[]>([])
+// The landing of a scope hub: the figures over time, what is due and what happened.
+const overviewShown = computed(() => props.kind === 'scope' && !showRelated.value && stripPlan.value !== null && sourceRows.value.length > 0)
 let stripRequest = 0
 
-async function sumOf(typeName: string, field: string, filter: string): Promise<string> {
+async function pointsOf(typeName: string, field: string, filter: string) {
   const res = await recordClient.aggregateRecords({ recordTypeKey: typeName, measureField: field, bucket: 'month', filter })
-  return sumPoints(res.points)
+  return res.points
 }
 
 async function loadStrip() {
@@ -99,17 +122,25 @@ async function loadStrip() {
       }
       const { type, plan } = found
       const filter = type.submittable ? 'doc.docstate == 1' : ''
-      const [total, paid, list] = await Promise.all([
-        sumOf(type.name, plan.total.name, filter),
-        sumOf(type.name, plan.paid.name, filter),
-        plan.days ? recordClient.listRecords({ recordTypeKey: type.name, pageSize: 200, filter }) : Promise.resolve(null),
+      const source = props.recordTypes.find((item) => item.name === plan.sourceType)
+      const [totalPoints, paidPoints, list, sourceList] = await Promise.all([
+        pointsOf(type.name, plan.total.name, filter),
+        pointsOf(type.name, plan.paid.name, filter),
+        recordClient.listRecords({ recordTypeKey: type.name, pageSize: 200, filter }),
+        source ? recordClient.listRecords({ recordTypeKey: source.name, pageSize: 10 }) : Promise.resolve(null),
       ])
       if (mine !== stripRequest) return
+      const total = sumPoints(totalPoints)
+      const paid = sumPoints(paidPoints)
+      series.value = totalPoints.map((point) => ({ key: point.bucket, label: point.bucket, value: Number(point.value) }))
+      planRows.value = list.records
+      sourceRows.value = [{ type, records: list.records.slice(0, 10) }, ...(source && sourceList ? [{ type: source, records: sourceList.records }] : [])]
       // Only a complete page can be counted; a partial one would understate it.
-      const overdue = list && plan.days && list.nextPageToken === '' ? countOverdue(plan, list.records) : null
+      const overdue = plan.days && list.nextPageToken === '' ? countOverdue(plan, list.records) : null
       stripPlan.value = plan
       totals.value = { total, paid }
-      strip.value = summaryStrip(plan, { total, paid }, overdue)
+      strip.value = summaryStrip(plan, { total, paid }, overdue, type.fields)
+      stripFields.value = type.fields
     } else {
       const plan = paymentPlan(props.recordType)
       if (!plan) {
@@ -122,7 +153,8 @@ async function loadStrip() {
       if (mine !== stripRequest || !res.record) return
       stripPlan.value = plan
       totals.value = { total: rawValue(res.record, plan.total), paid: rawValue(res.record, plan.paid) }
-      strip.value = recordStrip(plan, res.record)
+      strip.value = recordStrip(plan, res.record, props.recordType.fields)
+      stripFields.value = props.recordType.fields
     }
     stripError.value = false
   } catch {
@@ -142,9 +174,9 @@ async function onWritten() {
   const plan = stripPlan.value
   const after = totals.value
   if (!plan || !before || !after) return
-  const sentence = effectSentence(plan, before, after)
+  const sentence = effectSentence(plan, before, after, stripFields.value)
   if (!sentence) return
-  lastChange.value = sentence
+  changes.value = [{ text: sentence, at: new Date().toISOString() }, ...changes.value].slice(0, 5)
   toast.success(sentence)
 }
 </script>
@@ -164,8 +196,8 @@ async function onWritten() {
         <dd :class="['truncate text-lg font-medium tabular-nums', figure.tone === 'warning' ? 'text-destructive' : undefined]">{{ figure.text }}</dd>
       </div>
     </dl>
+    <p v-if="changes[0] && !overviewShown" class="text-muted-foreground text-caption" role="status" data-hub-change>Just now: {{ changes[0].text }}</p>
     <p v-if="stripError" class="text-muted-foreground text-caption" role="status">The figures could not load.</p>
-    <p v-if="lastChange" class="text-muted-foreground text-caption" role="status" data-hub-change>Just now: {{ lastChange }}</p>
     <nav v-if="tabs.length > 0" class="flex flex-wrap gap-1 border-b" aria-label="Related records">
       <button
         type="button"
@@ -186,6 +218,13 @@ async function onWritten() {
         {{ tab.label }}
       </button>
     </nav>
+    <HubOverview v-if="overviewShown && stripPlan && sourceRows[0]" :plan="stripPlan" :plan-type="sourceRows[0].type" :series="series" :rows="planRows" :activity="sourceRows" :changes="changes" :record-types="recordTypes" />
+    <label v-if="showRelated && linkChoices.length > 1" class="flex items-center gap-2 text-sm" data-hub-link-choice>
+      <span class="text-muted-foreground shrink-0">New {{ relatedType?.label.toLowerCase() }} links to</span>
+      <NativeSelect class="w-auto" :model-value="chosen?.name ?? ''" @update:model-value="chooseLink(String($event))">
+        <option v-for="field in linkChoices" :key="field.name" :value="field.name">{{ field.label }}</option>
+      </NativeSelect>
+    </label>
     <RecordsPage
       v-if="showRelated && relatedType"
       :key="`related:${relatedType.name}:${recordId}`"

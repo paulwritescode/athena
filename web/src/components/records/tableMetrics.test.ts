@@ -22,6 +22,7 @@ describe('table metrics', () => {
     expect(enumMetricSources([field({ name: 'one', type: 'Enum', values: [{ value: 'a', label: 'A' }] })])).toEqual([])
     expect(enumMetricSources([field({ name: 'big', type: 'Enum', values: many })])).toEqual([])
     expect(enumMetricSources([field({ name: 'name' })])).toEqual([])
+    expect(enumMetricSources([field({ name: 'state', type: 'Enum', live: true, values: [{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }] })])).toEqual([])
   })
 
   it('formats counts', () => {

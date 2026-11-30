@@ -9,9 +9,9 @@ export type MetricSource = { key: string; label: string; tree: ConditionTree | n
 
 const MAX_CHOICES = 6
 
-/** One metric per choice of the first Enum field with two to six choices. */
+/** One metric per choice of the first stored Enum field with two to six choices. A live field is worked out on read and cannot be counted by a filter. */
 export function enumMetricSources(fields: Field[]): MetricSource[] {
-  const field = fields.find((item) => item.type === 'Enum' && (item.values?.length ?? 0) >= 2 && (item.values?.length ?? 0) <= MAX_CHOICES)
+  const field = fields.find((item) => item.type === 'Enum' && !item.live && (item.values?.length ?? 0) >= 2 && (item.values?.length ?? 0) <= MAX_CHOICES)
   if (!field) return []
   return (field.values ?? []).map((choice) => ({
     key: `enum:${field.name}:${choice.value}`,

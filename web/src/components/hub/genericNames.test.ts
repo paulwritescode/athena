@@ -12,6 +12,12 @@ const files = [
   'web/src/components/records/RecordHoverCard.vue',
   'web/src/components/records/RecordCardBody.vue',
   'web/src/components/records/recordSummary.ts',
+  'web/src/components/hub/HubOverview.vue',
+  'web/src/components/shell/BottomNav.vue',
+  'web/src/components/PageSwitch.vue',
+  'web/src/App.vue',
+  'web/src/composables/useViewScope.ts',
+  'web/src/composables/useHubShell.ts',
   'internal/server/record_summary.go',
 ]
 const words = /\b(client|clients|invoice|invoices|payment|payments|supplier|suppliers|customer|customers|job|jobs|bill|bills|part|parts)\b/i

@@ -9,10 +9,10 @@ import { onKeyStroke } from '@vueuse/core'
 import SidebarCaption from '@/components/shell/SidebarCaption.vue'
 import SidebarEdge from '@/components/shell/SidebarEdge.vue'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
-import type { HubSection } from '@/components/hub/hubModel'
+import type { HubItem, HubSection } from '@/components/hub/hubModel'
 import { resolveRecords } from '@/lookup'
 import { recordTypeIconFor, recordTypeTintVar } from '@/pages/registry'
-import { ArrowLeft, LayoutGrid } from '@/icons'
+import { ArrowLeft, LayoutGrid, ListFilter } from '@/icons'
 
 const props = defineProps<{
   sections: HubSection[]
@@ -25,7 +25,7 @@ const props = defineProps<{
   overlay: boolean
   backLabel: string
 }>()
-const emit = defineEmits<{ pick: [typeName: string]; toggle: []; back: [] }>()
+const emit = defineEmits<{ pick: [typeName: string]; savedList: [list: NonNullable<HubItem['list']>]; toggle: []; back: [] }>()
 
 const name = ref('')
 watch(() => [props.recordTypeKey, props.recordId] as const, async ([type, id]) => {
@@ -71,6 +71,14 @@ onMounted(() => {
 function pick(typeName: string) {
   emit('pick', typeName)
   if (props.overlay) emit('toggle')
+}
+function pickItem(item: HubItem) {
+  if (item.list) {
+    emit('savedList', item.list)
+    if (props.overlay) emit('toggle')
+  } else {
+    pick(item.typeName)
+  }
 }
 </script>
 
@@ -127,11 +135,12 @@ function pick(typeName: string) {
                 <button
                   type="button"
                   data-hub-entry
-                  :aria-current="active === item.typeName ? 'page' : undefined"
-                  :class="['hover:bg-sidebar-accent focus-visible:ring-ring flex h-9 w-full items-center gap-2 rounded-xl px-3 text-left text-sm outline-none transition-colors focus-visible:ring-2', active === item.typeName ? 'bg-sidebar-accent font-medium' : undefined]"
-                  @click="pick(item.typeName)"
+                  :aria-current="!item.list && active === item.typeName ? 'page' : undefined"
+                  :class="['hover:bg-sidebar-accent focus-visible:ring-ring flex h-9 w-full items-center gap-2 rounded-xl px-3 text-left text-sm outline-none transition-colors focus-visible:ring-2', !item.list && active === item.typeName ? 'bg-sidebar-accent font-medium' : undefined]"
+                  @click="pickItem(item)"
                 >
-                  <component :is="recordTypeIconFor(item.type)" class="size-4 shrink-0" :style="{ color: recordTypeTintVar(item.type) }" aria-hidden="true" />
+                  <ListFilter v-if="item.list" class="size-4 shrink-0" style="color: var(--tint-rose)" aria-hidden="true" />
+                  <component :is="recordTypeIconFor(item.type)" v-else class="size-4 shrink-0" :style="{ color: recordTypeTintVar(item.type) }" aria-hidden="true" />
                   <span class="min-w-0 flex-1 truncate">{{ item.label }}</span>
                   <span v-if="item.count" class="text-sidebar-foreground/50 text-xs tabular-nums">{{ item.count }}</span>
                 </button>
