@@ -9,6 +9,7 @@ import EmptyState from '@/components/EmptyState.vue'
 import LoadingSkeleton from '@/components/LoadingSkeleton.vue'
 import AppearanceSection from '@/components/settings/AppearanceSection.vue'
 import IdentitySection from '@/components/settings/IdentitySection.vue'
+import ScopeSection from '@/components/settings/ScopeSection.vue'
 import SecuritySection from '@/components/settings/SecuritySection.vue'
 import ActionButton from '@/components/ActionButton.vue'
 import { Bell, CircleAlert, CircleCheck } from '@/icons'
@@ -60,6 +61,9 @@ onMounted(() => {
     </FormSection>
     <FormSection title="Workspace identity" description="The name and logo people see.">
       <IdentitySection :can-edit="props.permissions.includes('settings:workspace')" />
+    </FormSection>
+    <FormSection title="Scope" description="What the switcher at the top of the sidebar divides your records by.">
+      <ScopeSection :can-edit="props.permissions.includes('settings:workspace')" />
     </FormSection>
     <FormSection
       v-if="canViewWork"

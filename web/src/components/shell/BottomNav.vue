@@ -6,7 +6,8 @@
 // sideways, with the next one peeking in. It hides while the keyboard is open.
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, type Component } from 'vue'
-import { Folder, House } from '@/icons'
+import { Folder, House, Layers } from '@/icons'
+import { useViewScope } from '@/composables/useViewScope'
 import BottomDrawer from '@/components/BottomDrawer.vue'
 import { groupTypesByLabel } from '@/components/record-types/groupLabels'
 import { recordTypeIconFor, recordTypeTintVar, visibleViewStubs, type PageEntry } from '@/pages/registry'
@@ -21,6 +22,8 @@ const props = defineProps<{
   activeRecordType: string | null
 }>()
 const emit = defineEmits<{ navigate: [page: Page]; recordType: [name: string] }>()
+const viewScope = useViewScope()
+const scopeOpen = ref(false)
 const keyboardOpen = ref(false)
 // The group whose drawer is open: its label and the lists under it.
 const openGroup = ref<{ label: string; types: RecordType[] } | null>(null)
@@ -61,6 +64,10 @@ const items = computed<NavItem[]>(() => {
   }
   const { groups, rest } = groupTypesByLabel(props.viewRecordTypes)
   const list: NavItem[] = [{ key: 'home', label: 'Home', icon: House, active: props.activePage === 'home', go: () => emit('navigate', 'home') }]
+  // The view scope sits right after Home; its label shows the current pick.
+  if (viewScope.scopeTypeKey.value) {
+    list.push({ key: 'scope', label: viewScope.selected.value?.label ?? 'All', icon: Layers, active: false, go: () => { scopeOpen.value = true } })
+  }
   for (const group of groups) list.push(groupItem(group.label, group.types))
   if (rest.length > 0) list.push(groupItem(groups.length > 0 ? 'Other' : 'Records', rest))
   for (const entry of visibleViewStubs()) {
@@ -71,6 +78,10 @@ const items = computed<NavItem[]>(() => {
 // Up to four destinations share the bar; more swipe, each a little under a
 // quarter wide so the next one shows at the edge.
 const swipes = computed(() => items.value.length > 4)
+function pickScope(id: string) {
+  scopeOpen.value = false
+  viewScope.select(id)
+}
 function pick(type: RecordType) {
   openGroup.value = null
   emit('recordType', type.name)
@@ -105,6 +116,16 @@ function pick(type: RecordType) {
       </button>
     </div>
   </nav>
+  <BottomDrawer v-model:open="scopeOpen" title="View">
+    <div class="drawer-menu" role="menu" aria-label="View scope">
+      <button type="button" role="menuitemradio" :aria-checked="viewScope.selectedId.value === ''" @click="pickScope('')">
+        <span>All</span>
+      </button>
+      <button v-for="choice in viewScope.choices.value" :key="choice.id" type="button" role="menuitemradio" :aria-checked="choice.id === viewScope.selectedId.value" @click="pickScope(choice.id)">
+        <span>{{ choice.label }}</span>
+      </button>
+    </div>
+  </BottomDrawer>
   <BottomDrawer v-model:open="groupOpen" :title="openGroup?.label ?? ''">
     <div class="drawer-menu" role="menu" :aria-label="openGroup?.label">
       <button

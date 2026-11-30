@@ -11,6 +11,8 @@ import WorkspaceMark from '@/components/WorkspaceMark.vue'
 import { identity } from '@/identity'
 import { House, ListFilter, Search } from '@/icons'
 import ModeSwitch from '@/components/shell/ModeSwitch.vue'
+import ScopeSwitcher from '@/components/shell/ScopeSwitcher.vue'
+import { useViewScope } from '@/composables/useViewScope'
 import SidebarCaption from '@/components/shell/SidebarCaption.vue'
 import SidebarEdge from '@/components/shell/SidebarEdge.vue'
 import { groupTypesByLabel, needsSubCaptions, orderBySub, subGroupOf } from '@/components/record-types/groupLabels'
@@ -71,6 +73,8 @@ const viewStubEntries = computed(() => {
   return stubs
 })
 
+const viewScope = useViewScope()
+const scopeTypeLabel = computed(() => props.recordTypes.find((type) => type.name === viewScope.scopeTypeKey.value)?.label ?? '')
 const collapsed = ref(loadCollapsedGroups(props.username))
 watch(() => props.username, (name) => {
   collapsed.value = loadCollapsedGroups(name)
@@ -111,7 +115,10 @@ function countOf(type: RecordType): string | null {
 // are the lines that belong to another record, Settings hold one record each.
 type SidebarItem = { sub: string; key: string; label: string; hint: string; count: string | null; icon: Component; tint: string; typeName: string; active: boolean; list: SavedList | null }
 type SidebarSection = { key: string; label: string; items: SidebarItem[]; captions: boolean }
-function typeItem(type: RecordType, hint = ''): SidebarItem {
+function typeItem(type: RecordType, partOfHint = ''): SidebarItem {
+  // With a scope Record chosen, a type that no Link reaches shows in every
+  // scope; say so.
+  const hint = partOfHint || (viewScope.selectedId.value && type.scope_reach === 'shared' ? 'Shared' : '')
   return { sub: subGroupOf(type), key: `type:${type.name}`, label: type.label, hint, count: countOf(type), icon: recordTypeIconFor(type), tint: recordTypeTintVar(type), typeName: type.name, active: type.name === props.activeRecordType, list: null }
 }
 // The sidebar's groups are the labels people gave their Record Types, and
@@ -199,6 +206,7 @@ function badge(entry: PageEntry): string | null {
           </span>
         </button>
         <ModeSwitch v-if="canBuild" :model-value="mode" @update:model-value="(next) => emit('setMode', next)" />
+        <ScopeSwitcher :type-label="scopeTypeLabel" />
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton variant="outline" tooltip="Search" class="text-muted-foreground" @click="emit('openPalette')">

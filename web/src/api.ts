@@ -94,8 +94,23 @@ const csrfInterceptor: Interceptor = (next) => async (req) => {
   }
 }
 
+// The view scope pick (ADR-0036): the Record the person is looking at, or ''
+// for All. Every request that carries a view_scope_record_id gets it here, so
+// no page has to remember to send it.
+let viewScopeRecordId = ''
+/** Sets the view scope Record sent with scoped calls; '' means All. */
+export function setViewScopeRecordId(id: string) {
+  viewScopeRecordId = id
+}
+const viewScopeInterceptor: Interceptor = (next) => async (req) => {
+  const message: unknown = req.message
+  if (viewScopeRecordId && typeof message === 'object' && message !== null && 'viewScopeRecordId' in message && message.viewScopeRecordId === '') {
+    message.viewScopeRecordId = viewScopeRecordId
+  }
+  return await next(req)
+}
 // All ConnectRPC calls go through these clients on the same origin as the desk.
-const transport = createConnectTransport({ baseUrl: window.location.origin, interceptors: [csrfInterceptor] })
+const transport = createConnectTransport({ baseUrl: window.location.origin, interceptors: [viewScopeInterceptor, csrfInterceptor] })
 export const systemClient = createClient(SystemService, transport)
 export const authClient = createClient(AuthService, transport)
 export const recordClient = createClient(RecordService, transport)
@@ -165,6 +180,7 @@ function fromMessage(recordType: RecordTypeMessage): RecordType {
     ...(recordType.updatedAt ? { updated_at: recordType.updatedAt } : {}),
     ...(recordType.updatedBy ? { updated_by: recordType.updatedBy } : {}),
     ...(recordType.packKey ? { pack_key: recordType.packKey } : {}),
+    ...(recordType.scopeReach ? { scope_reach: recordType.scopeReach } : {}),
   }
 }
 

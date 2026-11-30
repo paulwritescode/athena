@@ -145,6 +145,7 @@ import TextField from '@/components/fields/TextField.vue'
 import { Marker, MarkerContent, MarkerIcon } from '@/components/ui/marker'
 import { BookOpen, CalendarPlus, CircleAlert, Clock, Fingerprint, Hash, Layers, Pencil, Plus, Trash2, User } from '@/icons'
 import { toast } from 'vue-sonner'
+import { scopePrefill, useViewScope } from '@/composables/useViewScope'
 // A write to this Record Type: forget its remembered labels and recount the quick metrics.
 let metricsStale = false
 function afterWrite(recordTypeKey: string) {
@@ -160,6 +161,7 @@ const amountText = ledgerAmount
 // URL: '' for the table, 'new' for the create form, or an record ID.
 // recordTypeKey is the key the address names; writes send it, and a record
 // type that does not match it never saves.
+const viewScope = useViewScope()
 const props = withDefaults(defineProps<{ recordType: RecordType | null; recordTypeKey: string; recordId: string; recordTypes?: RecordType[]; username?: string; canBuild?: boolean; canLedger?: boolean; canWriteLedger?: boolean; canStock?: boolean }>(), { username: '', canBuild: false, canLedger: false, canWriteLedger: false, canStock: false })
 const emit = defineEmits<{ back: []; 'update:recordId': [id: string] }>()
 
@@ -515,6 +517,8 @@ function open(record: RecordMessage | 'new') {
     else if (field.type === 'Image') images[field.name] = kind?.case === 'imageValue' ? { path: kind.value.path, hash: kind.value.hash, altText: kind.value.altText } : null
     else texts[field.name] = kind?.case === 'stringValue' ? kind.value : record === 'new' ? field.default ?? '' : ''
   }
+  // A new record made under a selected scope starts linked to it.
+  if (record === 'new') Object.assign(texts, scopePrefill(props.recordType, viewScope.scopeTypeKey.value, viewScope.selectedId.value, texts))
   previewOpen.value = false
   booksOpen.value = false
   if (record !== 'new') void loadHistory(record)

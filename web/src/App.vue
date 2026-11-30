@@ -27,6 +27,7 @@ import { useSavedLists } from './composables/useSavedLists'
 import { useSession } from './composables/useSession'
 import { useSwipeNav } from './composables/useSwipeNav'
 import { useTheme } from './composables/useTheme'
+import { useViewScope } from './composables/useViewScope'
 import OfflinePage from './pages/OfflinePage.vue'
 import SignInPage from './pages/SignInPage.vue'
 import type { NotificationTarget } from './notifications'
@@ -69,6 +70,15 @@ function openSavedList(list: { id: string; recordTypeKey: string }) {
   route.openRecordType(list.recordTypeKey)
 }
 const theme = useTheme()
+// The view scope loads once signed in. A change reloads the Record Type
+// counts here and remounts the page below, so every list, tile and report
+// asks again with the new pick.
+const viewScope = useViewScope()
+watch(() => session.user.value?.username, (name) => {
+  if (name) void viewScope.load(name)
+  else viewScope.clear()
+}, { immediate: true })
+watch(viewScope.epoch, () => { if (session.authState.value === 'signed-in') void library.load() })
 // The Appearance page offers the theme beside the Workspace choices.
 provide('athena-theme', theme)
 useSwipeNav()
@@ -230,7 +240,7 @@ onMounted(async () => {
         @preview-retry="preview.load"
       />
       <div class="flex min-h-0 min-w-0 flex-1">
-        <PageSwitch :route="route" :session="session" :library="library" :preview="preview" />
+        <PageSwitch :key="viewScope.epoch.value" :route="route" :session="session" :library="library" :preview="preview" />
         <ContextColumn />
       </div>
     </SidebarInset>
