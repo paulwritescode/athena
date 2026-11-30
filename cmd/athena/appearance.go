@@ -21,12 +21,13 @@ Examples:
   athena workspace identity show --workspace demo
   athena workspace identity set --name "Acme" --workspace demo`
 
-const workspaceUsage = appearanceUsage + "\n" + identityUsage
+const workspaceUsage = appearanceUsage + "\n" + identityUsage + "\n" + scopeUsage
 
 func workspaceCommand(args []string, out io.Writer) error {
 	if isHelp(args) {
 		fmt.Fprintln(out, appearanceUsage)
 		fmt.Fprintln(out, identityUsage)
+		fmt.Fprintln(out, scopeUsage)
 		return nil
 	}
 	switch args[0] {
@@ -34,8 +35,10 @@ func workspaceCommand(args []string, out io.Writer) error {
 		return appearanceCommand(args[1:], out)
 	case "identity":
 		return identityCommand(args[1:], out)
+	case "scope":
+		return scopeCommand(args[1:], out)
 	default:
-		return errors.New(appearanceUsage + "\n" + identityUsage)
+		return errors.New(workspaceUsage)
 	}
 }
 

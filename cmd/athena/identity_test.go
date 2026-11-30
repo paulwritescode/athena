@@ -145,3 +145,26 @@ func TestNewLogoMissingFileFailsFast(t *testing.T) {
 		t.Fatalf("err = %v, want the missing file before any database work", err)
 	}
 }
+
+func TestWorkspaceScopeCommands(t *testing.T) {
+	slug := newTestWorkspace(t)
+	run := func(args ...string) (string, error) {
+		var out bytes.Buffer
+		err := workspaceCommand(append([]string{"scope"}, append(args, "--workspace", slug)...), &out)
+		return out.String(), err
+	}
+	out, err := run("show")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var res v1.GetViewScopeResponse
+	if err := json.Unmarshal([]byte(out), &res); err != nil || res.GetRecordTypeKey() != "" {
+		t.Fatalf("fresh scope: %v %s", err, out)
+	}
+	if _, err := run("set", "--type", "missing_type"); err == nil {
+		t.Fatal("setting an unknown Record Type should fail")
+	}
+	if _, err := run("bogus"); err == nil || !strings.Contains(err.Error(), "usage: athena workspace scope") {
+		t.Fatalf("bogus verb: %v", err)
+	}
+}
