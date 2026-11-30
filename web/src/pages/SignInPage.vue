@@ -29,6 +29,8 @@ const rememberDevice = ref(false)
 const busy = ref(false)
 const problems = ref<SignInProblems>({})
 const formState = ref<Failure | null>(null)
+// formMessage repeats the last failed attempt under the form, after its toast.
+const formMessage = ref('')
 
 // First login and password reset share one completion screen: the user proves
 // the one-time challenge and chooses their own password, then signs straight
@@ -59,6 +61,7 @@ function validate() {
 
 async function signIn() {
   formState.value = null
+  formMessage.value = ''
   if (!validate()) return
   busy.value = true
   try {
@@ -69,8 +72,10 @@ async function signIn() {
     const failure = classify(err, { signIn: true, username: username.value.trim().toLowerCase() })
     password.value = ''
     if (failure.persistent) formState.value = failure
-    else if (failure.kind === 'wrong-credentials') toast.error(failure.message)
-    else toast.error(failure.kind === 'unexpected' ? describeFailure(failure) : failure.message)
+    else {
+      formMessage.value = failure.kind === 'unexpected' ? describeFailure(failure) : failure.message
+      toast.error(formMessage.value)
+    }
   } finally {
     busy.value = false
   }
@@ -144,6 +149,7 @@ async function complete() {
             <TextField id="sign-in-password" label="Password" type="password" v-model="password" autocomplete="current-password" :error="problems.password" :disabled="busy" @update:model-value="problems.password = undefined" />
             <CheckboxField id="sign-in-remember" label="Keep me signed in on this device" v-model="rememberDevice" help="Stay signed in for 7 days. Builders and root always use shorter sessions." :disabled="busy" />
             <ActionButton type="submit" kind="primary" class="sign-in-submit" :label="busy ? 'Signing in…' : 'Sign in'" icon="key-round" :busy="busy" />
+            <p v-if="formMessage" class="sign-in-message" role="alert">{{ formMessage }}</p>
             <button type="button" class="sign-in-link" :disabled="busy" @click="screen = 'complete'">Have an invite or reset code? First login</button>
           </form>
           <form v-if="showForm && screen === 'complete'" class="sign-in-form" novalidate @submit.prevent="complete">
