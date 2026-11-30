@@ -81,6 +81,13 @@ watch(() => session.user.value?.username, (name) => {
 watch(viewScope.epoch, () => { if (session.authState.value === 'signed-in') void library.load() })
 // The Appearance page offers the theme beside the Workspace choices.
 provide('athena-theme', theme)
+// Record hover cards read the library for type names and icons, and Open does
+// what the context column's Open does: select the type, then the record.
+provide('athena-record-types', library.recordTypes)
+provide('openRecordKey', (typeKey: string, id: string) => {
+  route.openRecordType(typeKey)
+  route.recordRoute.value = id
+})
 useSwipeNav()
 // Phones toast top-center below the header (§17); larger screens toast
 // bottom-right, or beside an open sheet through the body class in style.css.
