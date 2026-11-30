@@ -7,6 +7,7 @@ This file is the short, current guide for anyone working in this repository. Kee
 1. [`docs/README.md`](docs/README.md) — documentation map and update rules.
 2. [`docs/architecture/overview.md`](docs/architecture/overview.md) — current system shape and implementation status.
 3. [`docs/decisions/decision-log.md`](docs/decisions/decision-log.md) — accepted decisions and open choices.
+4. [`docs/guides/getting-started.md`](docs/guides/getting-started.md) and [`docs/guides/cli-and-ai.md`](docs/guides/cli-and-ai.md) — setup, the command line and how an agent drives it.
 
 ## Current direction
 

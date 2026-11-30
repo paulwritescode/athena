@@ -5,6 +5,14 @@ All notable changes to Athena are recorded here. The format follows [Keep a Chan
 ## [Unreleased]
 
 ### Added
+- Getting started guide with requirements, install steps for macOS, Linux and Windows (WSL2), MariaDB setup, the root `administrator` password rule, backups and troubleshooting; a CLI and AI agent guide with a prompt template; and operations reference notes moved out of the README (`docs/guides/`). Windows native builds are not supported yet.
+- View scope, record hub and hover card: `athena workspace scope`, scope-aware lists, `RecordService.GetRecordSummary` and the secondary sidebar (ADR-0036, ADR-0038, ADR-0039, Proposed).
+- Rollup fields, live fields and Record actions with `athena records action` and `athena sample update` (ADR-0037, Proposed).
+- Event-management sample Workspace (`athena new --sample event-management`) with Rules, saved lists, reports and signed RSVP pages.
+- Integration surface: provider inbox, attachments, search, comments, import and export (ADR-0035, Proposed).
+- Party settlements, stock ledger and valuation, secrets and retention, events, jobs and workflows (ADR-0028, ADR-0031 to ADR-0033, Proposed), each with an `athena` command.
+- `athena doctor`, `athena completion` and per-command help examples.
+- Desk: Build and View switch in the sidebar, Labels page, inset canvas, right context column with charts, Home tiles, type-ahead filters and a two-column sign-in.
 - Posting engine schema (G6 task 6.1, ADR-0023, Proposed): migration 14 with operations, posting groups, posting log, general ledger rows, account balances and the outbox. Backdating window and book policy stay OPEN.
 - Ledger masters (G5, ADR-0022, Proposed): companies, branches, departments, cost centres, dimensions, financial years and periods with soft and hard close, currencies and exchange rates, account types and tree accounts, determination mappings and Settings with draft generations. `LedgerService`, `athena ledger`, the Ledger setup page and migration 13.
 - Atomic save of a parent and child Record Type as one journaled group with compensation (G4, ADR-0021, Proposed).
@@ -27,6 +35,7 @@ All notable changes to Athena are recorded here. The format follows [Keep a Chan
 - Research and design documents in `docs/revamp/`.
 
 ### Changed
+- README rewritten as a short overview with a status section and quick start.
 - Vocabulary is now Record Type, Record, Pack, Workspace and home (ADR-0008, Proposed). Old terms remain only in the legacy-name files that migrations need.
 - The desk shows "Database not connected" whenever the database is not connected, including when none is configured.
 - The desk self-hosts the Inter font. The browser trace forwarder answers 204 and drops spans when the collector is down.

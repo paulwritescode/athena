@@ -13,7 +13,9 @@ This directory describes the product and the system as it exists and as decision
 - [Naming registry](design/naming.md) — Proposed 2026-11-21: product names mapped to CLI, proto service, Go package and UI label; builder and everyday words; forbidden old terms.
 - [Athena beta task list](../.kiro/specs/athena-beta/tasks.md) — Draft 2026-11-21: the single ordered plan from design tokens to beta release; supersedes the open tasks of `athena-batch-2` as the working checklist.
 - [Bruno API checks](testing/bruno.md) — black-box ConnectRPC smoke tests, local execution and CLI usage.
-- [Getting started](guides/getting-started.md) — install, first home, first workspace, first sign-in, first owner; every command tested (B11 slice 1).
+- [Getting started](guides/getting-started.md) — requirements, install on macOS, Linux and Windows (WSL2), MariaDB setup, first home and Workspace, the root `administrator` password, backups, troubleshooting.
+- [The command line, and driving Athena with an AI agent](guides/cli-and-ai.md) — commands by task, a prompt template, example prompts, what an agent must never do and how to verify its work.
+- [Operations and CLI reference notes](guides/operations-reference.md) — `make run`, telemetry, tests, limits and long CLI notes moved out of the README.
 - [Circle Space sample Workspace](guides/circle-space-sample.md) — F5: `athena new --sample event-management`, what it seeds, its Rules and lists, and how each report is read.
 - [Decision log](decisions/decision-log.md) — accepted decisions, proposals, unresolved choices, and rejected assumptions.
 - [ADR-0002: MariaDB first](decisions/adr-0002-mariadb-first.md) — initial database selection and current persistence limits.
@@ -53,7 +55,7 @@ This directory describes the product and the system as it exists and as decision
 - [ADR-0038: Record hover card](decisions/adr-0038-record-hover-card.md) — proposed: `GetRecordSummary` and a card on every linked value.
 - [ADR-0039: Record hub](decisions/adr-0039-record-hub.md) — proposed: the scope Record's page with a secondary sidebar and related lists in one place.
 - [ADR template](decisions/adr-template.md) — format for recording a consequential architecture decision.
-- [Project README](../README.md) — setup, run, build, and repository layout.
+- [Project README](../README.md) — what Athena is, status, quick start, make targets and repository layout.
 
 ## Documentation rules
 
