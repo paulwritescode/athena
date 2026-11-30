@@ -13,6 +13,35 @@
     {"key": "issue_date", "label": "Issue date", "type": "Date", "required": true},
     {"key": "due_date", "label": "Due date", "type": "Date"},
     {"key": "total_amount", "label": "Total amount", "type": "Money", "required": true, "currency": "KES", "scale": 2},
-    {"key": "notes", "label": "Notes", "type": "Long text"}
+    {"key": "notes", "label": "Notes", "type": "Long text"},
+    {"key": "paid_amount", "label": "Paid so far", "type": "Money", "currency": "KES", "scale": 2,
+     "rollup": {"sourceRecordTypeKey": "payment", "linkField": "sales_invoice", "measureField": "amount", "capField": "total_amount"}},
+    {"key": "remaining", "label": "Remaining", "type": "Money", "currency": "KES", "scale": 2, "formula": "doc.total_amount - doc.paid_amount"},
+    {"key": "days_to_due", "label": "Days to due", "type": "Number", "live": true, "formula": "days_between(today(), doc.due_date)"},
+    {
+      "key": "payment_status", "label": "Payment status", "type": "Enum", "live": true,
+      "enumValues": [
+        {"value": "unpaid", "label": "Unpaid"},
+        {"value": "part_paid", "label": "Part paid"},
+        {"value": "paid", "label": "Paid"},
+        {"value": "overdue", "label": "Overdue"}
+      ],
+      "formula": "amount(doc.remaining) <= dec(\"0\") ? \"paid\" : (doc.due_date != null && doc.due_date < today() ? \"overdue\" : (amount(doc.paid_amount) > dec(\"0\") ? \"part_paid\" : \"unpaid\"))"
+    }
+  ],
+  "actions": [
+    {
+      "key": "sales_invoice_payment", "label": "Receive payment", "icon": "banknote", "createsRecordTypeKey": "payment", "linkField": "sales_invoice", "submit": true,
+      "visibleIf": "doc.docstate == 1",
+      "disabledIf": "amount(doc.remaining) <= dec(\"0\")", "disabledReason": "This invoice is fully paid.",
+      "fields": [
+        {"targetField": "direction", "label": "Direction", "defaultExpression": "\"received\"", "fixed": true},
+        {"targetField": "client", "label": "Client", "defaultExpression": "doc.client", "fixed": true},
+        {"targetField": "amount", "label": "Amount", "defaultExpression": "doc.remaining"},
+        {"targetField": "method", "label": "Method", "defaultExpression": "\"cash\""},
+        {"targetField": "paid_on", "label": "Paid on", "defaultExpression": "today()"},
+        {"targetField": "reference", "label": "Reference"}
+      ]
+    }
   ]
 }

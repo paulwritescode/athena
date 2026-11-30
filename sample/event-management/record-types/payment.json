@@ -1,7 +1,7 @@
 {
   "key": "payment",
   "label": "Payment",
-  "description": "One payment in or out, by M-Pesa, bank or cash. Submitting posts it. M-Pesa, bank and cash movements are recorded only.",
+  "description": "One payment in or out, by cash, M-Pesa, bank transfer or cheque. It names its invoice, and submitting it posts it and updates what the invoice shows as paid. Movements are recorded only.",
   "kind": "document",
   "groupLabel": "Billing and stock",
   "class": "posting",
@@ -18,12 +18,13 @@
     {
       "key": "method", "label": "Method", "type": "Enum", "required": true,
       "enumValues": [
+        {"value": "cash", "label": "Cash"},
         {"value": "m_pesa", "label": "M-Pesa"},
-        {"value": "bank", "label": "Bank"},
-        {"value": "cash", "label": "Cash"}
+        {"value": "bank", "label": "Bank transfer"},
+        {"value": "cheque", "label": "Cheque"}
       ]
     },
-    {"key": "amount", "label": "Amount", "type": "Money", "required": true, "currency": "KES", "scale": 2},
+    {"key": "amount", "label": "Amount", "type": "Money", "required": true, "currency": "KES", "scale": 2, "min": "0.01"},
     {"key": "paid_on", "label": "Paid on", "type": "Date", "required": true},
     {"key": "client", "label": "Client", "type": "Link", "targetRecordTypeKey": "client"},
     {"key": "supplier", "label": "Supplier", "type": "Link", "targetRecordTypeKey": "supplier"},

@@ -459,6 +459,11 @@ func compileDate(c Condition, f string, one func() (string, error), none func() 
 		if err != nil {
 			return "", err
 		}
+		// The word today compares with the date the query runs on, so a list
+		// can ask for what is overdue without a date that goes stale.
+		if text == "today" {
+			return "today()", nil
+		}
 		if _, err := time.Parse(time.DateOnly, text); err != nil {
 			return "", fmt.Errorf("%s: %q is not a YYYY-MM-DD date", c.Field, text)
 		}
@@ -904,7 +909,7 @@ func (p treeParser) condition(e ast.Expr) (Condition, error) {
 	if !known {
 		return Condition{}, notBuilder()
 	}
-	if ref, ok := identName(arg); ok {
+	if ref, ok := identName(arg); ok && !(v.Kind == Date && isToday(arg)) {
 		return p.comparedRef(field, v, op, ref)
 	}
 	return p.compared(field, v, op, arg)
@@ -1103,6 +1108,9 @@ func (p treeParser) compared(field string, v Variable, op string, arg ast.Expr) 
 		return Condition{Field: field, Op: mapped, Values: []string{amount}}, nil
 	case Date:
 		day, ok := dateCall(arg)
+		if !ok && isToday(arg) {
+			day, ok = "today", true
+		}
 		if !ok {
 			if _, isNull := literalNull(arg); isNull {
 				return p.nullOp(field, op)

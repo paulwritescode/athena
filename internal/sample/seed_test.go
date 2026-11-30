@@ -57,8 +57,8 @@ func (a *appliedSample) seedCountsAndPeople(t *testing.T) {
 			t.Errorf("%s: seeded %d, want %d", key, report.Seeded[key], n)
 		}
 	}
-	if report.Rules != 8 || report.Lists != 14 {
-		t.Errorf("Rules = %d, lists = %d; want 5 posting and 3 builder Rules, 14 lists", report.Rules, report.Lists)
+	if report.Rules != 9 || report.Lists != 15 {
+		t.Errorf("Rules = %d, lists = %d; want 5 posting and 4 builder Rules, 15 lists", report.Rules, report.Lists)
 	}
 }
 
@@ -151,21 +151,47 @@ func (a *appliedSample) seedConsentComesBeforeHealthNotes(t *testing.T) {
 	}
 }
 
+func (a *appliedSample) seedInvoicesShowWhatIsPaid(t *testing.T) {
+	for _, pair := range [][2]string{{"sales_invoice", "sales_invoice"}, {"purchase_invoice", "purchase_invoice"}} {
+		res, err := a.k.Records.ListRecords(a.ctx, &athenav1.ListRecordsRequest{RecordTypeKey: pair[0], PageSize: 50})
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, invoice := range res.GetRecords() {
+			want := scalar(t, a.db, "SELECT COALESCE(SUM(`amount`) / 100, 0) FROM `p_workspace__payment` WHERE `"+pair[1]+"` = ? AND `docstate` = 1", invoice.GetId())
+			sameDecimal(t, invoice.GetValues()["paid_amount"].GetStringValue(), want)
+			total := types.MustDecimal(invoice.GetValues()["total_amount"].GetStringValue())
+			paid := types.MustDecimal(invoice.GetValues()["paid_amount"].GetStringValue())
+			sameDecimal(t, invoice.GetValues()["remaining"].GetStringValue(), total.Sub(paid).String())
+			if invoice.GetValues()["payment_status"].GetStringValue() == "" {
+				t.Fatalf("%s %s has no payment status", pair[0], invoice.GetId())
+			}
+		}
+	}
+	scope, err := a.k.Workspace.GetViewScope(a.ctx, &athenav1.GetViewScopeRequest{})
+	if err != nil || scope.GetRecordTypeKey() != "client" {
+		t.Fatalf("view scope = %v %v", scope, err)
+	}
+}
+
 // appliedSample is one applied Circle Space workspace the read-only seed
 // checks share, so the sample applies once for all of them.
 type appliedSample struct {
+	k      *server.Kernel
+	ctx    context.Context
 	db     *sql.DB
 	report Report
 }
 
 func TestSeedContents(t *testing.T) {
-	_, _, db, report := applied(t)
-	a := &appliedSample{db: db, report: report}
+	k, ctx, db, report := applied(t)
+	a := &appliedSample{k: k, ctx: ctx, db: db, report: report}
 	t.Run("counts", a.seedCountsAndPeople)
 	t.Run("books", a.seedBooksBalanceAndVATIsExact)
 	t.Run("unpaid", a.seedLeavesTwoInvoicesPartlyUnpaid)
 	t.Run("stock", a.seedStockMatchesReceiptsAndIssues)
 	t.Run("consent", a.seedConsentComesBeforeHealthNotes)
+	t.Run("payments", a.seedInvoicesShowWhatIsPaid)
 }
 
 func TestApplyIsDeterministic(t *testing.T) {

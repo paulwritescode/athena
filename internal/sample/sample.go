@@ -35,6 +35,9 @@ type Pack struct {
 	Name        string   `json:"name"`
 	Description string   `json:"description"`
 	Modules     []Module `json:"modules"`
+	// ViewScope is the Record Type the Workspace uses as its view scope
+	// (ADR-0036); empty leaves it unset.
+	ViewScope string `json:"viewScope"`
 }
 
 // Module is one functional area of a Pack with its Record Type keys.
@@ -137,6 +140,9 @@ func loadFrom(root fs.FS, dir, name string) (*Sample, error) {
 			sample.Types[key] = &recordType
 			keys = append(keys, key)
 		}
+	}
+	if pack.ViewScope != "" && sample.Types[pack.ViewScope] == nil {
+		return nil, fmt.Errorf("sample %q view scope %q is not one of its Record Types", name, pack.ViewScope)
 	}
 	if len(keys) == 0 {
 		return nil, fmt.Errorf("sample %q lists no Record Types", name)

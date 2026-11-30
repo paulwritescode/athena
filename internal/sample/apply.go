@@ -52,19 +52,38 @@ func Apply(ctx context.Context, k *server.Kernel, s *Sample) (Report, error) {
 	if err := applyMasters(ctx, k, s.Masters, &report); err != nil {
 		return report, fmt.Errorf("apply ledger masters: %w", err)
 	}
+	// Types with rollups or actions save twice: the base first, so the types
+	// they point at exist, then the full definition (ADR-0037).
+	revisions := map[string]int64{}
 	for _, key := range s.Order {
-		req := &athenav1.SaveRecordTypeRequest{RecordType: s.Types[key]}
+		req := &athenav1.SaveRecordTypeRequest{RecordType: baseDefinition(s.Types[key])}
+		var res *athenav1.SaveRecordTypeResponse
 		var err error
 		if block, ok := s.Lifetimes[key]; ok {
-			_, err = k.SaveRecordTypeWithLifetime(ctx, req, block)
+			res, err = k.SaveRecordTypeWithLifetime(ctx, req, block)
 			report.Lifetimes++
 		} else {
-			_, err = k.RecordTypes.SaveRecordType(ctx, req)
+			res, err = k.RecordTypes.SaveRecordType(ctx, req)
 		}
 		if err != nil {
 			return report, fmt.Errorf("save Record Type %q: %w", key, err)
 		}
+		revisions[key] = res.GetRecordType().GetRevision()
 		report.RecordTypes++
+	}
+	for _, key := range s.Order {
+		if !hasDerived(s.Types[key]) {
+			continue
+		}
+		req := &athenav1.SaveRecordTypeRequest{RecordType: s.Types[key], ExpectedRevision: revisions[key]}
+		if _, err := k.RecordTypes.SaveRecordType(ctx, req); err != nil {
+			return report, fmt.Errorf("save Record Type %q with its totals and actions: %w", key, err)
+		}
+	}
+	if s.Pack.ViewScope != "" {
+		if _, err := k.Workspace.SetViewScope(ctx, &athenav1.SetViewScopeRequest{RecordTypeKey: s.Pack.ViewScope}); err != nil {
+			return report, fmt.Errorf("set the view scope to %q: %w", s.Pack.ViewScope, err)
+		}
 	}
 	counts, rules, lists, err := seedWorkspace(ctx, k, s)
 	report.Seeded, report.Rules, report.Lists = counts, rules, lists

@@ -382,6 +382,45 @@
           ]
         }
       }
+    },
+    {
+      "name": "Overdue invoices",
+      "recordType": "sales_invoice",
+      "columns": [
+        "client",
+        "due_date",
+        "total_amount",
+        "paid_amount",
+        "remaining"
+      ],
+      "tree": {
+        "root": {
+          "all": true,
+          "conditions": [
+            {
+              "field": "doc.docstate",
+              "op": "is",
+              "values": [
+                "1"
+              ]
+            },
+            {
+              "field": "doc.due_date",
+              "op": "before",
+              "values": [
+                "today"
+              ]
+            },
+            {
+              "field": "doc.remaining",
+              "op": "more_than",
+              "values": [
+                "0.00"
+              ]
+            }
+          ]
+        }
+      }
     }
   ]
 }

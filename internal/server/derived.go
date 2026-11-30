@@ -184,7 +184,9 @@ func compileAction(environment *exprEnvironment, d recordTypeDefinition, created
 		if err != nil {
 			return nil, invalid(fmt.Sprintf("action %s: %s: default: %v", a.Label, field.Label, err))
 		}
-		if !formulaResultFits(field, program.Result) {
+		// A Link takes the ID another field holds, so a text result fits it.
+		fits := formulaResultFits(field, program.Result) || (field.Type == "Link" && program.Result == expr.String)
+		if !fits {
 			return nil, invalid(fmt.Sprintf("action %s: the default of %s returns %s, which a %s field cannot hold", a.Label, field.Label, program.Result, field.Type))
 		}
 		out.defaults[f.Target] = program

@@ -138,6 +138,62 @@
           ]
         }
       }
+    },
+    {
+      "key": "payment_names_invoice",
+      "label": "A payment names its invoice",
+      "recordType": "payment",
+      "event": "validate",
+      "priority": 10,
+      "message": "Choose the invoice this payment is for: a sales invoice for a payment received, or a purchase invoice for a payment made, and not both.",
+      "tree": {
+        "root": {
+          "all": false,
+          "conditions": [],
+          "groups": [
+            {
+              "all": true,
+              "conditions": [
+                {
+                  "field": "doc.direction",
+                  "op": "is",
+                  "values": [
+                    "received"
+                  ]
+                },
+                {
+                  "field": "doc.sales_invoice",
+                  "op": "is_not_empty"
+                },
+                {
+                  "field": "doc.purchase_invoice",
+                  "op": "is_empty"
+                }
+              ]
+            },
+            {
+              "all": true,
+              "conditions": [
+                {
+                  "field": "doc.direction",
+                  "op": "is",
+                  "values": [
+                    "paid"
+                  ]
+                },
+                {
+                  "field": "doc.purchase_invoice",
+                  "op": "is_not_empty"
+                },
+                {
+                  "field": "doc.sales_invoice",
+                  "op": "is_empty"
+                }
+              ]
+            }
+          ]
+        }
+      }
     }
   ]
 }

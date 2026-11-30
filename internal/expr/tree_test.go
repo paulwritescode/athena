@@ -41,6 +41,7 @@ func TestTreeRoundTrip(t *testing.T) {
 		{"decimal empty", Tree{Root: Group{All: true, Conditions: []Condition{cond("doc.qty", OpIsEmpty)}}}, `doc.qty == null`},
 		{"money lte", Tree{Root: Group{All: true, Conditions: []Condition{cond("doc.total", OpLTE, "10.50")}}}, `doc.total <= money(dec('10.50'), 'USD', 2)`},
 		{"date before", Tree{Root: Group{All: true, Conditions: []Condition{cond("doc.due", OpBefore, "2026-12-01")}}}, `doc.due < date('2026-12-01')`},
+		{"date before today", Tree{Root: Group{All: true, Conditions: []Condition{cond("doc.due", OpBefore, "today")}}}, `doc.due < today()`},
 		{"date on or after", Tree{Root: Group{All: true, Conditions: []Condition{cond("doc.due", OpOnOrAfter, "2026-01-01")}}}, `doc.due >= date('2026-01-01')`},
 		{"last n days", Tree{Root: Group{All: true, Conditions: []Condition{cond("doc.due", OpLastNDays, "30")}}}, `(doc.due >= add_days(today(), -30) && doc.due <= today())`},
 		{"next n days", Tree{Root: Group{All: true, Conditions: []Condition{cond("doc.due", OpNextNDays, "7")}}}, `(doc.due >= today() && doc.due <= add_days(today(), 7))`},

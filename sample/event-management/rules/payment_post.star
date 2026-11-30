@@ -1,8 +1,9 @@
-# Posts a payment by M-Pesa, bank or cash. A payment received clears what a
+# Posts a payment by cash, M-Pesa, bank transfer or cheque (a cheque is
+# booked to the bank account). A payment received clears what a
 # client owes; a payment made clears what is owed to a supplier. Nothing
 # here talks to M-Pesa or a bank: the payment is recorded, not collected.
 def post(doc, ctx):
-    cash = {"m_pesa": "cash_mpesa", "bank": "cash_bank", "cash": "cash_hand"}[doc.method]
+    cash = {"m_pesa": "cash_mpesa", "bank": "cash_bank", "cheque": "cash_bank", "cash": "cash_hand"}[doc.method]
     amount = doc.amount.amount
     if doc.direction == "received":
         out = [

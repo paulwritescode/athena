@@ -2,6 +2,7 @@
   "key": "event-management",
   "name": "Event Management",
   "description": "Circle Space sample workspace: a Kenyan event-management test company (Nairobi venues, KES books, 16% VAT). Applied only by `athena new --sample event-management` through the kernel's save paths; converts to an installable Pack when C3 lands.",
+  "viewScope": "client",
   "modules": [
     {
       "key": "events",
