@@ -14,7 +14,7 @@ import WorkspaceImage from '@/components/WorkspaceImage.vue'
 import { ArrowRight, ChevronDown, ChevronUp, CircleCheck, Copy, Pencil, Plus, Trash2, Undo2, X } from '@/icons'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 
-export type ContextFact = { label: string; text: string; icon: Component; tint?: string; long?: boolean }
+export type ContextFact = { label: string; text: string; icon: Component; tint?: string; long?: boolean; glyph?: string }
 export type ContextImage = { path: string; alt: string; label: string }
 // A chart for what sits under the record (its lines): bars, or a line when the
 // lines carry dates. `total` is the sum shown beside the title.
@@ -120,7 +120,8 @@ const iconButton = 'text-muted-foreground hover:bg-accent hover:text-foreground 
               <div v-for="fact in facts" :key="fact.label" class="group/fact hover:bg-muted/60 grid min-h-[30px] grid-cols-[var(--label-width)_minmax(0,1fr)_1.25rem] items-center gap-x-2 rounded-md px-1.5 py-0.5 text-xs transition-colors">
                 <dt class="text-muted-foreground truncate whitespace-nowrap" :title="fact.label">{{ fact.label }}</dt>
                 <dd class="flex min-w-0 gap-2" :class="fact.long ? 'items-start' : 'items-center'">
-                  <component :is="fact.icon" class="size-3.5 shrink-0" :class="fact.tint ?? 'text-muted-foreground'" aria-hidden="true" />
+                  <span v-if="fact.glyph" class="text-muted-foreground flex size-3.5 shrink-0 items-center justify-center font-mono text-[10px] tabular-nums" aria-hidden="true">{{ fact.glyph }}</span>
+                  <component :is="fact.icon" v-else class="size-3.5 shrink-0" :class="fact.tint ?? 'text-muted-foreground'" aria-hidden="true" />
                   <!-- One line, cut with an ellipsis and the whole text in the tooltip; only Long text may wrap, to three lines. -->
                   <span class="min-w-0" :class="fact.long ? 'line-clamp-3 whitespace-pre-wrap [overflow-wrap:anywhere]' : 'truncate'" :title="fact.text">{{ fact.text }}</span>
                 </dd>

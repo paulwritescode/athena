@@ -4,6 +4,13 @@
 // the same ConnectError the setup block imports: the two blocks compile
 // into one module, so the name cannot repeat.
 import { ConnectError as ConnectFailure } from '@connectrpc/connect'
+import type { ContextFact } from '@/components/records/RecordContext.vue'
+import { fieldTypeIcon as contextTypeIcon, fieldTypeTint as contextTypeTint } from '@/components/records/recordContextIcons'
+import { recordFieldText as contextFieldText } from '@/components/records/recordColumns'
+import type { Record as PlainRecord } from '../gen/athena/v1/records_pb'
+import type { Field as PlainField } from '../types'
+import { Hash as HashIcon } from '@/icons'
+import { formatMoney, formatNumber, formatQuantity } from '@/numberFormat'
 
 /** Plain words for one posting attempt outcome. Unknown outcomes read as a capitalized word, never raw alone. */
 export function postingOutcomeLabel(outcome: string): string {
@@ -62,6 +69,22 @@ export function postingPreviewBlocked(err: unknown): string | null {
   if (reason === null) return null
   return reason ? `The books entry is blocked. ${reason}` : 'The books entry is blocked.'
 }
+// One Properties row: numbers group with a # icon, money shows its currency
+// glyph (the field's, else a Currency field on the record), quantities their unit.
+export function contextFact(field: PlainField, record: PlainRecord, linkLabels: Record<string, string>): ContextFact {
+  const text = contextFieldText(field, record, linkLabels)
+  const base = { label: field.label, icon: contextTypeIcon(field.type), tint: contextTypeTint(field.type), long: field.type === 'Long text' }
+  if (text === '') return { ...base, text }
+  if (field.type === 'Number') return { ...base, text: formatNumber(text), icon: HashIcon }
+  if (field.type === 'Money') {
+    const own = record.values['currency']?.kind
+    const currency = field.currency || (own?.case === 'stringValue' ? own.value : '')
+    const money = formatMoney(text, currency)
+    return { ...base, text: money.text, glyph: money.glyph || undefined }
+  }
+  if (field.type === 'Quantity') return { ...base, text: formatQuantity(text, field.uom) }
+  return { ...base, text }
+}
 </script>
 <script setup lang="ts">
 import { computed, nextTick, reactive, ref, watch } from 'vue'
@@ -103,7 +126,7 @@ import { pickDateField, pickMeasure } from '@/pages/trends'
 import { enumMetricSources, type MetricSource } from '@/components/records/tableMetrics'
 import { fieldTypeIcon, fieldTypeTint } from '@/components/records/recordContextIcons'
 import { recordTypeIconFor, recordTypeTint } from '@/pages/registry'
-import RecordContext, { type ContextChart, type ContextFact, type ContextImage, type ContextLine } from '@/components/records/RecordContext.vue'
+import RecordContext, { type ContextChart, type ContextImage, type ContextLine } from '@/components/records/RecordContext.vue'
 import ContextPanel from '@/components/shell/ContextPanel.vue'
 import { useContextColumn } from '@/composables/useContextColumn'
 import { useCompanies } from '@/composables/useCompanies'
@@ -653,7 +676,7 @@ const contextFacts = computed<ContextFact[]>(() => {
   const primary = type.label_field || type.fields[0]?.name
   return type.fields
     .filter((field) => field.name !== primary && field.type !== 'Image')
-    .map((field) => ({ label: field.label, text: recordFieldText(field, record, linkLabels.value), icon: fieldTypeIcon(field.type), tint: fieldTypeTint(field.type), long: field.type === 'Long text' }))
+    .map((field) => contextFact(field, record, linkLabels.value))
     .filter((fact) => fact.text !== '')
 })
 const contextImages = computed<ContextImage[]>(() => {
