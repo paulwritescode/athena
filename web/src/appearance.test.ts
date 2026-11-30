@@ -187,7 +187,7 @@ describe('preset tokens in theme.css', () => {
 
   it('lists the nine presets and seven chart choices both sides share', () => {
     expect(ACCENT_PRESETS.map((p) => p.value)).toEqual(['ink', 'slate', 'blue', 'sky', 'green', 'amber', 'orange', 'brown', 'red', 'custom'])
-    expect(CHART_PALETTES.map((p) => p.value)).toEqual(['vivid', 'match', 'neutral', 'earth', 'ocean', 'forest', 'custom'])
+    expect(CHART_PALETTES.map((p) => p.value)).toEqual(['match', 'vivid', 'neutral', 'earth', 'ocean', 'forest', 'custom'])
   })
 
   it('mirrors the light preset primaries for picker fallbacks', () => {

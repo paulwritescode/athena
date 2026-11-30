@@ -126,26 +126,13 @@ func run(args []string) error {
 	return fmt.Errorf("unknown command %q", args[0])
 }
 
-// asciiMark is the static Athena tree for the CLI banner: a copy of the
-// light final frame in web/src/art/logo-frames.ts (docs/design/ascii-logo.md
-// explains the sync; web/src/art/logo-sync.test.ts enforces it).
-const asciiMark = `##   ##    # ##      # #      ## #
-### #  ###       ##  ### ## ##  ##  #
- #######         ######  ##   ###    #
-   #############           ###########
-     ######
-        ####
-            #############
-                 ####`
-
 func usageBanner() string {
-	return asciiMark + "\n\nAthena ERP " + version
+	return "Athena ERP " + version
 }
 
-// versionBanner keeps the banner above the version lines (F8 owns the
-// lines below it).
+// versionBanner is the bare version line.
 func versionBanner() string {
-	return asciiMark + "\n" + version
+	return version
 }
 
 func printUsage() {

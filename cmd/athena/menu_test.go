@@ -62,9 +62,6 @@ func TestMenuListsEveryRegisteredCommand(t *testing.T) {
 	if !strings.Contains(out, "Athena ERP "+version) {
 		t.Fatalf("menu %q has no title with the version", out)
 	}
-	if !strings.Contains(out, asciiMark) {
-		t.Fatalf("menu %q has no F6 banner header", out)
-	}
 	for _, cmd := range allCommands() {
 		if !strings.Contains(out, cmd.name) || !strings.Contains(out, cmd.short) {
 			t.Fatalf("menu %q lists neither %q nor its summary", out, cmd.name)

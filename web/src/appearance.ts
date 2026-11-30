@@ -93,8 +93,8 @@ export function rampFallbackHex(accent: string, index: number): string {
 // The one shared chart list: a tonal ramp of the accent, four named
 // palettes, or custom colors.
 export const CHART_PALETTES = [
-  { value: 'vivid', label: 'Vivid', blurb: 'True blue, green, amber, violet and rose.' },
   { value: 'match', label: 'Match accent', blurb: 'A tonal ramp of the accent.' },
+  { value: 'vivid', label: 'Vivid', blurb: 'True blue, green, amber, violet and rose.' },
   { value: 'neutral', label: 'Neutral', blurb: 'Quiet grays for formal reports.' },
   { value: 'earth', label: 'Earth', blurb: 'Warm browns and ochres.' },
   { value: 'ocean', label: 'Ocean', blurb: 'Blues and teals.' },
@@ -305,8 +305,8 @@ export function applyAppearance(choice: AppearanceChoice, palette: ResolvedPalet
     }
   }
   if (choice.chartPalette !== 'custom' && choice.chartPalette !== 'match') {
-    // An unset palette is the default, Vivid.
-    root.dataset.charts = choice.chartPalette || 'vivid'
+    // An unset palette is the default, Match accent.
+    root.dataset.charts = choice.chartPalette || 'match'
   }
 }
 

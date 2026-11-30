@@ -217,7 +217,7 @@ Every interactive component has these states, styled from tokens: rest, hover, f
 | **Error states** | layout + alert | Inline field errors; an error summary at the top of long forms linking to each field; page-level error card with what happened, what to try, and the request reference (`X-Request-Id`) in mono caption; permission-denied card that names the missing permission in plain words and who to ask. | same |
 | **Confirmation and conflict** | dialog | Conflict (stale revision) keeps the user's changes, shows what changed, offers Reload or Apply mine. | same |
 | **Form layout** | form + form builder (B9) | Sections with h2, fields in 1 or 2 columns, logical order top to bottom; actions in a sticky footer on long forms. | 1 column / 1 column / 1 or 2 columns + rail |
-| **Sign-in and first-run** | card + art registry | Centered column 400 px on `--background`, logo, h1, form, one quiet hairline or ASCII mark. | full width, padding 16 / same / same |
+| **Sign-in and first-run** | card + art registry | No card, border or fill on `--background`. At 768 px and up the hairline figure and headline sit left and the form right; below that they stack. | full width, padding 16 / same / same |
 
 ## 8. Words
 
@@ -234,12 +234,12 @@ Source: [Hairline](https://hairline.lucasmarkes.com/) (`@lucasmarkes/hairline`, 
 
 Rules:
 
-1. **Where:** sign-in, first-run and setup, empty states, the not-found and offline pages, and the installer's CLI banner (ASCII). Nowhere on data-dense pages, forms in progress, tables, dialogs or task screens such as the POS lane.
+1. **Where:** sign-in, first-run and setup, empty states, the not-found and offline pages. Nowhere on data-dense pages, forms in progress, tables, dialogs or task screens such as the POS lane.
 2. **How many:** at most one figure per screen.
 3. **Size:** empty state 160 to 240 px wide (120 px on mobile); sign-in 200 to 280 px; never larger than the content it accompanies.
 4. **Look:** line color from `--app-text-subtle`, theme follows the Desk (`theme: "auto"`), `intensity` 0.3 or less, `play` off. Reduced motion rests the figure.
 5. **Meaning:** the figure matches the page (Sieve for "no results", Padlock for sign-in, Drawer for empty Files, Plot for empty Reports, Stack for empty Records). Decorative figures are `aria-hidden`; meaningful ones get a label.
-6. **ASCII:** the live Athena logo, generated from the brand artwork (pipeline, ramp and sizes in `ascii-logo.md`). Set in JetBrains Mono at caption size in `--app-text-subtle`, `aria-hidden`, at most 8 lines and one per screen. It draws once, top to bottom at 180 ms a row with an opacity-only row fade, then rests; reduced motion shows the full mark at once. Used for the sign-in footer, the first-run readiness view, the 404 and offline footers, and the CLI banner (static, above the version lines).
+6. **ASCII:** removed (2026-11-30, desk-labels). The live Athena logo and the CLI banner mark no longer exist; hairline figures remain.
 7. **One place to change:** every use goes through `web/src/art/registry.ts` (placement key → figure or ASCII block, size, label). Pages never import a figure directly. Custom Athena figures made with the `hairline-create` skill live in `web/src/art/figures/` and register there.
 
 ## 10. Brand and Workspace logo
