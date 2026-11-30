@@ -13,6 +13,7 @@ import (
 	"syscall"
 	"time"
 
+	"athena-erp/internal/realtime"
 	"athena-erp/internal/server"
 	"athena-erp/internal/webui"
 	"athena-erp/internal/workspace"
@@ -21,7 +22,8 @@ import (
 const doctorUsage = `usage: athena doctor [--workspace slug] [--addr 127.0.0.1:3000] [--json]
 
 Check that this machine can run Athena: MariaDB is reachable, all system
-migrations are applied, local disk has room, the HTTP address is free and
+migrations are applied, the Audit Log head that live updates read can be
+read, local disk has room, the HTTP address is free and
 the UI is built into this binary (node is needed only to build it).
 
 Exit status is 0 when no check fails and 1 when any check fails. The last
@@ -100,6 +102,7 @@ func runDoctorChecks(slug, addr string) doctorReport {
 	checks := []doctorCheck{
 		checkDoctorMariaDB(endpoint, targetErr),
 		checkDoctorMigrations(endpoint, svc, targetErr),
+		checkDoctorRealtime(endpoint, targetErr),
 		checkDoctorDisk(diskPath),
 		checkDoctorPort(addr),
 		checkDoctorFrontend(),
@@ -171,6 +174,29 @@ func checkDoctorMigrations(endpoint *workspace.DBEndpoint, svc *server.Workspace
 		return doctorCheck{Name: name, Status: doctorWarn, Detail: fmt.Sprintf("%d of %d applied, %d pending (run athena migrate up)", len(states)-pending, len(states), pending)}
 	}
 	return doctorCheck{Name: name, Status: doctorOK, Detail: fmt.Sprintf("%d of %d applied", len(states), len(states))}
+}
+
+// checkDoctorRealtime reads the Audit Log head the live-update stream tails
+// (ADR-0041, Proposed). A database without the table yet is a warning, not a
+// failure, since the migrations check already says what to run.
+func checkDoctorRealtime(endpoint *workspace.DBEndpoint, targetErr error) doctorCheck {
+	const name = "realtime"
+	if targetErr != nil {
+		return doctorCheck{Name: name, Status: doctorFail, Detail: "unknown: the database is unreachable"}
+	}
+	connector, err := endpoint.Connector()
+	if err != nil {
+		return doctorCheck{Name: name, Status: doctorFail, Detail: fmt.Sprintf("cannot use %s: %v", doctorTargetLabel(endpoint), err)}
+	}
+	db := sql.OpenDB(connector)
+	defer db.Close()
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	head, err := realtime.New(db, 0).Head(ctx)
+	if err != nil {
+		return doctorCheck{Name: name, Status: doctorWarn, Detail: "cannot read the Audit Log head (run athena migrate up if migrations are pending)"}
+	}
+	return doctorCheck{Name: name, Status: doctorOK, Detail: fmt.Sprintf("Audit Log head readable, last seq %d", head)}
 }
 
 func checkDoctorDisk(dir string) doctorCheck {

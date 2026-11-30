@@ -55,6 +55,8 @@ var procedurePolicies = map[string]policy{
 	athenav1connect.NotificationServiceUnreadCountProcedure: {kind: policySession},
 	athenav1connect.NotificationServiceMarkReadProcedure:    {kind: policySession},
 	athenav1connect.NotificationServiceMarkAllReadProcedure: {kind: policySession},
+	athenav1connect.RealtimeServiceWatchChangesProcedure:    {kind: policySession},
+	athenav1connect.RealtimeServiceListChangesProcedure:     {kind: policySession},
 	athenav1connect.SystemServiceGetSystemInfoProcedure:     {kind: policyPublic},
 	athenav1connect.SystemServiceVerifyAuditLogProcedure:    {kind: policySystem, permission: auth.PermissionAudit},
 
@@ -257,6 +259,8 @@ var passiveProcedures = map[string]bool{
 	athenav1connect.NotificationServiceListProcedure:        true,
 	athenav1connect.AuthServiceGetSessionProcedure:          true,
 	athenav1connect.WorkspaceServiceGetAppearanceProcedure:  true,
+	athenav1connect.RealtimeServiceWatchChangesProcedure:    true,
+	athenav1connect.RealtimeServiceListChangesProcedure:     true,
 }
 
 type sessionTokenKey struct{}

@@ -26,16 +26,16 @@ func runDoctor(t *testing.T, args ...string) (string, error) {
 	return out.String(), err
 }
 
-// Against a live database the command runs all five checks, ends with the
+// Against a live database the command runs all six checks, ends with the
 // machine-readable line and exits successfully: a fresh test database has
 // pending migrations and this tree has no built UI, both warnings.
-func TestDoctorRunsFiveChecks(t *testing.T) {
+func TestDoctorRunsSixChecks(t *testing.T) {
 	doctorTestEnv(t)
 	out, err := runDoctor(t, "--addr", "127.0.0.1:0")
 	if err != nil {
 		t.Fatalf("doctor = %v\n%s", err, out)
 	}
-	for _, name := range []string{"mariadb", "migrations", "disk", "port", "frontend"} {
+	for _, name := range []string{"mariadb", "migrations", "realtime", "disk", "port", "frontend"} {
 		if !strings.Contains(out, name) {
 			t.Fatalf("doctor output %q misses the %s check", out, name)
 		}
@@ -48,7 +48,7 @@ func TestDoctorRunsFiveChecks(t *testing.T) {
 	if !strings.HasPrefix(machine, "doctor status=") {
 		t.Fatalf("last line %q is not the machine line", machine)
 	}
-	for _, want := range []string{"checks=5", "ok=", "warn=", "fail=0"} {
+	for _, want := range []string{"checks=6", "ok=", "warn=", "fail=0"} {
 		if !strings.Contains(machine, want) {
 			t.Fatalf("machine line %q misses %q", machine, want)
 		}
@@ -66,10 +66,10 @@ func TestDoctorJSONParses(t *testing.T) {
 	if err := json.Unmarshal([]byte(out), &report); err != nil {
 		t.Fatalf("doctor --json = %q: %v", out, err)
 	}
-	if len(report.Checks) != 5 || report.Total != 5 {
+	if len(report.Checks) != 6 || report.Total != 6 {
 		t.Fatalf("report has %d checks: %+v", len(report.Checks), report)
 	}
-	wantNames := []string{"mariadb", "migrations", "disk", "port", "frontend"}
+	wantNames := []string{"mariadb", "migrations", "realtime", "disk", "port", "frontend"}
 	ok, warn, fail := 0, 0, 0
 	for i, c := range report.Checks {
 		if c.Name != wantNames[i] {
@@ -117,6 +117,28 @@ func TestDoctorLiveOutputHasNoPassword(t *testing.T) {
 	if cfg.Passwd != "" && strings.Contains(out, cfg.Passwd) {
 		t.Fatal("doctor output contains the password")
 	}
+}
+
+// A migrated database reports the Audit Log head; a fresh one warns.
+func TestDoctorRealtimeReadsTheAuditHead(t *testing.T) {
+	sharedDSNEnv(t)
+	out, err := runDoctor(t, "--json", "--addr", "127.0.0.1:0")
+	if err != nil {
+		t.Fatalf("doctor --json = %v\n%s", err, out)
+	}
+	var report doctorReport
+	if err := json.Unmarshal([]byte(out), &report); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range report.Checks {
+		if c.Name == "realtime" {
+			if c.Status != doctorOK || !strings.Contains(c.Detail, "last seq") {
+				t.Fatalf("realtime check = %+v", c)
+			}
+			return
+		}
+	}
+	t.Fatal("no realtime check in the report")
 }
 
 func TestDoctorPortBusyWarns(t *testing.T) {

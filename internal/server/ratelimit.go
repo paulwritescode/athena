@@ -120,7 +120,7 @@ func sessionRateClass(proc string) string {
 	case proc == athenav1connect.AuthServiceLoginProcedure || proc == athenav1connect.AuthServiceCompleteChallengeProcedure:
 		return ""
 	}
-	for _, prefix := range []string{"Get", "List", "Lookup", "Preview", "Plan", "Explain", "Resolve", "Evaluate", "Simulate"} {
+	for _, prefix := range []string{"Get", "List", "Watch", "Lookup", "Preview", "Plan", "Explain", "Resolve", "Evaluate", "Simulate"} {
 		if strings.HasPrefix(method, prefix) {
 			return ""
 		}
