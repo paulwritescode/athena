@@ -20,13 +20,17 @@ const props = defineProps<{
   activePage: Page
   // The selected Record Type while View shows Records, else null.
   activeRecordType: string | null
+  // While a record hub is open: the types it reaches, shown as their own groups
+  // (the primary list already leaves them out) and opened inside the hub.
+  hubTypes?: RecordType[]
+  hubActiveType?: string
 }>()
-const emit = defineEmits<{ navigate: [page: Page]; recordType: [name: string] }>()
+const emit = defineEmits<{ navigate: [page: Page]; recordType: [name: string]; hubType: [name: string] }>()
 const viewScope = useViewScope()
 const scopeOpen = ref(false)
 const keyboardOpen = ref(false)
 // The group whose drawer is open: its label and the lists under it.
-const openGroup = ref<{ label: string; types: RecordType[] } | null>(null)
+const openGroup = ref<{ label: string; types: RecordType[]; hub: boolean } | null>(null)
 const groupOpen = computed({ get: () => openGroup.value !== null, set: (open: boolean) => { if (!open) openGroup.value = null } })
 function onViewportResize() {
   const viewport = window.visualViewport
@@ -39,16 +43,20 @@ onMounted(() => {
 onUnmounted(() => {
   window.visualViewport?.removeEventListener('resize', onViewportResize)
 })
-function groupItem(label: string, types: RecordType[]): NavItem {
+function openType(hub: boolean, name: string) {
+  if (hub) emit('hubType', name)
+  else emit('recordType', name)
+}
+function groupItem(label: string, types: RecordType[], hub = false): NavItem {
   const only = types.length === 1 ? types[0] : undefined
   return {
-    key: `group:${label}`,
+    key: `group:${hub ? "hub:" : ""}${label}`,
     label,
     icon: only ? recordTypeIconFor(only) : Folder,
-    active: types.some((type) => type.name === props.activeRecordType),
+    active: hub ? types.some((type) => type.name === props.hubActiveType) : types.some((type) => type.name === props.activeRecordType),
     go: () => {
-      if (only) emit('recordType', only.name)
-      else openGroup.value = { label, types }
+      if (only) openType(hub, only.name)
+      else openGroup.value = { label, types, hub }
     },
   }
 }
@@ -68,6 +76,10 @@ const items = computed<NavItem[]>(() => {
   if (viewScope.scopeTypeKey.value) {
     list.push({ key: 'scope', label: viewScope.selected.value?.label ?? 'All', icon: Layers, active: false, go: () => { scopeOpen.value = true } })
   }
+  // The hub's groups come first: they are what this record is about.
+  const hub = groupTypesByLabel(props.hubTypes ?? [])
+  for (const group of hub.groups) list.push(groupItem(group.label, group.types, true))
+  if (hub.rest.length > 0) list.push(groupItem(hub.groups.length > 0 ? 'Other' : 'Records', hub.rest, true))
   for (const group of groups) list.push(groupItem(group.label, group.types))
   if (rest.length > 0) list.push(groupItem(groups.length > 0 ? 'Other' : 'Records', rest))
   for (const entry of visibleViewStubs()) {
@@ -83,8 +95,9 @@ function pickScope(id: string) {
   viewScope.select(id)
 }
 function pick(type: RecordType) {
+  const hub = openGroup.value?.hub ?? false
   openGroup.value = null
-  emit('recordType', type.name)
+  openType(hub, type.name)
 }
 </script>
 <template>

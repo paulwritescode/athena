@@ -157,6 +157,7 @@ let metricsStale = false
 function afterWrite(recordTypeKey: string) {
   forgetLabels(recordTypeKey)
   metricsStale = true
+  emit('written', recordTypeKey)
 }
 
 // The template reads the shared books-entry words through these aliases.
@@ -168,8 +169,9 @@ const amountText = ledgerAmount
 // recordTypeKey is the key the address names; writes send it, and a record
 // type that does not match it never saves.
 const viewScope = useViewScope()
-const props = withDefaults(defineProps<{ recordType: RecordType | null; recordTypeKey: string; recordId: string; recordTypes?: RecordType[]; username?: string; canBuild?: boolean; canLedger?: boolean; canWriteLedger?: boolean; canStock?: boolean }>(), { username: '', canBuild: false, canLedger: false, canWriteLedger: false, canStock: false })
-const emit = defineEmits<{ back: []; 'update:recordId': [id: string] }>()
+const props = withDefaults(defineProps<{ recordType: RecordType | null; recordTypeKey: string; recordId: string; recordTypes?: RecordType[]; username?: string; canBuild?: boolean; canLedger?: boolean; canWriteLedger?: boolean; canStock?: boolean; fixedFilter?: string; prefill?: Record<string, string>; newDisabledReason?: string | null }>(), { username: '', canBuild: false, canLedger: false, canWriteLedger: false, canStock: false, fixedFilter: '', prefill: () => ({}), newDisabledReason: null })
+// written: a write to a Record Type landed (the record hub refreshes its figures).
+const emit = defineEmits<{ back: []; 'update:recordId': [id: string]; written: [recordTypeKey: string] }>()
 
 const records = ref<RecordMessage[]>([])
 const loading = ref(false)
@@ -406,10 +408,10 @@ function changePageSize(size: number) {
   void load(true)
 }
 
-watch(() => props.recordType?.name, () => {
+watch(() => [props.recordType?.name, props.fixedFilter] as const, () => {
   filterText.value = ''
   appliedQuery.value = ''
-  appliedFilter.value = ''
+  appliedFilter.value = props.fixedFilter
   statusSelected.value = []
   advancedTree.value = null
   advancedExpr.value = ''
@@ -425,7 +427,9 @@ watch(() => props.recordType?.name, () => {
 // (F4). One watcher over the halves lists once per burst, and applying
 // skips when nothing changed.
 function currentExpression(): string {
-  return combineRecordFilter(advancedExpr.value, statusSelected.value.map(Number).filter((state) => Number.isInteger(state)))
+  const own = combineRecordFilter(advancedExpr.value, statusSelected.value.map(Number).filter((state) => Number.isInteger(state)))
+  // A hub fixes one part of the filter (the related rows of its record); the person's own filter narrows it.
+  return props.fixedFilter ? (own ? `(${props.fixedFilter}) && (${own})` : props.fixedFilter) : own
 }
 function applyListFilter() {
   const expression = currentExpression()
@@ -540,7 +544,11 @@ function open(record: RecordMessage | 'new') {
     else texts[field.name] = kind?.case === 'stringValue' ? kind.value : record === 'new' ? field.default ?? '' : ''
   }
   // A new record made under a selected scope starts linked to it.
-  if (record === 'new') Object.assign(texts, scopePrefill(props.recordType, viewScope.scopeTypeKey.value, viewScope.selectedId.value, texts))
+  if (record === 'new') {
+    Object.assign(texts, scopePrefill(props.recordType, viewScope.scopeTypeKey.value, viewScope.selectedId.value, texts))
+    // A hub's parent link wins over the scope link when both name a field.
+    for (const [name, value] of Object.entries(props.prefill)) if (value && name in texts) texts[name] = value
+  }
   previewOpen.value = false
   booksOpen.value = false
   if (record !== 'new') void loadHistory(record)
@@ -1993,7 +2001,7 @@ async function applySettle() {
     </template>
 
     <template v-else>
-      <div class="view-head"><div><h1>{{ recordType.label }}</h1><p v-if="recordType.description" class="lead">{{ recordType.description }}</p></div><ActionButton v-if="canCreate" kind="primary" label="New record" icon="plus" @press="openRecord('new')" /></div>
+      <div class="view-head"><div><h1>{{ recordType.label }}</h1><p v-if="recordType.description" class="lead">{{ recordType.description }}</p></div><ActionButton v-if="canCreate" kind="primary" label="New record" icon="plus" :disabled-reason="newDisabledReason" @press="openRecord('new')" /></div>
       <PullToRefresh :refreshing="loading" @refresh="load(false)">
         <TableMetrics :items="metricItems" :active-key="appliedListId" @pick="pickMetric" />
         <div class="mb-2 flex flex-wrap items-center gap-2">
@@ -2016,7 +2024,7 @@ async function applySettle() {
           :server-paging="serverPaging"
           :loading="loading"
           :error="loadError || null"
-          :filtered="appliedFilter !== ''"
+          :filtered="appliedFilter !== fixedFilter"
           clickable
           resizable
           :expandable="childTypes.length > 0"
@@ -2037,7 +2045,7 @@ async function applySettle() {
             <ChildRecords :key="row.id" :parent-id="row.id" :types="childTypes" :self-tree="recordType.tree === true && childTypes.length === 1" />
           </template>
           <template v-if="canCreate" #empty-action>
-            <ActionButton kind="primary" label="Create the first record" icon="plus" @press="openRecord('new')" />
+            <ActionButton kind="primary" label="Create the first record" icon="plus" :disabled-reason="newDisabledReason" @press="openRecord('new')" />
           </template>
           <template v-if="canSettleStandalone" #toolbar-actions>
             <ActionButton kind="secondary" density="row" :label="gloss('settle').label" icon="list-checks" @press="openSettle(null)" />

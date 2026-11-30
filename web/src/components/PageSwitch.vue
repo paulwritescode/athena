@@ -13,6 +13,9 @@ import ActionButton from '@/components/ActionButton.vue'
 import RecordTypeCreateDialog from '@/components/record-types/RecordTypeCreateDialog.vue'
 import NotFoundPage from '@/pages/NotFoundPage.vue'
 import RecordsPage from '@/pages/RecordsPage.vue'
+import RecordHubPage from '@/pages/RecordHubPage.vue'
+import { tabTypes } from '@/components/hub/hubModel'
+import { useViewScope } from '@/composables/useViewScope'
 import RolePreviewPanel from '@/components/shell/RolePreviewPanel.vue'
 import { isEntryVisible, pageEntry, visibleBuildKeys, type PageContext } from '@/pages/registry'
 import type { DeskRoute } from '@/composables/useDeskRoute'
@@ -23,6 +26,7 @@ import type { SessionState } from '@/composables/useSession'
 import type { Page, RecordType } from '@/types'
 
 const savedLists = useSavedLists()
+const viewScope = useViewScope()
 const props = defineProps<{ route: DeskRoute; session: SessionState; library: RecordTypeLibrary; preview: PreviewState }>()
 const { route, session, library, preview } = props
 
@@ -30,6 +34,15 @@ const showRecords = computed(() => route.mode.value === 'view' && route.page.val
 // A named type that is not saved (renamed, deleted, mistyped) never falls
 // back to another type's list or form.
 const unknownType = computed(() => library.unknownSelectedType.value)
+// A saved record of a type that others link to is a hub: the scope type gets
+// the secondary sidebar, any other such type gets tabs.
+const hubKind = computed<'scope' | 'tabs' | null>(() => {
+  const type = library.viewRecordType.value
+  const id = route.recordRoute.value
+  if (!showRecords.value || !type || id === '' || id === 'new') return null
+  if (viewScope.scopeTypeKey.value === type.name) return 'scope'
+  return tabTypes(library.viewRecordTypes.value, type.name).some((tab) => tab.linkFields.length > 0) ? 'tabs' : null
+})
 const typesPending = computed(() => showRecords.value && !library.loaded.value && !library.loadFailed.value)
 
 function goViewHome() {
@@ -187,6 +200,21 @@ function createFromDialog(input: NewRecordTypeInput, complete: (saved: boolean) 
       </template>
     </EmptyState>
     <LoadingSkeleton v-else-if="typesPending" />
+    <RecordHubPage
+      v-else-if="hubKind && library.viewRecordType.value"
+      v-model:record-id="route.recordRoute.value"
+      v-model:related="route.relatedRoute.value"
+      :record-type="library.viewRecordType.value"
+      :record-types="library.viewRecordTypes.value"
+      :kind="hubKind"
+      :username="session.user.value?.username ?? ''"
+      :can-build="session.canBuild.value"
+      :can-ledger="session.canLedger.value"
+      :can-write-ledger="session.canWriteLedger.value"
+      :can-stock="session.canStock.value"
+      @changed="library.load()"
+      @back="route.setMode('build')"
+    />
     <RecordsPage
       v-else-if="showRecords"
       v-model:record-id="route.recordRoute.value"

@@ -9,6 +9,7 @@ import { listRecordTypes, workspaceClient } from '../../api'
 import { classify, describeFailure } from '../../apiErrors'
 import { useViewScope } from '@/composables/useViewScope'
 import ActionButton from '@/components/ActionButton.vue'
+import { scopeCandidates } from '@/components/hub/hubModel'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import type { RecordType } from '@/types'
 
@@ -22,8 +23,9 @@ const saving = ref(false)
 const saved = ref('')
 const chosen = ref('')
 
-// Kernel kinds and child lines cannot be a scope: a scope is a Record people pick.
-const candidates = computed(() => types.value.filter((type) => type.revision > 0 && type.kind !== 'child'))
+// A scope is a Record people pick and other types link to; the saved choice
+// stays listed so it can be seen and cleared even if no type links to it now.
+const candidates = computed(() => scopeCandidates(types.value, saved.value))
 const dirty = computed(() => chosen.value !== saved.value)
 
 async function refresh() {
@@ -70,10 +72,10 @@ onMounted(() => { void refresh() })
     <div class="space-y-1.5">
       <label for="scope-type" class="text-sm font-medium">Switch the desk by</label>
       <NativeSelect id="scope-type" v-model="chosen" :disabled="!canEdit">
-        <NativeSelectOption value="">Nothing (no switcher)</NativeSelectOption>
+        <NativeSelectOption value="">Nothing (no switcher or hubs)</NativeSelectOption>
         <NativeSelectOption v-for="type in candidates" :key="type.name" :value="type.name">{{ type.label }}</NativeSelectOption>
       </NativeSelect>
-      <p class="muted-label">Pick one record of this type at the top of the sidebar and every list, total, chart, report and search shows only the records that belong to it, up to 3 links away. Records with no link to it show in every view and are marked Shared. This changes what you see, not who may open what.</p>
+      <p class="muted-label">Pick one record of this type at the top of the sidebar and every list, total, chart, report and search shows only the records that belong to it, up to 3 links away. Records with no link to it show in every view and are marked Shared. Opening one of these records shows its own page with everything that belongs to it in a second sidebar. Turning the scope off removes the switcher and the second sidebar; those pages then show tabs. This changes what you see, not who may open what.</p>
     </div>
     <div v-if="canEdit" class="flex flex-wrap gap-2 pt-2">
       <ActionButton kind="primary" label="Save scope" icon="save" :busy="saving" :disabled-reason="!dirty ? 'No changes to save.' : null" @press="save" />

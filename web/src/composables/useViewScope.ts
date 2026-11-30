@@ -63,6 +63,18 @@ const epoch = ref(0)
 let origin = ''
 let user = ''
 
+// Set once the scope type and its Records have loaded; a deep link to a hub
+// waits for it, so the stored pick cannot overwrite the hub's.
+const loaded = ref(false)
+// A record hub makes its Record the view scope while it is open. The pick the
+// person had before is kept here and comes back when the hub closes; the
+// stored per-user pick is never written by a hub.
+const hubId = ref('')
+let beforeHub = ''
+const hubActive = computed(() => hubId.value !== '')
+// An explicit pick made in the switcher while a hub is open: the Desk follows
+// it ('' is All). The reader of this signal clears it.
+const hubMove = ref<string | null>(null)
 const selected = computed(() => choices.value.find((choice) => choice.id === selectedId.value) ?? null)
 
 function apply(id: string, remember: boolean) {
@@ -92,12 +104,38 @@ async function load(username: string = user, host: string = origin || window.loc
   const stored = loadStoredScope(origin, user)
   const keep = stored !== '' && choices.value.some((choice) => choice.id === stored) ? stored : ''
   if (stored !== '' && keep === '') saveStoredScope(origin, user, '')
+  hubId.value = ''
+  beforeHub = ''
   apply(keep, false)
+  loaded.value = true
 }
 
 function select(id: string) {
   if (id === selectedId.value) return
+  // A pick in the hub is an explicit choice: the hub no longer restores over it.
+  if (hubActive.value) {
+    hubId.value = ''
+    beforeHub = ''
+    hubMove.value = id
+  }
   apply(id, true)
+}
+
+/** Opens a hub: the Record becomes the view scope without being stored; the pick before it comes back on leave. */
+function enterHub(id: string) {
+  if (!id || hubId.value === id) return
+  if (!hubActive.value) beforeHub = selectedId.value
+  hubId.value = id
+  if (selectedId.value !== id) apply(id, false)
+}
+
+/** Closes the hub and restores the pick from before it. */
+function leaveHub() {
+  if (!hubActive.value) return
+  const back = beforeHub
+  hubId.value = ''
+  beforeHub = ''
+  if (selectedId.value !== back) apply(back, false)
 }
 
 /** Clears state at sign-out so the next person starts on All. */
@@ -105,9 +143,13 @@ function clear() {
   scopeTypeKey.value = ''
   choices.value = []
   selectedId.value = ''
+  hubId.value = ''
+  beforeHub = ''
+  loaded.value = false
+  hubMove.value = null
   setViewScopeRecordId('')
 }
 
 export function useViewScope() {
-  return { scopeTypeKey, choices, selectedId, selected, epoch, load, select, clear }
+  return { scopeTypeKey, choices, selectedId, selected, epoch, loaded, hubActive, hubId, hubMove, load, select, enterHub, leaveHub, clear }
 }
