@@ -144,8 +144,16 @@ type RecordTypeField struct {
 	// the Record Type is lower cannot see or change the field; their responses
 	// leave it out and the Audit Log masks its values.
 	PermissionLevel int32 `protobuf:"varint,26,opt,name=permission_level,json=permissionLevel,proto3" json:"permission_level,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// rollup makes the field a total the kernel keeps: the sum of one measure
+	// over the submitted Records of another Record Type that link to this
+	// Record. Clients never set it. ADR-0037, Proposed.
+	Rollup *RollupSpec `protobuf:"bytes,27,opt,name=rollup,proto3" json:"rollup,omitempty"`
+	// live marks a formula field that is worked out when Records are read, so
+	// it may use today(). It is never stored, never filtered on and never
+	// written. Requires formula. ADR-0037, Proposed.
+	Live          bool `protobuf:"varint,28,opt,name=live,proto3" json:"live,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *RecordTypeField) Reset() {
@@ -360,6 +368,296 @@ func (x *RecordTypeField) GetPermissionLevel() int32 {
 	return 0
 }
 
+func (x *RecordTypeField) GetRollup() *RollupSpec {
+	if x != nil {
+		return x.Rollup
+	}
+	return nil
+}
+
+func (x *RecordTypeField) GetLive() bool {
+	if x != nil {
+		return x.Live
+	}
+	return false
+}
+
+// RollupSpec says what a rollup field adds up.
+type RollupSpec struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Key of the Record Type whose submitted Records are added up.
+	SourceRecordTypeKey string `protobuf:"bytes,1,opt,name=source_record_type_key,json=sourceRecordTypeKey,proto3" json:"source_record_type_key,omitempty"`
+	// Key of the Link field on the source that points at this Record Type.
+	LinkField string `protobuf:"bytes,2,opt,name=link_field,json=linkField,proto3" json:"link_field,omitempty"`
+	// Key of the number or money field on the source to add up. It must have
+	// the same type, currency and scale as the rollup field.
+	MeasureField string `protobuf:"bytes,3,opt,name=measure_field,json=measureField,proto3" json:"measure_field,omitempty"`
+	// Optional key of a field on this Record Type. A submit that would push
+	// the total above that field's value is refused.
+	CapField      string `protobuf:"bytes,4,opt,name=cap_field,json=capField,proto3" json:"cap_field,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RollupSpec) Reset() {
+	*x = RollupSpec{}
+	mi := &file_athena_v1_record_types_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RollupSpec) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RollupSpec) ProtoMessage() {}
+
+func (x *RollupSpec) ProtoReflect() protoreflect.Message {
+	mi := &file_athena_v1_record_types_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RollupSpec.ProtoReflect.Descriptor instead.
+func (*RollupSpec) Descriptor() ([]byte, []int) {
+	return file_athena_v1_record_types_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *RollupSpec) GetSourceRecordTypeKey() string {
+	if x != nil {
+		return x.SourceRecordTypeKey
+	}
+	return ""
+}
+
+func (x *RollupSpec) GetLinkField() string {
+	if x != nil {
+		return x.LinkField
+	}
+	return ""
+}
+
+func (x *RollupSpec) GetMeasureField() string {
+	if x != nil {
+		return x.MeasureField
+	}
+	return ""
+}
+
+func (x *RollupSpec) GetCapField() string {
+	if x != nil {
+		return x.CapField
+	}
+	return ""
+}
+
+// RecordAction is a button a Record Type offers: it opens a short form and
+// creates one linked Record of another Record Type, optionally submitting it.
+// ADR-0037, Proposed.
+type RecordAction struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Key   string                 `protobuf:"bytes,1,opt,name=key,proto3" json:"key,omitempty"`
+	Label string                 `protobuf:"bytes,2,opt,name=label,proto3" json:"label,omitempty"`
+	// Name of a Lucide icon, for example "banknote". Display only.
+	Icon string `protobuf:"bytes,3,opt,name=icon,proto3" json:"icon,omitempty"`
+	// Key of the Record Type the action creates.
+	CreatesRecordTypeKey string `protobuf:"bytes,4,opt,name=creates_record_type_key,json=createsRecordTypeKey,proto3" json:"creates_record_type_key,omitempty"`
+	// Key of the Link field on the created Record that points back at this
+	// Record. The kernel fills it.
+	LinkField string               `protobuf:"bytes,5,opt,name=link_field,json=linkField,proto3" json:"link_field,omitempty"`
+	Fields    []*RecordActionField `protobuf:"bytes,6,rep,name=fields,proto3" json:"fields,omitempty"`
+	// Submit the created Record in the same call. When the submit is refused
+	// the created draft is deleted again.
+	Submit bool `protobuf:"varint,7,opt,name=submit,proto3" json:"submit,omitempty"`
+	// Expression over this Record: the action is shown only while it is true.
+	VisibleIf string `protobuf:"bytes,8,opt,name=visible_if,json=visibleIf,proto3" json:"visible_if,omitempty"`
+	// Expression over this Record: the action is disabled while it is true,
+	// and disabled_reason tells the user why.
+	DisabledIf     string `protobuf:"bytes,9,opt,name=disabled_if,json=disabledIf,proto3" json:"disabled_if,omitempty"`
+	DisabledReason string `protobuf:"bytes,10,opt,name=disabled_reason,json=disabledReason,proto3" json:"disabled_reason,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *RecordAction) Reset() {
+	*x = RecordAction{}
+	mi := &file_athena_v1_record_types_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RecordAction) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RecordAction) ProtoMessage() {}
+
+func (x *RecordAction) ProtoReflect() protoreflect.Message {
+	mi := &file_athena_v1_record_types_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RecordAction.ProtoReflect.Descriptor instead.
+func (*RecordAction) Descriptor() ([]byte, []int) {
+	return file_athena_v1_record_types_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *RecordAction) GetKey() string {
+	if x != nil {
+		return x.Key
+	}
+	return ""
+}
+
+func (x *RecordAction) GetLabel() string {
+	if x != nil {
+		return x.Label
+	}
+	return ""
+}
+
+func (x *RecordAction) GetIcon() string {
+	if x != nil {
+		return x.Icon
+	}
+	return ""
+}
+
+func (x *RecordAction) GetCreatesRecordTypeKey() string {
+	if x != nil {
+		return x.CreatesRecordTypeKey
+	}
+	return ""
+}
+
+func (x *RecordAction) GetLinkField() string {
+	if x != nil {
+		return x.LinkField
+	}
+	return ""
+}
+
+func (x *RecordAction) GetFields() []*RecordActionField {
+	if x != nil {
+		return x.Fields
+	}
+	return nil
+}
+
+func (x *RecordAction) GetSubmit() bool {
+	if x != nil {
+		return x.Submit
+	}
+	return false
+}
+
+func (x *RecordAction) GetVisibleIf() string {
+	if x != nil {
+		return x.VisibleIf
+	}
+	return ""
+}
+
+func (x *RecordAction) GetDisabledIf() string {
+	if x != nil {
+		return x.DisabledIf
+	}
+	return ""
+}
+
+func (x *RecordAction) GetDisabledReason() string {
+	if x != nil {
+		return x.DisabledReason
+	}
+	return ""
+}
+
+// RecordActionField fills one field of the Record an action creates.
+type RecordActionField struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Key of the field on the created Record Type.
+	TargetField string `protobuf:"bytes,1,opt,name=target_field,json=targetField,proto3" json:"target_field,omitempty"`
+	Label       string `protobuf:"bytes,2,opt,name=label,proto3" json:"label,omitempty"`
+	// Expression over this Record that gives the starting value. Empty means
+	// the user fills the field. Hidden when fixed is true.
+	DefaultExpression string `protobuf:"bytes,3,opt,name=default_expression,json=defaultExpression,proto3" json:"default_expression,omitempty"`
+	// The user cannot change the value: the default is always used.
+	Fixed         bool `protobuf:"varint,4,opt,name=fixed,proto3" json:"fixed,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RecordActionField) Reset() {
+	*x = RecordActionField{}
+	mi := &file_athena_v1_record_types_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RecordActionField) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RecordActionField) ProtoMessage() {}
+
+func (x *RecordActionField) ProtoReflect() protoreflect.Message {
+	mi := &file_athena_v1_record_types_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RecordActionField.ProtoReflect.Descriptor instead.
+func (*RecordActionField) Descriptor() ([]byte, []int) {
+	return file_athena_v1_record_types_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *RecordActionField) GetTargetField() string {
+	if x != nil {
+		return x.TargetField
+	}
+	return ""
+}
+
+func (x *RecordActionField) GetLabel() string {
+	if x != nil {
+		return x.Label
+	}
+	return ""
+}
+
+func (x *RecordActionField) GetDefaultExpression() string {
+	if x != nil {
+		return x.DefaultExpression
+	}
+	return ""
+}
+
+func (x *RecordActionField) GetFixed() bool {
+	if x != nil {
+		return x.Fixed
+	}
+	return false
+}
+
 type RecordType struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Lowercase snake_case key that names the table. Fixed once saved.
@@ -437,14 +735,16 @@ type RecordType struct {
 	// Filled by ListRecordTypes, ignored on save. "self" is the view scope
 	// type, "scoped" has a path to it, "shared" has none and shows in every
 	// scope. Empty when the Workspace has no view scope type.
-	ScopeReach    string `protobuf:"bytes,25,opt,name=scope_reach,json=scopeReach,proto3" json:"scope_reach,omitempty"`
+	ScopeReach string `protobuf:"bytes,25,opt,name=scope_reach,json=scopeReach,proto3" json:"scope_reach,omitempty"`
+	// Buttons that create linked Records from a Record of this type.
+	Actions       []*RecordAction `protobuf:"bytes,26,rep,name=actions,proto3" json:"actions,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *RecordType) Reset() {
 	*x = RecordType{}
-	mi := &file_athena_v1_record_types_proto_msgTypes[2]
+	mi := &file_athena_v1_record_types_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -456,7 +756,7 @@ func (x *RecordType) String() string {
 func (*RecordType) ProtoMessage() {}
 
 func (x *RecordType) ProtoReflect() protoreflect.Message {
-	mi := &file_athena_v1_record_types_proto_msgTypes[2]
+	mi := &file_athena_v1_record_types_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -469,7 +769,7 @@ func (x *RecordType) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RecordType.ProtoReflect.Descriptor instead.
 func (*RecordType) Descriptor() ([]byte, []int) {
-	return file_athena_v1_record_types_proto_rawDescGZIP(), []int{2}
+	return file_athena_v1_record_types_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *RecordType) GetKey() string {
@@ -647,6 +947,13 @@ func (x *RecordType) GetScopeReach() string {
 	return ""
 }
 
+func (x *RecordType) GetActions() []*RecordAction {
+	if x != nil {
+		return x.Actions
+	}
+	return nil
+}
+
 // FormLayout arranges a Record Type's fields into titled sections. Fields
 // the layout does not place are appended to the last section on save.
 type FormLayout struct {
@@ -658,7 +965,7 @@ type FormLayout struct {
 
 func (x *FormLayout) Reset() {
 	*x = FormLayout{}
-	mi := &file_athena_v1_record_types_proto_msgTypes[3]
+	mi := &file_athena_v1_record_types_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -670,7 +977,7 @@ func (x *FormLayout) String() string {
 func (*FormLayout) ProtoMessage() {}
 
 func (x *FormLayout) ProtoReflect() protoreflect.Message {
-	mi := &file_athena_v1_record_types_proto_msgTypes[3]
+	mi := &file_athena_v1_record_types_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -683,7 +990,7 @@ func (x *FormLayout) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FormLayout.ProtoReflect.Descriptor instead.
 func (*FormLayout) Descriptor() ([]byte, []int) {
-	return file_athena_v1_record_types_proto_rawDescGZIP(), []int{3}
+	return file_athena_v1_record_types_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *FormLayout) GetSections() []*FormSection {
@@ -710,7 +1017,7 @@ type FormSection struct {
 
 func (x *FormSection) Reset() {
 	*x = FormSection{}
-	mi := &file_athena_v1_record_types_proto_msgTypes[4]
+	mi := &file_athena_v1_record_types_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -722,7 +1029,7 @@ func (x *FormSection) String() string {
 func (*FormSection) ProtoMessage() {}
 
 func (x *FormSection) ProtoReflect() protoreflect.Message {
-	mi := &file_athena_v1_record_types_proto_msgTypes[4]
+	mi := &file_athena_v1_record_types_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -735,7 +1042,7 @@ func (x *FormSection) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FormSection.ProtoReflect.Descriptor instead.
 func (*FormSection) Descriptor() ([]byte, []int) {
-	return file_athena_v1_record_types_proto_rawDescGZIP(), []int{4}
+	return file_athena_v1_record_types_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *FormSection) GetTitle() string {
@@ -788,7 +1095,7 @@ type FormLayoutItem struct {
 
 func (x *FormLayoutItem) Reset() {
 	*x = FormLayoutItem{}
-	mi := &file_athena_v1_record_types_proto_msgTypes[5]
+	mi := &file_athena_v1_record_types_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -800,7 +1107,7 @@ func (x *FormLayoutItem) String() string {
 func (*FormLayoutItem) ProtoMessage() {}
 
 func (x *FormLayoutItem) ProtoReflect() protoreflect.Message {
-	mi := &file_athena_v1_record_types_proto_msgTypes[5]
+	mi := &file_athena_v1_record_types_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -813,7 +1120,7 @@ func (x *FormLayoutItem) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FormLayoutItem.ProtoReflect.Descriptor instead.
 func (*FormLayoutItem) Descriptor() ([]byte, []int) {
-	return file_athena_v1_record_types_proto_rawDescGZIP(), []int{5}
+	return file_athena_v1_record_types_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *FormLayoutItem) GetKind() isFormLayoutItem_Kind {
@@ -899,7 +1206,7 @@ type FormFieldItem struct {
 
 func (x *FormFieldItem) Reset() {
 	*x = FormFieldItem{}
-	mi := &file_athena_v1_record_types_proto_msgTypes[6]
+	mi := &file_athena_v1_record_types_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -911,7 +1218,7 @@ func (x *FormFieldItem) String() string {
 func (*FormFieldItem) ProtoMessage() {}
 
 func (x *FormFieldItem) ProtoReflect() protoreflect.Message {
-	mi := &file_athena_v1_record_types_proto_msgTypes[6]
+	mi := &file_athena_v1_record_types_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -924,7 +1231,7 @@ func (x *FormFieldItem) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FormFieldItem.ProtoReflect.Descriptor instead.
 func (*FormFieldItem) Descriptor() ([]byte, []int) {
-	return file_athena_v1_record_types_proto_rawDescGZIP(), []int{6}
+	return file_athena_v1_record_types_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *FormFieldItem) GetFieldKey() string {
@@ -957,7 +1264,7 @@ type FormTextBlock struct {
 
 func (x *FormTextBlock) Reset() {
 	*x = FormTextBlock{}
-	mi := &file_athena_v1_record_types_proto_msgTypes[7]
+	mi := &file_athena_v1_record_types_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -969,7 +1276,7 @@ func (x *FormTextBlock) String() string {
 func (*FormTextBlock) ProtoMessage() {}
 
 func (x *FormTextBlock) ProtoReflect() protoreflect.Message {
-	mi := &file_athena_v1_record_types_proto_msgTypes[7]
+	mi := &file_athena_v1_record_types_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -982,7 +1289,7 @@ func (x *FormTextBlock) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FormTextBlock.ProtoReflect.Descriptor instead.
 func (*FormTextBlock) Descriptor() ([]byte, []int) {
-	return file_athena_v1_record_types_proto_rawDescGZIP(), []int{7}
+	return file_athena_v1_record_types_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *FormTextBlock) GetText() string {
@@ -1003,7 +1310,7 @@ type FormImageBlock struct {
 
 func (x *FormImageBlock) Reset() {
 	*x = FormImageBlock{}
-	mi := &file_athena_v1_record_types_proto_msgTypes[8]
+	mi := &file_athena_v1_record_types_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1015,7 +1322,7 @@ func (x *FormImageBlock) String() string {
 func (*FormImageBlock) ProtoMessage() {}
 
 func (x *FormImageBlock) ProtoReflect() protoreflect.Message {
-	mi := &file_athena_v1_record_types_proto_msgTypes[8]
+	mi := &file_athena_v1_record_types_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1028,7 +1335,7 @@ func (x *FormImageBlock) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FormImageBlock.ProtoReflect.Descriptor instead.
 func (*FormImageBlock) Descriptor() ([]byte, []int) {
-	return file_athena_v1_record_types_proto_rawDescGZIP(), []int{8}
+	return file_athena_v1_record_types_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *FormImageBlock) GetPath() string {
@@ -1049,7 +1356,7 @@ type FormArtBlock struct {
 
 func (x *FormArtBlock) Reset() {
 	*x = FormArtBlock{}
-	mi := &file_athena_v1_record_types_proto_msgTypes[9]
+	mi := &file_athena_v1_record_types_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1061,7 +1368,7 @@ func (x *FormArtBlock) String() string {
 func (*FormArtBlock) ProtoMessage() {}
 
 func (x *FormArtBlock) ProtoReflect() protoreflect.Message {
-	mi := &file_athena_v1_record_types_proto_msgTypes[9]
+	mi := &file_athena_v1_record_types_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1074,7 +1381,7 @@ func (x *FormArtBlock) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FormArtBlock.ProtoReflect.Descriptor instead.
 func (*FormArtBlock) Descriptor() ([]byte, []int) {
-	return file_athena_v1_record_types_proto_rawDescGZIP(), []int{9}
+	return file_athena_v1_record_types_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *FormArtBlock) GetKey() string {
@@ -1097,7 +1404,7 @@ type RecordTypeAccess struct {
 
 func (x *RecordTypeAccess) Reset() {
 	*x = RecordTypeAccess{}
-	mi := &file_athena_v1_record_types_proto_msgTypes[10]
+	mi := &file_athena_v1_record_types_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1109,7 +1416,7 @@ func (x *RecordTypeAccess) String() string {
 func (*RecordTypeAccess) ProtoMessage() {}
 
 func (x *RecordTypeAccess) ProtoReflect() protoreflect.Message {
-	mi := &file_athena_v1_record_types_proto_msgTypes[10]
+	mi := &file_athena_v1_record_types_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1122,7 +1429,7 @@ func (x *RecordTypeAccess) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RecordTypeAccess.ProtoReflect.Descriptor instead.
 func (*RecordTypeAccess) Descriptor() ([]byte, []int) {
-	return file_athena_v1_record_types_proto_rawDescGZIP(), []int{10}
+	return file_athena_v1_record_types_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *RecordTypeAccess) GetActions() []string {
@@ -1151,7 +1458,7 @@ type ListRecordTypesRequest struct {
 
 func (x *ListRecordTypesRequest) Reset() {
 	*x = ListRecordTypesRequest{}
-	mi := &file_athena_v1_record_types_proto_msgTypes[11]
+	mi := &file_athena_v1_record_types_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1163,7 +1470,7 @@ func (x *ListRecordTypesRequest) String() string {
 func (*ListRecordTypesRequest) ProtoMessage() {}
 
 func (x *ListRecordTypesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_athena_v1_record_types_proto_msgTypes[11]
+	mi := &file_athena_v1_record_types_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1176,7 +1483,7 @@ func (x *ListRecordTypesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListRecordTypesRequest.ProtoReflect.Descriptor instead.
 func (*ListRecordTypesRequest) Descriptor() ([]byte, []int) {
-	return file_athena_v1_record_types_proto_rawDescGZIP(), []int{11}
+	return file_athena_v1_record_types_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *ListRecordTypesRequest) GetViewScopeRecordId() string {
@@ -1195,7 +1502,7 @@ type ListRecordTypesResponse struct {
 
 func (x *ListRecordTypesResponse) Reset() {
 	*x = ListRecordTypesResponse{}
-	mi := &file_athena_v1_record_types_proto_msgTypes[12]
+	mi := &file_athena_v1_record_types_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1207,7 +1514,7 @@ func (x *ListRecordTypesResponse) String() string {
 func (*ListRecordTypesResponse) ProtoMessage() {}
 
 func (x *ListRecordTypesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_athena_v1_record_types_proto_msgTypes[12]
+	mi := &file_athena_v1_record_types_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1220,7 +1527,7 @@ func (x *ListRecordTypesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListRecordTypesResponse.ProtoReflect.Descriptor instead.
 func (*ListRecordTypesResponse) Descriptor() ([]byte, []int) {
-	return file_athena_v1_record_types_proto_rawDescGZIP(), []int{12}
+	return file_athena_v1_record_types_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *ListRecordTypesResponse) GetRecordTypes() []*RecordType {
@@ -1254,7 +1561,7 @@ type SaveRecordTypeRequest struct {
 
 func (x *SaveRecordTypeRequest) Reset() {
 	*x = SaveRecordTypeRequest{}
-	mi := &file_athena_v1_record_types_proto_msgTypes[13]
+	mi := &file_athena_v1_record_types_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1266,7 +1573,7 @@ func (x *SaveRecordTypeRequest) String() string {
 func (*SaveRecordTypeRequest) ProtoMessage() {}
 
 func (x *SaveRecordTypeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_athena_v1_record_types_proto_msgTypes[13]
+	mi := &file_athena_v1_record_types_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1279,7 +1586,7 @@ func (x *SaveRecordTypeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveRecordTypeRequest.ProtoReflect.Descriptor instead.
 func (*SaveRecordTypeRequest) Descriptor() ([]byte, []int) {
-	return file_athena_v1_record_types_proto_rawDescGZIP(), []int{13}
+	return file_athena_v1_record_types_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *SaveRecordTypeRequest) GetRecordType() *RecordType {
@@ -1327,7 +1634,7 @@ type PlanRecordTypeSaveRequest struct {
 
 func (x *PlanRecordTypeSaveRequest) Reset() {
 	*x = PlanRecordTypeSaveRequest{}
-	mi := &file_athena_v1_record_types_proto_msgTypes[14]
+	mi := &file_athena_v1_record_types_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1339,7 +1646,7 @@ func (x *PlanRecordTypeSaveRequest) String() string {
 func (*PlanRecordTypeSaveRequest) ProtoMessage() {}
 
 func (x *PlanRecordTypeSaveRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_athena_v1_record_types_proto_msgTypes[14]
+	mi := &file_athena_v1_record_types_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1352,7 +1659,7 @@ func (x *PlanRecordTypeSaveRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlanRecordTypeSaveRequest.ProtoReflect.Descriptor instead.
 func (*PlanRecordTypeSaveRequest) Descriptor() ([]byte, []int) {
-	return file_athena_v1_record_types_proto_rawDescGZIP(), []int{14}
+	return file_athena_v1_record_types_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *PlanRecordTypeSaveRequest) GetRecordType() *RecordType {
@@ -1390,7 +1697,7 @@ type MigrationStep struct {
 
 func (x *MigrationStep) Reset() {
 	*x = MigrationStep{}
-	mi := &file_athena_v1_record_types_proto_msgTypes[15]
+	mi := &file_athena_v1_record_types_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1402,7 +1709,7 @@ func (x *MigrationStep) String() string {
 func (*MigrationStep) ProtoMessage() {}
 
 func (x *MigrationStep) ProtoReflect() protoreflect.Message {
-	mi := &file_athena_v1_record_types_proto_msgTypes[15]
+	mi := &file_athena_v1_record_types_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1415,7 +1722,7 @@ func (x *MigrationStep) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MigrationStep.ProtoReflect.Descriptor instead.
 func (*MigrationStep) Descriptor() ([]byte, []int) {
-	return file_athena_v1_record_types_proto_rawDescGZIP(), []int{15}
+	return file_athena_v1_record_types_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *MigrationStep) GetKind() string {
@@ -1471,7 +1778,7 @@ type PlanRecordTypeSaveResponse struct {
 
 func (x *PlanRecordTypeSaveResponse) Reset() {
 	*x = PlanRecordTypeSaveResponse{}
-	mi := &file_athena_v1_record_types_proto_msgTypes[16]
+	mi := &file_athena_v1_record_types_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1483,7 +1790,7 @@ func (x *PlanRecordTypeSaveResponse) String() string {
 func (*PlanRecordTypeSaveResponse) ProtoMessage() {}
 
 func (x *PlanRecordTypeSaveResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_athena_v1_record_types_proto_msgTypes[16]
+	mi := &file_athena_v1_record_types_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1496,7 +1803,7 @@ func (x *PlanRecordTypeSaveResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlanRecordTypeSaveResponse.ProtoReflect.Descriptor instead.
 func (*PlanRecordTypeSaveResponse) Descriptor() ([]byte, []int) {
-	return file_athena_v1_record_types_proto_rawDescGZIP(), []int{16}
+	return file_athena_v1_record_types_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *PlanRecordTypeSaveResponse) GetSteps() []*MigrationStep {
@@ -1524,7 +1831,7 @@ type SaveRecordTypeResponse struct {
 
 func (x *SaveRecordTypeResponse) Reset() {
 	*x = SaveRecordTypeResponse{}
-	mi := &file_athena_v1_record_types_proto_msgTypes[17]
+	mi := &file_athena_v1_record_types_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1536,7 +1843,7 @@ func (x *SaveRecordTypeResponse) String() string {
 func (*SaveRecordTypeResponse) ProtoMessage() {}
 
 func (x *SaveRecordTypeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_athena_v1_record_types_proto_msgTypes[17]
+	mi := &file_athena_v1_record_types_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1549,7 +1856,7 @@ func (x *SaveRecordTypeResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveRecordTypeResponse.ProtoReflect.Descriptor instead.
 func (*SaveRecordTypeResponse) Descriptor() ([]byte, []int) {
-	return file_athena_v1_record_types_proto_rawDescGZIP(), []int{17}
+	return file_athena_v1_record_types_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *SaveRecordTypeResponse) GetRecordType() *RecordType {
@@ -1579,7 +1886,7 @@ type DeleteRecordTypeRequest struct {
 
 func (x *DeleteRecordTypeRequest) Reset() {
 	*x = DeleteRecordTypeRequest{}
-	mi := &file_athena_v1_record_types_proto_msgTypes[18]
+	mi := &file_athena_v1_record_types_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1591,7 +1898,7 @@ func (x *DeleteRecordTypeRequest) String() string {
 func (*DeleteRecordTypeRequest) ProtoMessage() {}
 
 func (x *DeleteRecordTypeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_athena_v1_record_types_proto_msgTypes[18]
+	mi := &file_athena_v1_record_types_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1604,7 +1911,7 @@ func (x *DeleteRecordTypeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteRecordTypeRequest.ProtoReflect.Descriptor instead.
 func (*DeleteRecordTypeRequest) Descriptor() ([]byte, []int) {
-	return file_athena_v1_record_types_proto_rawDescGZIP(), []int{18}
+	return file_athena_v1_record_types_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *DeleteRecordTypeRequest) GetKey() string {
@@ -1636,7 +1943,7 @@ type DeleteRecordTypeResponse struct {
 
 func (x *DeleteRecordTypeResponse) Reset() {
 	*x = DeleteRecordTypeResponse{}
-	mi := &file_athena_v1_record_types_proto_msgTypes[19]
+	mi := &file_athena_v1_record_types_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1648,7 +1955,7 @@ func (x *DeleteRecordTypeResponse) String() string {
 func (*DeleteRecordTypeResponse) ProtoMessage() {}
 
 func (x *DeleteRecordTypeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_athena_v1_record_types_proto_msgTypes[19]
+	mi := &file_athena_v1_record_types_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1661,7 +1968,7 @@ func (x *DeleteRecordTypeResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteRecordTypeResponse.ProtoReflect.Descriptor instead.
 func (*DeleteRecordTypeResponse) Descriptor() ([]byte, []int) {
-	return file_athena_v1_record_types_proto_rawDescGZIP(), []int{19}
+	return file_athena_v1_record_types_proto_rawDescGZIP(), []int{22}
 }
 
 var File_athena_v1_record_types_proto protoreflect.FileDescriptor
@@ -1671,7 +1978,7 @@ const file_athena_v1_record_types_proto_rawDesc = "" +
 	"\x1cathena/v1/record_types.proto\x12\tathena.v1\x1a\x17athena/v1/records.proto\"7\n" +
 	"\tEnumValue\x12\x14\n" +
 	"\x05value\x18\x01 \x01(\tR\x05value\x12\x14\n" +
-	"\x05label\x18\x02 \x01(\tR\x05label\"\x94\x06\n" +
+	"\x05label\x18\x02 \x01(\tR\x05label\"\xd7\x06\n" +
 	"\x0fRecordTypeField\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05label\x18\x02 \x01(\tR\x05label\x12\x12\n" +
@@ -1704,8 +2011,37 @@ const file_athena_v1_record_types_proto_rawDesc = "" +
 	"\bvalidate\x18\x18 \x01(\tR\bvalidate\x12\x1d\n" +
 	"\n" +
 	"depends_on\x18\x19 \x01(\tR\tdependsOn\x12)\n" +
-	"\x10permission_level\x18\x1a \x01(\x05R\x0fpermissionLevelB\b\n" +
-	"\x06_scale\"\xd4\x06\n" +
+	"\x10permission_level\x18\x1a \x01(\x05R\x0fpermissionLevel\x12-\n" +
+	"\x06rollup\x18\x1b \x01(\v2\x15.athena.v1.RollupSpecR\x06rollup\x12\x12\n" +
+	"\x04live\x18\x1c \x01(\bR\x04liveB\b\n" +
+	"\x06_scale\"\xa2\x01\n" +
+	"\n" +
+	"RollupSpec\x123\n" +
+	"\x16source_record_type_key\x18\x01 \x01(\tR\x13sourceRecordTypeKey\x12\x1d\n" +
+	"\n" +
+	"link_field\x18\x02 \x01(\tR\tlinkField\x12#\n" +
+	"\rmeasure_field\x18\x03 \x01(\tR\fmeasureField\x12\x1b\n" +
+	"\tcap_field\x18\x04 \x01(\tR\bcapField\"\xd7\x02\n" +
+	"\fRecordAction\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05label\x18\x02 \x01(\tR\x05label\x12\x12\n" +
+	"\x04icon\x18\x03 \x01(\tR\x04icon\x125\n" +
+	"\x17creates_record_type_key\x18\x04 \x01(\tR\x14createsRecordTypeKey\x12\x1d\n" +
+	"\n" +
+	"link_field\x18\x05 \x01(\tR\tlinkField\x124\n" +
+	"\x06fields\x18\x06 \x03(\v2\x1c.athena.v1.RecordActionFieldR\x06fields\x12\x16\n" +
+	"\x06submit\x18\a \x01(\bR\x06submit\x12\x1d\n" +
+	"\n" +
+	"visible_if\x18\b \x01(\tR\tvisibleIf\x12\x1f\n" +
+	"\vdisabled_if\x18\t \x01(\tR\n" +
+	"disabledIf\x12'\n" +
+	"\x0fdisabled_reason\x18\n" +
+	" \x01(\tR\x0edisabledReason\"\x91\x01\n" +
+	"\x11RecordActionField\x12!\n" +
+	"\ftarget_field\x18\x01 \x01(\tR\vtargetField\x12\x14\n" +
+	"\x05label\x18\x02 \x01(\tR\x05label\x12-\n" +
+	"\x12default_expression\x18\x03 \x01(\tR\x11defaultExpression\x12\x14\n" +
+	"\x05fixed\x18\x04 \x01(\bR\x05fixed\"\x87\a\n" +
 	"\n" +
 	"RecordType\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
@@ -1738,7 +2074,8 @@ const file_athena_v1_record_types_proto_rawDesc = "" +
 	"\vgroup_label\x18\x18 \x01(\tR\n" +
 	"groupLabel\x12\x1f\n" +
 	"\vscope_reach\x18\x19 \x01(\tR\n" +
-	"scopeReach\"@\n" +
+	"scopeReach\x121\n" +
+	"\aactions\x18\x1a \x03(\v2\x17.athena.v1.RecordActionR\aactions\"@\n" +
 	"\n" +
 	"FormLayout\x122\n" +
 	"\bsections\x18\x01 \x03(\v2\x16.athena.v1.FormSectionR\bsections\"\xb0\x01\n" +
@@ -1824,64 +2161,70 @@ func file_athena_v1_record_types_proto_rawDescGZIP() []byte {
 	return file_athena_v1_record_types_proto_rawDescData
 }
 
-var file_athena_v1_record_types_proto_msgTypes = make([]protoimpl.MessageInfo, 21)
+var file_athena_v1_record_types_proto_msgTypes = make([]protoimpl.MessageInfo, 24)
 var file_athena_v1_record_types_proto_goTypes = []any{
 	(*EnumValue)(nil),                  // 0: athena.v1.EnumValue
 	(*RecordTypeField)(nil),            // 1: athena.v1.RecordTypeField
-	(*RecordType)(nil),                 // 2: athena.v1.RecordType
-	(*FormLayout)(nil),                 // 3: athena.v1.FormLayout
-	(*FormSection)(nil),                // 4: athena.v1.FormSection
-	(*FormLayoutItem)(nil),             // 5: athena.v1.FormLayoutItem
-	(*FormFieldItem)(nil),              // 6: athena.v1.FormFieldItem
-	(*FormTextBlock)(nil),              // 7: athena.v1.FormTextBlock
-	(*FormImageBlock)(nil),             // 8: athena.v1.FormImageBlock
-	(*FormArtBlock)(nil),               // 9: athena.v1.FormArtBlock
-	(*RecordTypeAccess)(nil),           // 10: athena.v1.RecordTypeAccess
-	(*ListRecordTypesRequest)(nil),     // 11: athena.v1.ListRecordTypesRequest
-	(*ListRecordTypesResponse)(nil),    // 12: athena.v1.ListRecordTypesResponse
-	(*SaveRecordTypeRequest)(nil),      // 13: athena.v1.SaveRecordTypeRequest
-	(*PlanRecordTypeSaveRequest)(nil),  // 14: athena.v1.PlanRecordTypeSaveRequest
-	(*MigrationStep)(nil),              // 15: athena.v1.MigrationStep
-	(*PlanRecordTypeSaveResponse)(nil), // 16: athena.v1.PlanRecordTypeSaveResponse
-	(*SaveRecordTypeResponse)(nil),     // 17: athena.v1.SaveRecordTypeResponse
-	(*DeleteRecordTypeRequest)(nil),    // 18: athena.v1.DeleteRecordTypeRequest
-	(*DeleteRecordTypeResponse)(nil),   // 19: athena.v1.DeleteRecordTypeResponse
-	nil,                                // 20: athena.v1.SaveRecordTypeRequest.BackfillsEntry
-	(*FieldValue)(nil),                 // 21: athena.v1.FieldValue
+	(*RollupSpec)(nil),                 // 2: athena.v1.RollupSpec
+	(*RecordAction)(nil),               // 3: athena.v1.RecordAction
+	(*RecordActionField)(nil),          // 4: athena.v1.RecordActionField
+	(*RecordType)(nil),                 // 5: athena.v1.RecordType
+	(*FormLayout)(nil),                 // 6: athena.v1.FormLayout
+	(*FormSection)(nil),                // 7: athena.v1.FormSection
+	(*FormLayoutItem)(nil),             // 8: athena.v1.FormLayoutItem
+	(*FormFieldItem)(nil),              // 9: athena.v1.FormFieldItem
+	(*FormTextBlock)(nil),              // 10: athena.v1.FormTextBlock
+	(*FormImageBlock)(nil),             // 11: athena.v1.FormImageBlock
+	(*FormArtBlock)(nil),               // 12: athena.v1.FormArtBlock
+	(*RecordTypeAccess)(nil),           // 13: athena.v1.RecordTypeAccess
+	(*ListRecordTypesRequest)(nil),     // 14: athena.v1.ListRecordTypesRequest
+	(*ListRecordTypesResponse)(nil),    // 15: athena.v1.ListRecordTypesResponse
+	(*SaveRecordTypeRequest)(nil),      // 16: athena.v1.SaveRecordTypeRequest
+	(*PlanRecordTypeSaveRequest)(nil),  // 17: athena.v1.PlanRecordTypeSaveRequest
+	(*MigrationStep)(nil),              // 18: athena.v1.MigrationStep
+	(*PlanRecordTypeSaveResponse)(nil), // 19: athena.v1.PlanRecordTypeSaveResponse
+	(*SaveRecordTypeResponse)(nil),     // 20: athena.v1.SaveRecordTypeResponse
+	(*DeleteRecordTypeRequest)(nil),    // 21: athena.v1.DeleteRecordTypeRequest
+	(*DeleteRecordTypeResponse)(nil),   // 22: athena.v1.DeleteRecordTypeResponse
+	nil,                                // 23: athena.v1.SaveRecordTypeRequest.BackfillsEntry
+	(*FieldValue)(nil),                 // 24: athena.v1.FieldValue
 }
 var file_athena_v1_record_types_proto_depIdxs = []int32{
 	0,  // 0: athena.v1.RecordTypeField.enum_values:type_name -> athena.v1.EnumValue
-	1,  // 1: athena.v1.RecordType.fields:type_name -> athena.v1.RecordTypeField
-	10, // 2: athena.v1.RecordType.access:type_name -> athena.v1.RecordTypeAccess
-	3,  // 3: athena.v1.RecordType.layout:type_name -> athena.v1.FormLayout
-	4,  // 4: athena.v1.FormLayout.sections:type_name -> athena.v1.FormSection
-	5,  // 5: athena.v1.FormSection.items:type_name -> athena.v1.FormLayoutItem
-	6,  // 6: athena.v1.FormLayoutItem.field:type_name -> athena.v1.FormFieldItem
-	7,  // 7: athena.v1.FormLayoutItem.text:type_name -> athena.v1.FormTextBlock
-	8,  // 8: athena.v1.FormLayoutItem.image:type_name -> athena.v1.FormImageBlock
-	9,  // 9: athena.v1.FormLayoutItem.art:type_name -> athena.v1.FormArtBlock
-	2,  // 10: athena.v1.ListRecordTypesResponse.record_types:type_name -> athena.v1.RecordType
-	2,  // 11: athena.v1.SaveRecordTypeRequest.record_type:type_name -> athena.v1.RecordType
-	20, // 12: athena.v1.SaveRecordTypeRequest.backfills:type_name -> athena.v1.SaveRecordTypeRequest.BackfillsEntry
-	2,  // 13: athena.v1.SaveRecordTypeRequest.parent:type_name -> athena.v1.RecordType
-	2,  // 14: athena.v1.PlanRecordTypeSaveRequest.record_type:type_name -> athena.v1.RecordType
-	15, // 15: athena.v1.PlanRecordTypeSaveResponse.steps:type_name -> athena.v1.MigrationStep
-	2,  // 16: athena.v1.SaveRecordTypeResponse.record_type:type_name -> athena.v1.RecordType
-	2,  // 17: athena.v1.SaveRecordTypeResponse.parent:type_name -> athena.v1.RecordType
-	21, // 18: athena.v1.SaveRecordTypeRequest.BackfillsEntry.value:type_name -> athena.v1.FieldValue
-	11, // 19: athena.v1.RecordTypeService.ListRecordTypes:input_type -> athena.v1.ListRecordTypesRequest
-	14, // 20: athena.v1.RecordTypeService.PlanRecordTypeSave:input_type -> athena.v1.PlanRecordTypeSaveRequest
-	13, // 21: athena.v1.RecordTypeService.SaveRecordType:input_type -> athena.v1.SaveRecordTypeRequest
-	18, // 22: athena.v1.RecordTypeService.DeleteRecordType:input_type -> athena.v1.DeleteRecordTypeRequest
-	12, // 23: athena.v1.RecordTypeService.ListRecordTypes:output_type -> athena.v1.ListRecordTypesResponse
-	16, // 24: athena.v1.RecordTypeService.PlanRecordTypeSave:output_type -> athena.v1.PlanRecordTypeSaveResponse
-	17, // 25: athena.v1.RecordTypeService.SaveRecordType:output_type -> athena.v1.SaveRecordTypeResponse
-	19, // 26: athena.v1.RecordTypeService.DeleteRecordType:output_type -> athena.v1.DeleteRecordTypeResponse
-	23, // [23:27] is the sub-list for method output_type
-	19, // [19:23] is the sub-list for method input_type
-	19, // [19:19] is the sub-list for extension type_name
-	19, // [19:19] is the sub-list for extension extendee
-	0,  // [0:19] is the sub-list for field type_name
+	2,  // 1: athena.v1.RecordTypeField.rollup:type_name -> athena.v1.RollupSpec
+	4,  // 2: athena.v1.RecordAction.fields:type_name -> athena.v1.RecordActionField
+	1,  // 3: athena.v1.RecordType.fields:type_name -> athena.v1.RecordTypeField
+	13, // 4: athena.v1.RecordType.access:type_name -> athena.v1.RecordTypeAccess
+	6,  // 5: athena.v1.RecordType.layout:type_name -> athena.v1.FormLayout
+	3,  // 6: athena.v1.RecordType.actions:type_name -> athena.v1.RecordAction
+	7,  // 7: athena.v1.FormLayout.sections:type_name -> athena.v1.FormSection
+	8,  // 8: athena.v1.FormSection.items:type_name -> athena.v1.FormLayoutItem
+	9,  // 9: athena.v1.FormLayoutItem.field:type_name -> athena.v1.FormFieldItem
+	10, // 10: athena.v1.FormLayoutItem.text:type_name -> athena.v1.FormTextBlock
+	11, // 11: athena.v1.FormLayoutItem.image:type_name -> athena.v1.FormImageBlock
+	12, // 12: athena.v1.FormLayoutItem.art:type_name -> athena.v1.FormArtBlock
+	5,  // 13: athena.v1.ListRecordTypesResponse.record_types:type_name -> athena.v1.RecordType
+	5,  // 14: athena.v1.SaveRecordTypeRequest.record_type:type_name -> athena.v1.RecordType
+	23, // 15: athena.v1.SaveRecordTypeRequest.backfills:type_name -> athena.v1.SaveRecordTypeRequest.BackfillsEntry
+	5,  // 16: athena.v1.SaveRecordTypeRequest.parent:type_name -> athena.v1.RecordType
+	5,  // 17: athena.v1.PlanRecordTypeSaveRequest.record_type:type_name -> athena.v1.RecordType
+	18, // 18: athena.v1.PlanRecordTypeSaveResponse.steps:type_name -> athena.v1.MigrationStep
+	5,  // 19: athena.v1.SaveRecordTypeResponse.record_type:type_name -> athena.v1.RecordType
+	5,  // 20: athena.v1.SaveRecordTypeResponse.parent:type_name -> athena.v1.RecordType
+	24, // 21: athena.v1.SaveRecordTypeRequest.BackfillsEntry.value:type_name -> athena.v1.FieldValue
+	14, // 22: athena.v1.RecordTypeService.ListRecordTypes:input_type -> athena.v1.ListRecordTypesRequest
+	17, // 23: athena.v1.RecordTypeService.PlanRecordTypeSave:input_type -> athena.v1.PlanRecordTypeSaveRequest
+	16, // 24: athena.v1.RecordTypeService.SaveRecordType:input_type -> athena.v1.SaveRecordTypeRequest
+	21, // 25: athena.v1.RecordTypeService.DeleteRecordType:input_type -> athena.v1.DeleteRecordTypeRequest
+	15, // 26: athena.v1.RecordTypeService.ListRecordTypes:output_type -> athena.v1.ListRecordTypesResponse
+	19, // 27: athena.v1.RecordTypeService.PlanRecordTypeSave:output_type -> athena.v1.PlanRecordTypeSaveResponse
+	20, // 28: athena.v1.RecordTypeService.SaveRecordType:output_type -> athena.v1.SaveRecordTypeResponse
+	22, // 29: athena.v1.RecordTypeService.DeleteRecordType:output_type -> athena.v1.DeleteRecordTypeResponse
+	26, // [26:30] is the sub-list for method output_type
+	22, // [22:26] is the sub-list for method input_type
+	22, // [22:22] is the sub-list for extension type_name
+	22, // [22:22] is the sub-list for extension extendee
+	0,  // [0:22] is the sub-list for field type_name
 }
 
 func init() { file_athena_v1_record_types_proto_init() }
@@ -1891,7 +2234,7 @@ func file_athena_v1_record_types_proto_init() {
 	}
 	file_athena_v1_records_proto_init()
 	file_athena_v1_record_types_proto_msgTypes[1].OneofWrappers = []any{}
-	file_athena_v1_record_types_proto_msgTypes[5].OneofWrappers = []any{
+	file_athena_v1_record_types_proto_msgTypes[8].OneofWrappers = []any{
 		(*FormLayoutItem_Field)(nil),
 		(*FormLayoutItem_Text)(nil),
 		(*FormLayoutItem_Image)(nil),
@@ -1903,7 +2246,7 @@ func file_athena_v1_record_types_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_athena_v1_record_types_proto_rawDesc), len(file_athena_v1_record_types_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   21,
+			NumMessages:   24,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -589,6 +589,20 @@ func shiftDate(add func(time.Time, int64) (time.Time, error)) func(a, b ref.Val)
 	}
 }
 
+// daysBetween is the whole days from a to b: positive when b is later.
+func daysBetween(a, b ref.Val) ref.Val {
+	if isNull(a) || isNull(b) {
+		return celtypes.NullValue
+	}
+	from, okf := a.(celtypes.Timestamp)
+	to, okt := b.(celtypes.Timestamp)
+	if !okf || !okt {
+		return errFn("expected two dates")
+	}
+	day := func(t time.Time) time.Time { return time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, time.UTC) }
+	return celtypes.Int(int64(day(to.Time).Sub(day(from.Time)).Hours() / 24))
+}
+
 func functionOptions() []cel.EnvOption {
 	var opts []cel.EnvOption
 	fn := func(name string, binding cel.FunctionOpt, overloadOpts ...cel.FunctionOpt) {
@@ -624,6 +638,7 @@ func functionOptions() []cel.EnvOption {
 	fn("startsWith", cel.SingletonBinaryBinding(startsWith), cel.MemberOverload("starts_with_string", []*cel.Type{stringT, stringT}, boolT))
 	fn("matches", cel.SingletonBinaryBinding(matches), cel.MemberOverload("matches_string", []*cel.Type{stringT, stringT}, boolT))
 	fn("add_days", cel.SingletonBinaryBinding(shiftDate(addDays)), cel.Overload("add_days_date", []*cel.Type{dateT, intT}, dateT))
+	fn("days_between", cel.SingletonBinaryBinding(daysBetween), cel.Overload("days_between_date", []*cel.Type{dateT, dateT}, intT))
 	fn("add_months", cel.SingletonBinaryBinding(shiftDate(addMonths)), cel.Overload("add_months_date", []*cel.Type{dateT, intT}, dateT))
 	return opts
 }

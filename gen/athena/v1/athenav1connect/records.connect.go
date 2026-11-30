@@ -61,6 +61,9 @@ const (
 	// RecordServiceEvaluateExpressionProcedure is the procedure name of the RecordService's
 	// EvaluateExpression RPC.
 	RecordServiceEvaluateExpressionProcedure = "/athena.v1.RecordService/EvaluateExpression"
+	// RecordServiceRunRecordActionProcedure is the procedure name of the RecordService's
+	// RunRecordAction RPC.
+	RecordServiceRunRecordActionProcedure = "/athena.v1.RecordService/RunRecordAction"
 )
 
 var (
@@ -169,6 +172,13 @@ var (
 			Procedure:  RecordServiceEvaluateExpressionProcedure,
 		}
 	})
+	recordServiceRunRecordActionSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_athena_v1_records_proto.Services().ByName("RecordService").Methods().ByName("RunRecordAction"),
+			Procedure:  RecordServiceRunRecordActionProcedure,
+		}
+	})
 )
 
 // RecordServiceClient is a client for the athena.v1.RecordService service.
@@ -210,6 +220,11 @@ type RecordServiceClient interface {
 	// EvaluateExpression type-checks an expression against a Record Type and,
 	// when a Record ID is given, evaluates it for that Record.
 	EvaluateExpression(context.Context, *v1.EvaluateExpressionRequest) (*v1.EvaluateExpressionResponse, error)
+	// RunRecordAction runs one of the Record Type's actions on a Record: it
+	// creates the linked Record, fills the link, and submits it when the action
+	// says so. A refused submit leaves no draft behind. A repeat with the same
+	// operation_id returns the first result. ADR-0037, Proposed.
+	RunRecordAction(context.Context, *v1.RunRecordActionRequest) (*v1.RunRecordActionResponse, error)
 }
 
 // NewRecordServiceClient constructs a client for the athena.v1.RecordService service. Multiple
@@ -257,6 +272,11 @@ type RecordServiceHandler interface {
 	// EvaluateExpression type-checks an expression against a Record Type and,
 	// when a Record ID is given, evaluates it for that Record.
 	EvaluateExpression(context.Context, *v1.EvaluateExpressionRequest) (*v1.EvaluateExpressionResponse, error)
+	// RunRecordAction runs one of the Record Type's actions on a Record: it
+	// creates the linked Record, fills the link, and submits it when the action
+	// says so. A refused submit leaves no draft behind. A repeat with the same
+	// operation_id returns the first result. ADR-0037, Proposed.
+	RunRecordAction(context.Context, *v1.RunRecordActionRequest) (*v1.RunRecordActionResponse, error)
 }
 
 // RegisterRecordServiceHandler registers svc as the athena.v1.RecordService implementation on
@@ -279,6 +299,7 @@ func RegisterRecordServiceHandler(server *connect.Server, svc RecordServiceHandl
 		connect.Method{Spec: recordServiceListRecordActivitySpec(), Handler: adapter.listRecordActivity},
 		connect.Method{Spec: recordServicePreviewRecordSpec(), Handler: adapter.previewRecord},
 		connect.Method{Spec: recordServiceEvaluateExpressionSpec(), Handler: adapter.evaluateExpression},
+		connect.Method{Spec: recordServiceRunRecordActionSpec(), Handler: adapter.runRecordAction},
 	)
 }
 
@@ -343,6 +364,10 @@ func (UnimplementedRecordServiceHandler) PreviewRecord(context.Context, *v1.Prev
 
 func (UnimplementedRecordServiceHandler) EvaluateExpression(context.Context, *v1.EvaluateExpressionRequest) (*v1.EvaluateExpressionResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "athena.v1.RecordService.EvaluateExpression is not implemented")
+}
+
+func (UnimplementedRecordServiceHandler) RunRecordAction(context.Context, *v1.RunRecordActionRequest) (*v1.RunRecordActionResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "athena.v1.RecordService.RunRecordAction is not implemented")
 }
 
 type recordServiceClient struct {
@@ -464,6 +489,14 @@ func (c *recordServiceClient) PreviewRecord(ctx context.Context, req *v1.Preview
 func (c *recordServiceClient) EvaluateExpression(ctx context.Context, req *v1.EvaluateExpressionRequest) (*v1.EvaluateExpressionResponse, error) {
 	var res v1.EvaluateExpressionResponse
 	if err := c.client.CallUnary(ctx, recordServiceEvaluateExpressionSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *recordServiceClient) RunRecordAction(ctx context.Context, req *v1.RunRecordActionRequest) (*v1.RunRecordActionResponse, error) {
+	var res v1.RunRecordActionResponse
+	if err := c.client.CallUnary(ctx, recordServiceRunRecordActionSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -645,6 +678,18 @@ func (h recordServiceHandler) evaluateExpression(ctx context.Context, _ connect.
 		return err
 	}
 	res, err := h.svc.EvaluateExpression(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h recordServiceHandler) runRecordAction(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.RunRecordActionRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.RunRecordAction(ctx, &req)
 	if err != nil {
 		return err
 	}

@@ -10,7 +10,76 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file athena/v1/records.proto.
  */
 export const file_athena_v1_records: GenFile = /*@__PURE__*/
-  fileDesc("ChdhdGhlbmEvdjEvcmVjb3Jkcy5wcm90bxIJYXRoZW5hLnYxIoYBCgpGaWVsZFZhbHVlEhYKDHN0cmluZ192YWx1ZRgBIAEoCUgAEhQKCmJvb2xfdmFsdWUYAiABKAhIABIUCgpudWxsX3ZhbHVlGAMgASgISAASLAoLaW1hZ2VfdmFsdWUYBCABKAsyFS5hdGhlbmEudjEuSW1hZ2VWYWx1ZUgAQgYKBGtpbmQiOgoKSW1hZ2VWYWx1ZRIMCgRwYXRoGAEgASgJEgwKBGhhc2gYAiABKAkSEAoIYWx0X3RleHQYAyABKAki5wMKBlJlY29yZBIKCgJpZBgBIAEoCRIQCghyZXZpc2lvbhgCIAEoAxItCgZ2YWx1ZXMYAyADKAsyHS5hdGhlbmEudjEuUmVjb3JkLlZhbHVlc0VudHJ5EhIKCmNyZWF0ZWRfYXQYBCABKAkSEgoKdXBkYXRlZF9hdBgFIAEoCRISCgpjcmVhdGVkX2J5GAYgASgJEhMKC21vZGlmaWVkX2J5GAcgASgJEg0KBW93bmVyGAggASgJEhMKC2RlZl92ZXJzaW9uGAkgASgDEhIKCnJlcXVlc3RfaWQYCiABKAkSEQoJcGFyZW50X2lkGAsgASgJEgsKA2lkeBgMIAEoAxIQCghkb2NzdGF0ZRgNIAEoBRIMCgRuYW1lGA4gASgJEhQKDGFtZW5kZWRfZnJvbRgPIAEoCRIWCg50cmVlX3BhcmVudF9pZBgQIAEoCRISCgp0cmVlX2RlcHRoGBEgASgDEhEKCXRyZWVfcGF0aBgSIAEoCRIWCg5lZmZlY3RpdmVfZnJvbRgTIAEoCRIUCgxlZmZlY3RpdmVfdG8YFCABKAkaRAoLVmFsdWVzRW50cnkSCwoDa2V5GAEgASgJEiQKBXZhbHVlGAIgASgLMhUuYXRoZW5hLnYxLkZpZWxkVmFsdWU6AjgBIsoBChJMaXN0UmVjb3Jkc1JlcXVlc3QSFwoPcmVjb3JkX3R5cGVfa2V5GAEgASgJEhEKCXBhZ2Vfc2l6ZRgCIAEoBRISCgpwYWdlX3Rva2VuGAMgASgJEhEKCXBhcmVudF9pZBgEIAEoCRIOCgZmaWx0ZXIYBSABKAkSDQoFYXNfb2YYBiABKAkSDQoFcXVlcnkYByABKAkSFQoNaW5jbHVkZV90b3RhbBgIIAEoCBIcChR2aWV3X3Njb3BlX3JlY29yZF9pZBgJIAEoCSJhChNMaXN0UmVjb3Jkc1Jlc3BvbnNlEiIKB3JlY29yZHMYASADKAsyES5hdGhlbmEudjEuUmVjb3JkEhcKD25leHRfcGFnZV90b2tlbhgCIAEoCRINCgV0b3RhbBgDIAEoAyI3ChBHZXRSZWNvcmRSZXF1ZXN0EhcKD3JlY29yZF90eXBlX2tleRgBIAEoCRIKCgJpZBgCIAEoCSI2ChFHZXRSZWNvcmRSZXNwb25zZRIhCgZyZWNvcmQYASABKAsyES5hdGhlbmEudjEuUmVjb3JkIv8BChNDcmVhdGVSZWNvcmRSZXF1ZXN0EhcKD3JlY29yZF90eXBlX2tleRgBIAEoCRI6CgZ2YWx1ZXMYAiADKAsyKi5hdGhlbmEudjEuQ3JlYXRlUmVjb3JkUmVxdWVzdC5WYWx1ZXNFbnRyeRIRCglwYXJlbnRfaWQYAyABKAkSDAoEbmFtZRgEIAEoCRIWCg5lZmZlY3RpdmVfZnJvbRgFIAEoCRIUCgxlZmZlY3RpdmVfdG8YBiABKAkaRAoLVmFsdWVzRW50cnkSCwoDa2V5GAEgASgJEiQKBXZhbHVlGAIgASgLMhUuYXRoZW5hLnYxLkZpZWxkVmFsdWU6AjgBIjkKFENyZWF0ZVJlY29yZFJlc3BvbnNlEiEKBnJlY29yZBgBIAEoCzIRLmF0aGVuYS52MS5SZWNvcmQi4wIKE1VwZGF0ZVJlY29yZFJlcXVlc3QSFwoPcmVjb3JkX3R5cGVfa2V5GAEgASgJEgoKAmlkGAIgASgJEhkKEWV4cGVjdGVkX3JldmlzaW9uGAMgASgDEjoKBnZhbHVlcxgEIAMoCzIqLmF0aGVuYS52MS5VcGRhdGVSZWNvcmRSZXF1ZXN0LlZhbHVlc0VudHJ5EhsKDnRyZWVfcGFyZW50X2lkGAUgASgJSACIAQESGwoOZWZmZWN0aXZlX2Zyb20YBiABKAlIAYgBARIZCgxlZmZlY3RpdmVfdG8YByABKAlIAogBARpECgtWYWx1ZXNFbnRyeRILCgNrZXkYASABKAkSJAoFdmFsdWUYAiABKAsyFS5hdGhlbmEudjEuRmllbGRWYWx1ZToCOAFCEQoPX3RyZWVfcGFyZW50X2lkQhEKD19lZmZlY3RpdmVfZnJvbUIPCg1fZWZmZWN0aXZlX3RvIjkKFFVwZGF0ZVJlY29yZFJlc3BvbnNlEiEKBnJlY29yZBgBIAEoCzIRLmF0aGVuYS52MS5SZWNvcmQiVQoTRGVsZXRlUmVjb3JkUmVxdWVzdBIXCg9yZWNvcmRfdHlwZV9rZXkYASABKAkSCgoCaWQYAiABKAkSGQoRZXhwZWN0ZWRfcmV2aXNpb24YAyABKAMiFgoURGVsZXRlUmVjb3JkUmVzcG9uc2UiPwoYTGlzdFJlY29yZEhpc3RvcnlSZXF1ZXN0EhcKD3JlY29yZF90eXBlX2tleRgBIAEoCRIKCgJpZBgCIAEoCSJ4CgtGaWVsZENoYW5nZRINCgVmaWVsZBgBIAEoCRIWCglvbGRfdmFsdWUYAiABKAlIAIgBARIWCgluZXdfdmFsdWUYAyABKAlIAYgBARIOCgZtYXNrZWQYBCABKAhCDAoKX29sZF92YWx1ZUIMCgpfbmV3X3ZhbHVlIsoBCgtSZWNvcmRFdmVudBIOCgZhY3Rpb24YASABKAkSEAoIcmV2aXNpb24YAiABKAMSFgoOY2hhbmdlZF9maWVsZHMYAyADKAkSDQoFYWN0b3IYBCABKAkSCgoCYXQYBSABKAkSJwoHY2hhbmdlcxgGIAMoCzIWLmF0aGVuYS52MS5GaWVsZENoYW5nZRISCgpyZXF1ZXN0X2lkGAcgASgJEg4KBnNvdXJjZRgIIAEoCRILCgNzZXEYCSABKAMSDAoEaGFzaBgKIAEoCSJDChlMaXN0UmVjb3JkSGlzdG9yeVJlc3BvbnNlEiYKBmV2ZW50cxgBIAMoCzIWLmF0aGVuYS52MS5SZWNvcmRFdmVudCJzChNTdWJtaXRSZWNvcmRSZXF1ZXN0EhcKD3JlY29yZF90eXBlX2tleRgBIAEoCRIKCgJpZBgCIAEoCRIZChFleHBlY3RlZF9yZXZpc2lvbhgDIAEoAxIcChRwb3N0aW5nX3ByZXZpZXdfaGFzaBgEIAEoCSI5ChRTdWJtaXRSZWNvcmRSZXNwb25zZRIhCgZyZWNvcmQYASABKAsyES5hdGhlbmEudjEuUmVjb3JkIlUKE0NhbmNlbFJlY29yZFJlcXVlc3QSFwoPcmVjb3JkX3R5cGVfa2V5GAEgASgJEgoKAmlkGAIgASgJEhkKEWV4cGVjdGVkX3JldmlzaW9uGAMgASgDIjkKFENhbmNlbFJlY29yZFJlc3BvbnNlEiEKBnJlY29yZBgBIAEoCzIRLmF0aGVuYS52MS5SZWNvcmQiVAoSQW1lbmRSZWNvcmRSZXF1ZXN0EhcKD3JlY29yZF90eXBlX2tleRgBIAEoCRIKCgJpZBgCIAEoCRIZChFleHBlY3RlZF9yZXZpc2lvbhgDIAEoAyI4ChNBbWVuZFJlY29yZFJlc3BvbnNlEiEKBnJlY29yZBgBIAEoCzIRLmF0aGVuYS52MS5SZWNvcmQiQAoZTGlzdFJlY29yZFZlcnNpb25zUmVxdWVzdBIXCg9yZWNvcmRfdHlwZV9rZXkYASABKAkSCgoCaWQYAiABKAkijgEKDVJlY29yZFZlcnNpb24SDwoHdmVyc2lvbhgBIAEoAxIQCghyZXZpc2lvbhgCIAEoAxINCgVldmVudBgDIAEoCRIQCghkb2NzdGF0ZRgEIAEoBRIQCghzbmFwc2hvdBgFIAEoCRIMCgRkaWZmGAYgASgJEg0KBWFjdG9yGAcgASgJEgoKAmF0GAggASgJIkgKGkxpc3RSZWNvcmRWZXJzaW9uc1Jlc3BvbnNlEioKCHZlcnNpb25zGAEgAygLMhguYXRoZW5hLnYxLlJlY29yZFZlcnNpb24iQAoZTGlzdFJlY29yZEFjdGl2aXR5UmVxdWVzdBIXCg9yZWNvcmRfdHlwZV9rZXkYASABKAkSCgoCaWQYAiABKAkiiwEKDUFjdGl2aXR5RXZlbnQSDQoFZXZlbnQYASABKAkSDQoFYWN0b3IYAiABKAkSEgoKZnJvbV9zdGF0ZRgDIAEoBRIQCgh0b19zdGF0ZRgEIAEoBRIWCg5jaGFuZ2VkX2ZpZWxkcxgFIAMoCRISCgpyZWxhdGVkX2lkGAYgASgJEgoKAmF0GAcgASgJIkYKGkxpc3RSZWNvcmRBY3Rpdml0eVJlc3BvbnNlEigKBmV2ZW50cxgBIAMoCzIYLmF0aGVuYS52MS5BY3Rpdml0eUV2ZW50IpABChRMb29rdXBSZWNvcmRzUmVxdWVzdBIXCg9yZWNvcmRfdHlwZV9rZXkYASABKAkSDQoFcXVlcnkYAiABKAkSEQoJcGFnZV9zaXplGAMgASgFEhIKCnBhZ2VfdG9rZW4YBCABKAkSCwoDaWRzGAUgAygJEhwKFHZpZXdfc2NvcGVfcmVjb3JkX2lkGAYgASgJIjYKCkxvb2t1cEl0ZW0SCgoCaWQYASABKAkSDQoFbGFiZWwYAiABKAkSDQoFc3RhdGUYAyABKAkiVgoVTG9va3VwUmVjb3Jkc1Jlc3BvbnNlEiQKBWl0ZW1zGAEgAygLMhUuYXRoZW5hLnYxLkxvb2t1cEl0ZW0SFwoPbmV4dF9wYWdlX3Rva2VuGAIgASgJIr4BChRQcmV2aWV3UmVjb3JkUmVxdWVzdBIXCg9yZWNvcmRfdHlwZV9rZXkYASABKAkSCgoCaWQYAiABKAkSOwoGdmFsdWVzGAMgAygLMisuYXRoZW5hLnYxLlByZXZpZXdSZWNvcmRSZXF1ZXN0LlZhbHVlc0VudHJ5GkQKC1ZhbHVlc0VudHJ5EgsKA2tleRgBIAEoCRIkCgV2YWx1ZRgCIAEoCzIVLmF0aGVuYS52MS5GaWVsZFZhbHVlOgI4ASJdCgpGaWVsZFN0YXRlEgsKA2tleRgBIAEoCRIQCghyZXF1aXJlZBgCIAEoCBIRCglyZWFkX29ubHkYAyABKAgSDgoGaGlkZGVuGAQgASgIEg0KBWVycm9yGAUgASgJIsgBChVQcmV2aWV3UmVjb3JkUmVzcG9uc2USQAoIY29tcHV0ZWQYASADKAsyLi5hdGhlbmEudjEuUHJldmlld1JlY29yZFJlc3BvbnNlLkNvbXB1dGVkRW50cnkSJQoGc3RhdGVzGAIgAygLMhUuYXRoZW5hLnYxLkZpZWxkU3RhdGUaRgoNQ29tcHV0ZWRFbnRyeRILCgNrZXkYASABKAkSJAoFdmFsdWUYAiABKAsyFS5hdGhlbmEudjEuRmllbGRWYWx1ZToCOAEiVAoZRXZhbHVhdGVFeHByZXNzaW9uUmVxdWVzdBIXCg9yZWNvcmRfdHlwZV9rZXkYASABKAkSEgoKZXhwcmVzc2lvbhgCIAEoCRIKCgJpZBgDIAEoCSK8AQoaRXZhbHVhdGVFeHByZXNzaW9uUmVzcG9uc2USEwoLcmVzdWx0X3R5cGUYASABKAkSFAoMZGVwZW5kZW5jaWVzGAIgAygJEhIKCnVzZXNfdG9kYXkYAyABKAgSEQoJZXZhbHVhdGVkGAQgASgIEg8KB2lzX251bGwYBSABKAgSDQoFdmFsdWUYBiABKAkSGAoQc3FsX3RyYW5zbGF0YWJsZRgHIAEoCBISCgpzcWxfcmVhc29uGAggASgJIrYBChdBZ2dyZWdhdGVSZWNvcmRzUmVxdWVzdBIXCg9yZWNvcmRfdHlwZV9rZXkYASABKAkSEwoLZ3JvdXBfZmllbGQYAiABKAkSDgoGYnVja2V0GAMgASgJEhUKDW1lYXN1cmVfZmllbGQYBCABKAkSDgoGZmlsdGVyGAUgASgJEgwKBGZyb20YBiABKAkSCgoCdG8YByABKAkSHAoUdmlld19zY29wZV9yZWNvcmRfaWQYCCABKAkiLwoOQWdncmVnYXRlUG9pbnQSDgoGYnVja2V0GAEgASgJEg0KBXZhbHVlGAIgASgJIkUKGEFnZ3JlZ2F0ZVJlY29yZHNSZXNwb25zZRIpCgZwb2ludHMYASADKAsyGS5hdGhlbmEudjEuQWdncmVnYXRlUG9pbnQylgoKDVJlY29yZFNlcnZpY2USTAoLTGlzdFJlY29yZHMSHS5hdGhlbmEudjEuTGlzdFJlY29yZHNSZXF1ZXN0Gh4uYXRoZW5hLnYxLkxpc3RSZWNvcmRzUmVzcG9uc2USWwoQQWdncmVnYXRlUmVjb3JkcxIiLmF0aGVuYS52MS5BZ2dyZWdhdGVSZWNvcmRzUmVxdWVzdBojLmF0aGVuYS52MS5BZ2dyZWdhdGVSZWNvcmRzUmVzcG9uc2USRgoJR2V0UmVjb3JkEhsuYXRoZW5hLnYxLkdldFJlY29yZFJlcXVlc3QaHC5hdGhlbmEudjEuR2V0UmVjb3JkUmVzcG9uc2USTwoMQ3JlYXRlUmVjb3JkEh4uYXRoZW5hLnYxLkNyZWF0ZVJlY29yZFJlcXVlc3QaHy5hdGhlbmEudjEuQ3JlYXRlUmVjb3JkUmVzcG9uc2USTwoMVXBkYXRlUmVjb3JkEh4uYXRoZW5hLnYxLlVwZGF0ZVJlY29yZFJlcXVlc3QaHy5hdGhlbmEudjEuVXBkYXRlUmVjb3JkUmVzcG9uc2USTwoMRGVsZXRlUmVjb3JkEh4uYXRoZW5hLnYxLkRlbGV0ZVJlY29yZFJlcXVlc3QaHy5hdGhlbmEudjEuRGVsZXRlUmVjb3JkUmVzcG9uc2USUgoNTG9va3VwUmVjb3JkcxIfLmF0aGVuYS52MS5Mb29rdXBSZWNvcmRzUmVxdWVzdBogLmF0aGVuYS52MS5Mb29rdXBSZWNvcmRzUmVzcG9uc2USXgoRTGlzdFJlY29yZEhpc3RvcnkSIy5hdGhlbmEudjEuTGlzdFJlY29yZEhpc3RvcnlSZXF1ZXN0GiQuYXRoZW5hLnYxLkxpc3RSZWNvcmRIaXN0b3J5UmVzcG9uc2USTwoMU3VibWl0UmVjb3JkEh4uYXRoZW5hLnYxLlN1Ym1pdFJlY29yZFJlcXVlc3QaHy5hdGhlbmEudjEuU3VibWl0UmVjb3JkUmVzcG9uc2USTwoMQ2FuY2VsUmVjb3JkEh4uYXRoZW5hLnYxLkNhbmNlbFJlY29yZFJlcXVlc3QaHy5hdGhlbmEudjEuQ2FuY2VsUmVjb3JkUmVzcG9uc2USTAoLQW1lbmRSZWNvcmQSHS5hdGhlbmEudjEuQW1lbmRSZWNvcmRSZXF1ZXN0Gh4uYXRoZW5hLnYxLkFtZW5kUmVjb3JkUmVzcG9uc2USYQoSTGlzdFJlY29yZFZlcnNpb25zEiQuYXRoZW5hLnYxLkxpc3RSZWNvcmRWZXJzaW9uc1JlcXVlc3QaJS5hdGhlbmEudjEuTGlzdFJlY29yZFZlcnNpb25zUmVzcG9uc2USYQoSTGlzdFJlY29yZEFjdGl2aXR5EiQuYXRoZW5hLnYxLkxpc3RSZWNvcmRBY3Rpdml0eVJlcXVlc3QaJS5hdGhlbmEudjEuTGlzdFJlY29yZEFjdGl2aXR5UmVzcG9uc2USUgoNUHJldmlld1JlY29yZBIfLmF0aGVuYS52MS5QcmV2aWV3UmVjb3JkUmVxdWVzdBogLmF0aGVuYS52MS5QcmV2aWV3UmVjb3JkUmVzcG9uc2USYQoSRXZhbHVhdGVFeHByZXNzaW9uEiQuYXRoZW5hLnYxLkV2YWx1YXRlRXhwcmVzc2lvblJlcXVlc3QaJS5hdGhlbmEudjEuRXZhbHVhdGVFeHByZXNzaW9uUmVzcG9uc2VCI1ohYXRoZW5hLWVycC9nZW4vYXRoZW5hL3YxO2F0aGVuYXYxYgZwcm90bzM");
+  fileDesc("ChdhdGhlbmEvdjEvcmVjb3Jkcy5wcm90bxIJYXRoZW5hLnYxIuwBChZSdW5SZWNvcmRBY3Rpb25SZXF1ZXN0EhcKD3JlY29yZF90eXBlX2tleRgBIAEoCRIKCgJpZBgCIAEoCRISCgphY3Rpb25fa2V5GAMgASgJEj0KBnZhbHVlcxgEIAMoCzItLmF0aGVuYS52MS5SdW5SZWNvcmRBY3Rpb25SZXF1ZXN0LlZhbHVlc0VudHJ5EhQKDG9wZXJhdGlvbl9pZBgFIAEoCRpECgtWYWx1ZXNFbnRyeRILCgNrZXkYASABKAkSJAoFdmFsdWUYAiABKAsyFS5hdGhlbmEudjEuRmllbGRWYWx1ZToCOAEiTgoXUnVuUmVjb3JkQWN0aW9uUmVzcG9uc2USIQoGcmVjb3JkGAEgASgLMhEuYXRoZW5hLnYxLlJlY29yZBIQCghyZXBsYXllZBgCIAEoCCKGAQoKRmllbGRWYWx1ZRIWCgxzdHJpbmdfdmFsdWUYASABKAlIABIUCgpib29sX3ZhbHVlGAIgASgISAASFAoKbnVsbF92YWx1ZRgDIAEoCEgAEiwKC2ltYWdlX3ZhbHVlGAQgASgLMhUuYXRoZW5hLnYxLkltYWdlVmFsdWVIAEIGCgRraW5kIjoKCkltYWdlVmFsdWUSDAoEcGF0aBgBIAEoCRIMCgRoYXNoGAIgASgJEhAKCGFsdF90ZXh0GAMgASgJIucDCgZSZWNvcmQSCgoCaWQYASABKAkSEAoIcmV2aXNpb24YAiABKAMSLQoGdmFsdWVzGAMgAygLMh0uYXRoZW5hLnYxLlJlY29yZC5WYWx1ZXNFbnRyeRISCgpjcmVhdGVkX2F0GAQgASgJEhIKCnVwZGF0ZWRfYXQYBSABKAkSEgoKY3JlYXRlZF9ieRgGIAEoCRITCgttb2RpZmllZF9ieRgHIAEoCRINCgVvd25lchgIIAEoCRITCgtkZWZfdmVyc2lvbhgJIAEoAxISCgpyZXF1ZXN0X2lkGAogASgJEhEKCXBhcmVudF9pZBgLIAEoCRILCgNpZHgYDCABKAMSEAoIZG9jc3RhdGUYDSABKAUSDAoEbmFtZRgOIAEoCRIUCgxhbWVuZGVkX2Zyb20YDyABKAkSFgoOdHJlZV9wYXJlbnRfaWQYECABKAkSEgoKdHJlZV9kZXB0aBgRIAEoAxIRCgl0cmVlX3BhdGgYEiABKAkSFgoOZWZmZWN0aXZlX2Zyb20YEyABKAkSFAoMZWZmZWN0aXZlX3RvGBQgASgJGkQKC1ZhbHVlc0VudHJ5EgsKA2tleRgBIAEoCRIkCgV2YWx1ZRgCIAEoCzIVLmF0aGVuYS52MS5GaWVsZFZhbHVlOgI4ASLKAQoSTGlzdFJlY29yZHNSZXF1ZXN0EhcKD3JlY29yZF90eXBlX2tleRgBIAEoCRIRCglwYWdlX3NpemUYAiABKAUSEgoKcGFnZV90b2tlbhgDIAEoCRIRCglwYXJlbnRfaWQYBCABKAkSDgoGZmlsdGVyGAUgASgJEg0KBWFzX29mGAYgASgJEg0KBXF1ZXJ5GAcgASgJEhUKDWluY2x1ZGVfdG90YWwYCCABKAgSHAoUdmlld19zY29wZV9yZWNvcmRfaWQYCSABKAkiYQoTTGlzdFJlY29yZHNSZXNwb25zZRIiCgdyZWNvcmRzGAEgAygLMhEuYXRoZW5hLnYxLlJlY29yZBIXCg9uZXh0X3BhZ2VfdG9rZW4YAiABKAkSDQoFdG90YWwYAyABKAMiNwoQR2V0UmVjb3JkUmVxdWVzdBIXCg9yZWNvcmRfdHlwZV9rZXkYASABKAkSCgoCaWQYAiABKAkiNgoRR2V0UmVjb3JkUmVzcG9uc2USIQoGcmVjb3JkGAEgASgLMhEuYXRoZW5hLnYxLlJlY29yZCL/AQoTQ3JlYXRlUmVjb3JkUmVxdWVzdBIXCg9yZWNvcmRfdHlwZV9rZXkYASABKAkSOgoGdmFsdWVzGAIgAygLMiouYXRoZW5hLnYxLkNyZWF0ZVJlY29yZFJlcXVlc3QuVmFsdWVzRW50cnkSEQoJcGFyZW50X2lkGAMgASgJEgwKBG5hbWUYBCABKAkSFgoOZWZmZWN0aXZlX2Zyb20YBSABKAkSFAoMZWZmZWN0aXZlX3RvGAYgASgJGkQKC1ZhbHVlc0VudHJ5EgsKA2tleRgBIAEoCRIkCgV2YWx1ZRgCIAEoCzIVLmF0aGVuYS52MS5GaWVsZFZhbHVlOgI4ASI5ChRDcmVhdGVSZWNvcmRSZXNwb25zZRIhCgZyZWNvcmQYASABKAsyES5hdGhlbmEudjEuUmVjb3JkIuMCChNVcGRhdGVSZWNvcmRSZXF1ZXN0EhcKD3JlY29yZF90eXBlX2tleRgBIAEoCRIKCgJpZBgCIAEoCRIZChFleHBlY3RlZF9yZXZpc2lvbhgDIAEoAxI6CgZ2YWx1ZXMYBCADKAsyKi5hdGhlbmEudjEuVXBkYXRlUmVjb3JkUmVxdWVzdC5WYWx1ZXNFbnRyeRIbCg50cmVlX3BhcmVudF9pZBgFIAEoCUgAiAEBEhsKDmVmZmVjdGl2ZV9mcm9tGAYgASgJSAGIAQESGQoMZWZmZWN0aXZlX3RvGAcgASgJSAKIAQEaRAoLVmFsdWVzRW50cnkSCwoDa2V5GAEgASgJEiQKBXZhbHVlGAIgASgLMhUuYXRoZW5hLnYxLkZpZWxkVmFsdWU6AjgBQhEKD190cmVlX3BhcmVudF9pZEIRCg9fZWZmZWN0aXZlX2Zyb21CDwoNX2VmZmVjdGl2ZV90byI5ChRVcGRhdGVSZWNvcmRSZXNwb25zZRIhCgZyZWNvcmQYASABKAsyES5hdGhlbmEudjEuUmVjb3JkIlUKE0RlbGV0ZVJlY29yZFJlcXVlc3QSFwoPcmVjb3JkX3R5cGVfa2V5GAEgASgJEgoKAmlkGAIgASgJEhkKEWV4cGVjdGVkX3JldmlzaW9uGAMgASgDIhYKFERlbGV0ZVJlY29yZFJlc3BvbnNlIj8KGExpc3RSZWNvcmRIaXN0b3J5UmVxdWVzdBIXCg9yZWNvcmRfdHlwZV9rZXkYASABKAkSCgoCaWQYAiABKAkieAoLRmllbGRDaGFuZ2USDQoFZmllbGQYASABKAkSFgoJb2xkX3ZhbHVlGAIgASgJSACIAQESFgoJbmV3X3ZhbHVlGAMgASgJSAGIAQESDgoGbWFza2VkGAQgASgIQgwKCl9vbGRfdmFsdWVCDAoKX25ld192YWx1ZSLKAQoLUmVjb3JkRXZlbnQSDgoGYWN0aW9uGAEgASgJEhAKCHJldmlzaW9uGAIgASgDEhYKDmNoYW5nZWRfZmllbGRzGAMgAygJEg0KBWFjdG9yGAQgASgJEgoKAmF0GAUgASgJEicKB2NoYW5nZXMYBiADKAsyFi5hdGhlbmEudjEuRmllbGRDaGFuZ2USEgoKcmVxdWVzdF9pZBgHIAEoCRIOCgZzb3VyY2UYCCABKAkSCwoDc2VxGAkgASgDEgwKBGhhc2gYCiABKAkiQwoZTGlzdFJlY29yZEhpc3RvcnlSZXNwb25zZRImCgZldmVudHMYASADKAsyFi5hdGhlbmEudjEuUmVjb3JkRXZlbnQicwoTU3VibWl0UmVjb3JkUmVxdWVzdBIXCg9yZWNvcmRfdHlwZV9rZXkYASABKAkSCgoCaWQYAiABKAkSGQoRZXhwZWN0ZWRfcmV2aXNpb24YAyABKAMSHAoUcG9zdGluZ19wcmV2aWV3X2hhc2gYBCABKAkiOQoUU3VibWl0UmVjb3JkUmVzcG9uc2USIQoGcmVjb3JkGAEgASgLMhEuYXRoZW5hLnYxLlJlY29yZCJVChNDYW5jZWxSZWNvcmRSZXF1ZXN0EhcKD3JlY29yZF90eXBlX2tleRgBIAEoCRIKCgJpZBgCIAEoCRIZChFleHBlY3RlZF9yZXZpc2lvbhgDIAEoAyI5ChRDYW5jZWxSZWNvcmRSZXNwb25zZRIhCgZyZWNvcmQYASABKAsyES5hdGhlbmEudjEuUmVjb3JkIlQKEkFtZW5kUmVjb3JkUmVxdWVzdBIXCg9yZWNvcmRfdHlwZV9rZXkYASABKAkSCgoCaWQYAiABKAkSGQoRZXhwZWN0ZWRfcmV2aXNpb24YAyABKAMiOAoTQW1lbmRSZWNvcmRSZXNwb25zZRIhCgZyZWNvcmQYASABKAsyES5hdGhlbmEudjEuUmVjb3JkIkAKGUxpc3RSZWNvcmRWZXJzaW9uc1JlcXVlc3QSFwoPcmVjb3JkX3R5cGVfa2V5GAEgASgJEgoKAmlkGAIgASgJIo4BCg1SZWNvcmRWZXJzaW9uEg8KB3ZlcnNpb24YASABKAMSEAoIcmV2aXNpb24YAiABKAMSDQoFZXZlbnQYAyABKAkSEAoIZG9jc3RhdGUYBCABKAUSEAoIc25hcHNob3QYBSABKAkSDAoEZGlmZhgGIAEoCRINCgVhY3RvchgHIAEoCRIKCgJhdBgIIAEoCSJIChpMaXN0UmVjb3JkVmVyc2lvbnNSZXNwb25zZRIqCgh2ZXJzaW9ucxgBIAMoCzIYLmF0aGVuYS52MS5SZWNvcmRWZXJzaW9uIkAKGUxpc3RSZWNvcmRBY3Rpdml0eVJlcXVlc3QSFwoPcmVjb3JkX3R5cGVfa2V5GAEgASgJEgoKAmlkGAIgASgJIosBCg1BY3Rpdml0eUV2ZW50Eg0KBWV2ZW50GAEgASgJEg0KBWFjdG9yGAIgASgJEhIKCmZyb21fc3RhdGUYAyABKAUSEAoIdG9fc3RhdGUYBCABKAUSFgoOY2hhbmdlZF9maWVsZHMYBSADKAkSEgoKcmVsYXRlZF9pZBgGIAEoCRIKCgJhdBgHIAEoCSJGChpMaXN0UmVjb3JkQWN0aXZpdHlSZXNwb25zZRIoCgZldmVudHMYASADKAsyGC5hdGhlbmEudjEuQWN0aXZpdHlFdmVudCKQAQoUTG9va3VwUmVjb3Jkc1JlcXVlc3QSFwoPcmVjb3JkX3R5cGVfa2V5GAEgASgJEg0KBXF1ZXJ5GAIgASgJEhEKCXBhZ2Vfc2l6ZRgDIAEoBRISCgpwYWdlX3Rva2VuGAQgASgJEgsKA2lkcxgFIAMoCRIcChR2aWV3X3Njb3BlX3JlY29yZF9pZBgGIAEoCSI2CgpMb29rdXBJdGVtEgoKAmlkGAEgASgJEg0KBWxhYmVsGAIgASgJEg0KBXN0YXRlGAMgASgJIlYKFUxvb2t1cFJlY29yZHNSZXNwb25zZRIkCgVpdGVtcxgBIAMoCzIVLmF0aGVuYS52MS5Mb29rdXBJdGVtEhcKD25leHRfcGFnZV90b2tlbhgCIAEoCSK+AQoUUHJldmlld1JlY29yZFJlcXVlc3QSFwoPcmVjb3JkX3R5cGVfa2V5GAEgASgJEgoKAmlkGAIgASgJEjsKBnZhbHVlcxgDIAMoCzIrLmF0aGVuYS52MS5QcmV2aWV3UmVjb3JkUmVxdWVzdC5WYWx1ZXNFbnRyeRpECgtWYWx1ZXNFbnRyeRILCgNrZXkYASABKAkSJAoFdmFsdWUYAiABKAsyFS5hdGhlbmEudjEuRmllbGRWYWx1ZToCOAEiXQoKRmllbGRTdGF0ZRILCgNrZXkYASABKAkSEAoIcmVxdWlyZWQYAiABKAgSEQoJcmVhZF9vbmx5GAMgASgIEg4KBmhpZGRlbhgEIAEoCBINCgVlcnJvchgFIAEoCSLIAQoVUHJldmlld1JlY29yZFJlc3BvbnNlEkAKCGNvbXB1dGVkGAEgAygLMi4uYXRoZW5hLnYxLlByZXZpZXdSZWNvcmRSZXNwb25zZS5Db21wdXRlZEVudHJ5EiUKBnN0YXRlcxgCIAMoCzIVLmF0aGVuYS52MS5GaWVsZFN0YXRlGkYKDUNvbXB1dGVkRW50cnkSCwoDa2V5GAEgASgJEiQKBXZhbHVlGAIgASgLMhUuYXRoZW5hLnYxLkZpZWxkVmFsdWU6AjgBIlQKGUV2YWx1YXRlRXhwcmVzc2lvblJlcXVlc3QSFwoPcmVjb3JkX3R5cGVfa2V5GAEgASgJEhIKCmV4cHJlc3Npb24YAiABKAkSCgoCaWQYAyABKAkivAEKGkV2YWx1YXRlRXhwcmVzc2lvblJlc3BvbnNlEhMKC3Jlc3VsdF90eXBlGAEgASgJEhQKDGRlcGVuZGVuY2llcxgCIAMoCRISCgp1c2VzX3RvZGF5GAMgASgIEhEKCWV2YWx1YXRlZBgEIAEoCBIPCgdpc19udWxsGAUgASgIEg0KBXZhbHVlGAYgASgJEhgKEHNxbF90cmFuc2xhdGFibGUYByABKAgSEgoKc3FsX3JlYXNvbhgIIAEoCSK2AQoXQWdncmVnYXRlUmVjb3Jkc1JlcXVlc3QSFwoPcmVjb3JkX3R5cGVfa2V5GAEgASgJEhMKC2dyb3VwX2ZpZWxkGAIgASgJEg4KBmJ1Y2tldBgDIAEoCRIVCg1tZWFzdXJlX2ZpZWxkGAQgASgJEg4KBmZpbHRlchgFIAEoCRIMCgRmcm9tGAYgASgJEgoKAnRvGAcgASgJEhwKFHZpZXdfc2NvcGVfcmVjb3JkX2lkGAggASgJIi8KDkFnZ3JlZ2F0ZVBvaW50Eg4KBmJ1Y2tldBgBIAEoCRINCgV2YWx1ZRgCIAEoCSJFChhBZ2dyZWdhdGVSZWNvcmRzUmVzcG9uc2USKQoGcG9pbnRzGAEgAygLMhkuYXRoZW5hLnYxLkFnZ3JlZ2F0ZVBvaW50MvAKCg1SZWNvcmRTZXJ2aWNlEkwKC0xpc3RSZWNvcmRzEh0uYXRoZW5hLnYxLkxpc3RSZWNvcmRzUmVxdWVzdBoeLmF0aGVuYS52MS5MaXN0UmVjb3Jkc1Jlc3BvbnNlElsKEEFnZ3JlZ2F0ZVJlY29yZHMSIi5hdGhlbmEudjEuQWdncmVnYXRlUmVjb3Jkc1JlcXVlc3QaIy5hdGhlbmEudjEuQWdncmVnYXRlUmVjb3Jkc1Jlc3BvbnNlEkYKCUdldFJlY29yZBIbLmF0aGVuYS52MS5HZXRSZWNvcmRSZXF1ZXN0GhwuYXRoZW5hLnYxLkdldFJlY29yZFJlc3BvbnNlEk8KDENyZWF0ZVJlY29yZBIeLmF0aGVuYS52MS5DcmVhdGVSZWNvcmRSZXF1ZXN0Gh8uYXRoZW5hLnYxLkNyZWF0ZVJlY29yZFJlc3BvbnNlEk8KDFVwZGF0ZVJlY29yZBIeLmF0aGVuYS52MS5VcGRhdGVSZWNvcmRSZXF1ZXN0Gh8uYXRoZW5hLnYxLlVwZGF0ZVJlY29yZFJlc3BvbnNlEk8KDERlbGV0ZVJlY29yZBIeLmF0aGVuYS52MS5EZWxldGVSZWNvcmRSZXF1ZXN0Gh8uYXRoZW5hLnYxLkRlbGV0ZVJlY29yZFJlc3BvbnNlElIKDUxvb2t1cFJlY29yZHMSHy5hdGhlbmEudjEuTG9va3VwUmVjb3Jkc1JlcXVlc3QaIC5hdGhlbmEudjEuTG9va3VwUmVjb3Jkc1Jlc3BvbnNlEl4KEUxpc3RSZWNvcmRIaXN0b3J5EiMuYXRoZW5hLnYxLkxpc3RSZWNvcmRIaXN0b3J5UmVxdWVzdBokLmF0aGVuYS52MS5MaXN0UmVjb3JkSGlzdG9yeVJlc3BvbnNlEk8KDFN1Ym1pdFJlY29yZBIeLmF0aGVuYS52MS5TdWJtaXRSZWNvcmRSZXF1ZXN0Gh8uYXRoZW5hLnYxLlN1Ym1pdFJlY29yZFJlc3BvbnNlEk8KDENhbmNlbFJlY29yZBIeLmF0aGVuYS52MS5DYW5jZWxSZWNvcmRSZXF1ZXN0Gh8uYXRoZW5hLnYxLkNhbmNlbFJlY29yZFJlc3BvbnNlEkwKC0FtZW5kUmVjb3JkEh0uYXRoZW5hLnYxLkFtZW5kUmVjb3JkUmVxdWVzdBoeLmF0aGVuYS52MS5BbWVuZFJlY29yZFJlc3BvbnNlEmEKEkxpc3RSZWNvcmRWZXJzaW9ucxIkLmF0aGVuYS52MS5MaXN0UmVjb3JkVmVyc2lvbnNSZXF1ZXN0GiUuYXRoZW5hLnYxLkxpc3RSZWNvcmRWZXJzaW9uc1Jlc3BvbnNlEmEKEkxpc3RSZWNvcmRBY3Rpdml0eRIkLmF0aGVuYS52MS5MaXN0UmVjb3JkQWN0aXZpdHlSZXF1ZXN0GiUuYXRoZW5hLnYxLkxpc3RSZWNvcmRBY3Rpdml0eVJlc3BvbnNlElIKDVByZXZpZXdSZWNvcmQSHy5hdGhlbmEudjEuUHJldmlld1JlY29yZFJlcXVlc3QaIC5hdGhlbmEudjEuUHJldmlld1JlY29yZFJlc3BvbnNlEmEKEkV2YWx1YXRlRXhwcmVzc2lvbhIkLmF0aGVuYS52MS5FdmFsdWF0ZUV4cHJlc3Npb25SZXF1ZXN0GiUuYXRoZW5hLnYxLkV2YWx1YXRlRXhwcmVzc2lvblJlc3BvbnNlElgKD1J1blJlY29yZEFjdGlvbhIhLmF0aGVuYS52MS5SdW5SZWNvcmRBY3Rpb25SZXF1ZXN0GiIuYXRoZW5hLnYxLlJ1blJlY29yZEFjdGlvblJlc3BvbnNlQiNaIWF0aGVuYS1lcnAvZ2VuL2F0aGVuYS92MTthdGhlbmF2MWIGcHJvdG8z");
+
+/**
+ * @generated from message athena.v1.RunRecordActionRequest
+ */
+export type RunRecordActionRequest = Message<"athena.v1.RunRecordActionRequest"> & {
+  /**
+   * The Record Type that owns the action and the Record it runs on.
+   *
+   * @generated from field: string record_type_key = 1;
+   */
+  recordTypeKey: string;
+
+  /**
+   * @generated from field: string id = 2;
+   */
+  id: string;
+
+  /**
+   * @generated from field: string action_key = 3;
+   */
+  actionKey: string;
+
+  /**
+   * Values for the action's fields, by the created Record Type's field keys.
+   *
+   * @generated from field: map<string, athena.v1.FieldValue> values = 4;
+   */
+  values: { [key: string]: FieldValue };
+
+  /**
+   * A UUID that names this attempt. A repeat returns the same created Record.
+   *
+   * @generated from field: string operation_id = 5;
+   */
+  operationId: string;
+};
+
+/**
+ * Describes the message athena.v1.RunRecordActionRequest.
+ * Use `create(RunRecordActionRequestSchema)` to create a new message.
+ */
+export const RunRecordActionRequestSchema: GenMessage<RunRecordActionRequest> = /*@__PURE__*/
+  messageDesc(file_athena_v1_records, 0);
+
+/**
+ * @generated from message athena.v1.RunRecordActionResponse
+ */
+export type RunRecordActionResponse = Message<"athena.v1.RunRecordActionResponse"> & {
+  /**
+   * The Record the action created (submitted when the action submits).
+   *
+   * @generated from field: athena.v1.Record record = 1;
+   */
+  record?: Record | undefined;
+
+  /**
+   * True when operation_id had already run and nothing new was written.
+   *
+   * @generated from field: bool replayed = 2;
+   */
+  replayed: boolean;
+};
+
+/**
+ * Describes the message athena.v1.RunRecordActionResponse.
+ * Use `create(RunRecordActionResponseSchema)` to create a new message.
+ */
+export const RunRecordActionResponseSchema: GenMessage<RunRecordActionResponse> = /*@__PURE__*/
+  messageDesc(file_athena_v1_records, 1);
 
 /**
  * FieldValue carries one typed field value. Number and Currency use exact
@@ -58,7 +127,7 @@ export type FieldValue = Message<"athena.v1.FieldValue"> & {
  * Use `create(FieldValueSchema)` to create a new message.
  */
 export const FieldValueSchema: GenMessage<FieldValue> = /*@__PURE__*/
-  messageDesc(file_athena_v1_records, 0);
+  messageDesc(file_athena_v1_records, 2);
 
 /**
  * ImageValue references one Workspace file from images/. The hash pins the
@@ -88,7 +157,7 @@ export type ImageValue = Message<"athena.v1.ImageValue"> & {
  * Use `create(ImageValueSchema)` to create a new message.
  */
 export const ImageValueSchema: GenMessage<ImageValue> = /*@__PURE__*/
-  messageDesc(file_athena_v1_records, 1);
+  messageDesc(file_athena_v1_records, 3);
 
 /**
  * @generated from message athena.v1.Record
@@ -232,7 +301,7 @@ export type Record = Message<"athena.v1.Record"> & {
  * Use `create(RecordSchema)` to create a new message.
  */
 export const RecordSchema: GenMessage<Record> = /*@__PURE__*/
-  messageDesc(file_athena_v1_records, 2);
+  messageDesc(file_athena_v1_records, 4);
 
 /**
  * @generated from message athena.v1.ListRecordsRequest
@@ -314,7 +383,7 @@ export type ListRecordsRequest = Message<"athena.v1.ListRecordsRequest"> & {
  * Use `create(ListRecordsRequestSchema)` to create a new message.
  */
 export const ListRecordsRequestSchema: GenMessage<ListRecordsRequest> = /*@__PURE__*/
-  messageDesc(file_athena_v1_records, 3);
+  messageDesc(file_athena_v1_records, 5);
 
 /**
  * @generated from message athena.v1.ListRecordsResponse
@@ -345,7 +414,7 @@ export type ListRecordsResponse = Message<"athena.v1.ListRecordsResponse"> & {
  * Use `create(ListRecordsResponseSchema)` to create a new message.
  */
 export const ListRecordsResponseSchema: GenMessage<ListRecordsResponse> = /*@__PURE__*/
-  messageDesc(file_athena_v1_records, 4);
+  messageDesc(file_athena_v1_records, 6);
 
 /**
  * @generated from message athena.v1.GetRecordRequest
@@ -367,7 +436,7 @@ export type GetRecordRequest = Message<"athena.v1.GetRecordRequest"> & {
  * Use `create(GetRecordRequestSchema)` to create a new message.
  */
 export const GetRecordRequestSchema: GenMessage<GetRecordRequest> = /*@__PURE__*/
-  messageDesc(file_athena_v1_records, 5);
+  messageDesc(file_athena_v1_records, 7);
 
 /**
  * @generated from message athena.v1.GetRecordResponse
@@ -384,7 +453,7 @@ export type GetRecordResponse = Message<"athena.v1.GetRecordResponse"> & {
  * Use `create(GetRecordResponseSchema)` to create a new message.
  */
 export const GetRecordResponseSchema: GenMessage<GetRecordResponse> = /*@__PURE__*/
-  messageDesc(file_athena_v1_records, 6);
+  messageDesc(file_athena_v1_records, 8);
 
 /**
  * @generated from message athena.v1.CreateRecordRequest
@@ -435,7 +504,7 @@ export type CreateRecordRequest = Message<"athena.v1.CreateRecordRequest"> & {
  * Use `create(CreateRecordRequestSchema)` to create a new message.
  */
 export const CreateRecordRequestSchema: GenMessage<CreateRecordRequest> = /*@__PURE__*/
-  messageDesc(file_athena_v1_records, 7);
+  messageDesc(file_athena_v1_records, 9);
 
 /**
  * @generated from message athena.v1.CreateRecordResponse
@@ -452,7 +521,7 @@ export type CreateRecordResponse = Message<"athena.v1.CreateRecordResponse"> & {
  * Use `create(CreateRecordResponseSchema)` to create a new message.
  */
 export const CreateRecordResponseSchema: GenMessage<CreateRecordResponse> = /*@__PURE__*/
-  messageDesc(file_athena_v1_records, 8);
+  messageDesc(file_athena_v1_records, 10);
 
 /**
  * UpdateRecordRequest changes only the fields present in values.
@@ -507,7 +576,7 @@ export type UpdateRecordRequest = Message<"athena.v1.UpdateRecordRequest"> & {
  * Use `create(UpdateRecordRequestSchema)` to create a new message.
  */
 export const UpdateRecordRequestSchema: GenMessage<UpdateRecordRequest> = /*@__PURE__*/
-  messageDesc(file_athena_v1_records, 9);
+  messageDesc(file_athena_v1_records, 11);
 
 /**
  * @generated from message athena.v1.UpdateRecordResponse
@@ -524,7 +593,7 @@ export type UpdateRecordResponse = Message<"athena.v1.UpdateRecordResponse"> & {
  * Use `create(UpdateRecordResponseSchema)` to create a new message.
  */
 export const UpdateRecordResponseSchema: GenMessage<UpdateRecordResponse> = /*@__PURE__*/
-  messageDesc(file_athena_v1_records, 10);
+  messageDesc(file_athena_v1_records, 12);
 
 /**
  * @generated from message athena.v1.DeleteRecordRequest
@@ -551,7 +620,7 @@ export type DeleteRecordRequest = Message<"athena.v1.DeleteRecordRequest"> & {
  * Use `create(DeleteRecordRequestSchema)` to create a new message.
  */
 export const DeleteRecordRequestSchema: GenMessage<DeleteRecordRequest> = /*@__PURE__*/
-  messageDesc(file_athena_v1_records, 11);
+  messageDesc(file_athena_v1_records, 13);
 
 /**
  * @generated from message athena.v1.DeleteRecordResponse
@@ -564,7 +633,7 @@ export type DeleteRecordResponse = Message<"athena.v1.DeleteRecordResponse"> & {
  * Use `create(DeleteRecordResponseSchema)` to create a new message.
  */
 export const DeleteRecordResponseSchema: GenMessage<DeleteRecordResponse> = /*@__PURE__*/
-  messageDesc(file_athena_v1_records, 12);
+  messageDesc(file_athena_v1_records, 14);
 
 /**
  * @generated from message athena.v1.ListRecordHistoryRequest
@@ -586,7 +655,7 @@ export type ListRecordHistoryRequest = Message<"athena.v1.ListRecordHistoryReque
  * Use `create(ListRecordHistoryRequestSchema)` to create a new message.
  */
 export const ListRecordHistoryRequestSchema: GenMessage<ListRecordHistoryRequest> = /*@__PURE__*/
-  messageDesc(file_athena_v1_records, 13);
+  messageDesc(file_athena_v1_records, 15);
 
 /**
  * FieldChange is one field of an Audit Log row. Rows imported from the history
@@ -624,7 +693,7 @@ export type FieldChange = Message<"athena.v1.FieldChange"> & {
  * Use `create(FieldChangeSchema)` to create a new message.
  */
 export const FieldChangeSchema: GenMessage<FieldChange> = /*@__PURE__*/
-  messageDesc(file_athena_v1_records, 14);
+  messageDesc(file_athena_v1_records, 16);
 
 /**
  * RecordEvent is one Audit Log row of a Record.
@@ -708,7 +777,7 @@ export type RecordEvent = Message<"athena.v1.RecordEvent"> & {
  * Use `create(RecordEventSchema)` to create a new message.
  */
 export const RecordEventSchema: GenMessage<RecordEvent> = /*@__PURE__*/
-  messageDesc(file_athena_v1_records, 15);
+  messageDesc(file_athena_v1_records, 17);
 
 /**
  * @generated from message athena.v1.ListRecordHistoryResponse
@@ -725,7 +794,7 @@ export type ListRecordHistoryResponse = Message<"athena.v1.ListRecordHistoryResp
  * Use `create(ListRecordHistoryResponseSchema)` to create a new message.
  */
 export const ListRecordHistoryResponseSchema: GenMessage<ListRecordHistoryResponse> = /*@__PURE__*/
-  messageDesc(file_athena_v1_records, 16);
+  messageDesc(file_athena_v1_records, 18);
 
 /**
  * @generated from message athena.v1.SubmitRecordRequest
@@ -762,7 +831,7 @@ export type SubmitRecordRequest = Message<"athena.v1.SubmitRecordRequest"> & {
  * Use `create(SubmitRecordRequestSchema)` to create a new message.
  */
 export const SubmitRecordRequestSchema: GenMessage<SubmitRecordRequest> = /*@__PURE__*/
-  messageDesc(file_athena_v1_records, 17);
+  messageDesc(file_athena_v1_records, 19);
 
 /**
  * @generated from message athena.v1.SubmitRecordResponse
@@ -779,7 +848,7 @@ export type SubmitRecordResponse = Message<"athena.v1.SubmitRecordResponse"> & {
  * Use `create(SubmitRecordResponseSchema)` to create a new message.
  */
 export const SubmitRecordResponseSchema: GenMessage<SubmitRecordResponse> = /*@__PURE__*/
-  messageDesc(file_athena_v1_records, 18);
+  messageDesc(file_athena_v1_records, 20);
 
 /**
  * @generated from message athena.v1.CancelRecordRequest
@@ -806,7 +875,7 @@ export type CancelRecordRequest = Message<"athena.v1.CancelRecordRequest"> & {
  * Use `create(CancelRecordRequestSchema)` to create a new message.
  */
 export const CancelRecordRequestSchema: GenMessage<CancelRecordRequest> = /*@__PURE__*/
-  messageDesc(file_athena_v1_records, 19);
+  messageDesc(file_athena_v1_records, 21);
 
 /**
  * @generated from message athena.v1.CancelRecordResponse
@@ -823,7 +892,7 @@ export type CancelRecordResponse = Message<"athena.v1.CancelRecordResponse"> & {
  * Use `create(CancelRecordResponseSchema)` to create a new message.
  */
 export const CancelRecordResponseSchema: GenMessage<CancelRecordResponse> = /*@__PURE__*/
-  messageDesc(file_athena_v1_records, 20);
+  messageDesc(file_athena_v1_records, 22);
 
 /**
  * @generated from message athena.v1.AmendRecordRequest
@@ -850,7 +919,7 @@ export type AmendRecordRequest = Message<"athena.v1.AmendRecordRequest"> & {
  * Use `create(AmendRecordRequestSchema)` to create a new message.
  */
 export const AmendRecordRequestSchema: GenMessage<AmendRecordRequest> = /*@__PURE__*/
-  messageDesc(file_athena_v1_records, 21);
+  messageDesc(file_athena_v1_records, 23);
 
 /**
  * AmendRecordResponse carries the new draft.
@@ -869,7 +938,7 @@ export type AmendRecordResponse = Message<"athena.v1.AmendRecordResponse"> & {
  * Use `create(AmendRecordResponseSchema)` to create a new message.
  */
 export const AmendRecordResponseSchema: GenMessage<AmendRecordResponse> = /*@__PURE__*/
-  messageDesc(file_athena_v1_records, 22);
+  messageDesc(file_athena_v1_records, 24);
 
 /**
  * @generated from message athena.v1.ListRecordVersionsRequest
@@ -891,7 +960,7 @@ export type ListRecordVersionsRequest = Message<"athena.v1.ListRecordVersionsReq
  * Use `create(ListRecordVersionsRequestSchema)` to create a new message.
  */
 export const ListRecordVersionsRequestSchema: GenMessage<ListRecordVersionsRequest> = /*@__PURE__*/
-  messageDesc(file_athena_v1_records, 23);
+  messageDesc(file_athena_v1_records, 25);
 
 /**
  * RecordVersion is a snapshot of a document taken at submit, cancel or amend.
@@ -955,7 +1024,7 @@ export type RecordVersion = Message<"athena.v1.RecordVersion"> & {
  * Use `create(RecordVersionSchema)` to create a new message.
  */
 export const RecordVersionSchema: GenMessage<RecordVersion> = /*@__PURE__*/
-  messageDesc(file_athena_v1_records, 24);
+  messageDesc(file_athena_v1_records, 26);
 
 /**
  * @generated from message athena.v1.ListRecordVersionsResponse
@@ -972,7 +1041,7 @@ export type ListRecordVersionsResponse = Message<"athena.v1.ListRecordVersionsRe
  * Use `create(ListRecordVersionsResponseSchema)` to create a new message.
  */
 export const ListRecordVersionsResponseSchema: GenMessage<ListRecordVersionsResponse> = /*@__PURE__*/
-  messageDesc(file_athena_v1_records, 25);
+  messageDesc(file_athena_v1_records, 27);
 
 /**
  * @generated from message athena.v1.ListRecordActivityRequest
@@ -994,7 +1063,7 @@ export type ListRecordActivityRequest = Message<"athena.v1.ListRecordActivityReq
  * Use `create(ListRecordActivityRequestSchema)` to create a new message.
  */
 export const ListRecordActivityRequestSchema: GenMessage<ListRecordActivityRequest> = /*@__PURE__*/
-  messageDesc(file_athena_v1_records, 26);
+  messageDesc(file_athena_v1_records, 28);
 
 /**
  * ActivityEvent is one step in a document's timeline.
@@ -1051,7 +1120,7 @@ export type ActivityEvent = Message<"athena.v1.ActivityEvent"> & {
  * Use `create(ActivityEventSchema)` to create a new message.
  */
 export const ActivityEventSchema: GenMessage<ActivityEvent> = /*@__PURE__*/
-  messageDesc(file_athena_v1_records, 27);
+  messageDesc(file_athena_v1_records, 29);
 
 /**
  * @generated from message athena.v1.ListRecordActivityResponse
@@ -1068,7 +1137,7 @@ export type ListRecordActivityResponse = Message<"athena.v1.ListRecordActivityRe
  * Use `create(ListRecordActivityResponseSchema)` to create a new message.
  */
 export const ListRecordActivityResponseSchema: GenMessage<ListRecordActivityResponse> = /*@__PURE__*/
-  messageDesc(file_athena_v1_records, 28);
+  messageDesc(file_athena_v1_records, 30);
 
 /**
  * @generated from message athena.v1.LookupRecordsRequest
@@ -1124,7 +1193,7 @@ export type LookupRecordsRequest = Message<"athena.v1.LookupRecordsRequest"> & {
  * Use `create(LookupRecordsRequestSchema)` to create a new message.
  */
 export const LookupRecordsRequestSchema: GenMessage<LookupRecordsRequest> = /*@__PURE__*/
-  messageDesc(file_athena_v1_records, 29);
+  messageDesc(file_athena_v1_records, 31);
 
 /**
  * LookupItem is one Record as a picker shows it. The ID is the stored value;
@@ -1157,7 +1226,7 @@ export type LookupItem = Message<"athena.v1.LookupItem"> & {
  * Use `create(LookupItemSchema)` to create a new message.
  */
 export const LookupItemSchema: GenMessage<LookupItem> = /*@__PURE__*/
-  messageDesc(file_athena_v1_records, 30);
+  messageDesc(file_athena_v1_records, 32);
 
 /**
  * @generated from message athena.v1.LookupRecordsResponse
@@ -1181,7 +1250,7 @@ export type LookupRecordsResponse = Message<"athena.v1.LookupRecordsResponse"> &
  * Use `create(LookupRecordsResponseSchema)` to create a new message.
  */
 export const LookupRecordsResponseSchema: GenMessage<LookupRecordsResponse> = /*@__PURE__*/
-  messageDesc(file_athena_v1_records, 31);
+  messageDesc(file_athena_v1_records, 33);
 
 /**
  * @generated from message athena.v1.PreviewRecordRequest
@@ -1212,7 +1281,7 @@ export type PreviewRecordRequest = Message<"athena.v1.PreviewRecordRequest"> & {
  * Use `create(PreviewRecordRequestSchema)` to create a new message.
  */
 export const PreviewRecordRequestSchema: GenMessage<PreviewRecordRequest> = /*@__PURE__*/
-  messageDesc(file_athena_v1_records, 32);
+  messageDesc(file_athena_v1_records, 34);
 
 /**
  * FieldState is what the rules say about one field for the previewed values.
@@ -1261,7 +1330,7 @@ export type FieldState = Message<"athena.v1.FieldState"> & {
  * Use `create(FieldStateSchema)` to create a new message.
  */
 export const FieldStateSchema: GenMessage<FieldState> = /*@__PURE__*/
-  messageDesc(file_athena_v1_records, 33);
+  messageDesc(file_athena_v1_records, 35);
 
 /**
  * @generated from message athena.v1.PreviewRecordResponse
@@ -1285,7 +1354,7 @@ export type PreviewRecordResponse = Message<"athena.v1.PreviewRecordResponse"> &
  * Use `create(PreviewRecordResponseSchema)` to create a new message.
  */
 export const PreviewRecordResponseSchema: GenMessage<PreviewRecordResponse> = /*@__PURE__*/
-  messageDesc(file_athena_v1_records, 34);
+  messageDesc(file_athena_v1_records, 36);
 
 /**
  * @generated from message athena.v1.EvaluateExpressionRequest
@@ -1314,7 +1383,7 @@ export type EvaluateExpressionRequest = Message<"athena.v1.EvaluateExpressionReq
  * Use `create(EvaluateExpressionRequestSchema)` to create a new message.
  */
 export const EvaluateExpressionRequestSchema: GenMessage<EvaluateExpressionRequest> = /*@__PURE__*/
-  messageDesc(file_athena_v1_records, 35);
+  messageDesc(file_athena_v1_records, 37);
 
 /**
  * @generated from message athena.v1.EvaluateExpressionResponse
@@ -1377,7 +1446,7 @@ export type EvaluateExpressionResponse = Message<"athena.v1.EvaluateExpressionRe
  * Use `create(EvaluateExpressionResponseSchema)` to create a new message.
  */
 export const EvaluateExpressionResponseSchema: GenMessage<EvaluateExpressionResponse> = /*@__PURE__*/
-  messageDesc(file_athena_v1_records, 36);
+  messageDesc(file_athena_v1_records, 38);
 
 /**
  * @generated from message athena.v1.AggregateRecordsRequest
@@ -1443,7 +1512,7 @@ export type AggregateRecordsRequest = Message<"athena.v1.AggregateRecordsRequest
  * Use `create(AggregateRecordsRequestSchema)` to create a new message.
  */
 export const AggregateRecordsRequestSchema: GenMessage<AggregateRecordsRequest> = /*@__PURE__*/
-  messageDesc(file_athena_v1_records, 37);
+  messageDesc(file_athena_v1_records, 39);
 
 /**
  * @generated from message athena.v1.AggregatePoint
@@ -1469,7 +1538,7 @@ export type AggregatePoint = Message<"athena.v1.AggregatePoint"> & {
  * Use `create(AggregatePointSchema)` to create a new message.
  */
 export const AggregatePointSchema: GenMessage<AggregatePoint> = /*@__PURE__*/
-  messageDesc(file_athena_v1_records, 38);
+  messageDesc(file_athena_v1_records, 40);
 
 /**
  * @generated from message athena.v1.AggregateRecordsResponse
@@ -1488,7 +1557,7 @@ export type AggregateRecordsResponse = Message<"athena.v1.AggregateRecordsRespon
  * Use `create(AggregateRecordsResponseSchema)` to create a new message.
  */
 export const AggregateRecordsResponseSchema: GenMessage<AggregateRecordsResponse> = /*@__PURE__*/
-  messageDesc(file_athena_v1_records, 39);
+  messageDesc(file_athena_v1_records, 41);
 
 /**
  * RecordService reads and writes Records. Each Record is one row in the table
@@ -1649,6 +1718,19 @@ export const RecordService: GenService<{
     methodKind: "unary";
     input: typeof EvaluateExpressionRequestSchema;
     output: typeof EvaluateExpressionResponseSchema;
+  },
+  /**
+   * RunRecordAction runs one of the Record Type's actions on a Record: it
+   * creates the linked Record, fills the link, and submits it when the action
+   * says so. A refused submit leaves no draft behind. A repeat with the same
+   * operation_id returns the first result. ADR-0037, Proposed.
+   *
+   * @generated from rpc athena.v1.RecordService.RunRecordAction
+   */
+  runRecordAction: {
+    methodKind: "unary";
+    input: typeof RunRecordActionRequestSchema;
+    output: typeof RunRecordActionResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_athena_v1_records, 0);

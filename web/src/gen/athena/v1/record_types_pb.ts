@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file athena/v1/record_types.proto.
  */
 export const file_athena_v1_record_types: GenFile = /*@__PURE__*/
-  fileDesc("ChxhdGhlbmEvdjEvcmVjb3JkX3R5cGVzLnByb3RvEglhdGhlbmEudjEiKQoJRW51bVZhbHVlEg0KBXZhbHVlGAEgASgJEg0KBWxhYmVsGAIgASgJIpUECg9SZWNvcmRUeXBlRmllbGQSCwoDa2V5GAEgASgJEg0KBWxhYmVsGAIgASgJEgwKBHR5cGUYAyABKAkSEAoIcmVxdWlyZWQYBCABKAgSHgoWdGFyZ2V0X3JlY29yZF90eXBlX2tleRgFIAEoCRIOCgZ1bmlxdWUYBiABKAgSFQoNZGVmYXVsdF92YWx1ZRgHIAEoCRILCgNtaW4YCCABKAkSCwoDbWF4GAkgASgJEg8KB3BhdHRlcm4YCiABKAkSEgoKbWF4X2xlbmd0aBgLIAEoBRIRCglyZWFkX29ubHkYDCABKAgSEAoIc2V0X29uY2UYDSABKAgSDwoHbm9fY29weRgOIAEoCBINCgVpbmRleBgPIAEoCBIpCgtlbnVtX3ZhbHVlcxgQIAMoCzIULmF0aGVuYS52MS5FbnVtVmFsdWUSEAoIY3VycmVuY3kYESABKAkSCwoDdW9tGBIgASgJEhIKBXNjYWxlGBMgASgFSACIAQESFwoPYWxsb3dfb25fc3VibWl0GBQgASgIEg8KB2Zvcm11bGEYFSABKAkSEwoLcmVxdWlyZWRfaWYYFiABKAkSFAoMcmVhZF9vbmx5X2lmGBcgASgJEhAKCHZhbGlkYXRlGBggASgJEhIKCmRlcGVuZHNfb24YGSABKAkSGAoQcGVybWlzc2lvbl9sZXZlbBgaIAEoBUIICgZfc2NhbGUixAQKClJlY29yZFR5cGUSCwoDa2V5GAEgASgJEg0KBWxhYmVsGAIgASgJEhMKC2Rlc2NyaXB0aW9uGAMgASgJEioKBmZpZWxkcxgEIAMoCzIaLmF0aGVuYS52MS5SZWNvcmRUeXBlRmllbGQSEAoIcmV2aXNpb24YBSABKAMSDAoEa2luZBgGIAEoCRINCgVjbGFzcxgHIAEoCRIeChZwYXJlbnRfcmVjb3JkX3R5cGVfa2V5GAggASgJEhMKC3N1Ym1pdHRhYmxlGAkgASgIEhEKCWFtZW5kYWJsZRgKIAEoCBIVCg1uYW1pbmdfc2VyaWVzGAsgASgJEhAKCGdhcF9mcmVlGAwgASgIEhkKEWFsbG93X21hbnVhbF9uYW1lGA0gASgIEhMKC2xhYmVsX2ZpZWxkGA4gASgJEisKBmFjY2VzcxgPIAEoCzIbLmF0aGVuYS52MS5SZWNvcmRUeXBlQWNjZXNzEhQKDHJlY29yZF9jb3VudBgQIAEoAxIUCgxjb3VudF9oaWRkZW4YESABKAgSEgoKdXBkYXRlZF9hdBgSIAEoCRISCgp1cGRhdGVkX2J5GBMgASgJEhAKCHBhY2tfa2V5GBQgASgJEiUKBmxheW91dBgVIAEoCzIVLmF0aGVuYS52MS5Gb3JtTGF5b3V0EgwKBHRyZWUYFiABKAgSFwoPZWZmZWN0aXZlX2RhdGVkGBcgASgIEhMKC2dyb3VwX2xhYmVsGBggASgJEhMKC3Njb3BlX3JlYWNoGBkgASgJIjYKCkZvcm1MYXlvdXQSKAoIc2VjdGlvbnMYASADKAsyFi5hdGhlbmEudjEuRm9ybVNlY3Rpb24igAEKC0Zvcm1TZWN0aW9uEg0KBXRpdGxlGAEgASgJEhMKC2Rlc2NyaXB0aW9uGAIgASgJEg8KB2NvbHVtbnMYAyABKAUSEgoKdmlzaWJpbGl0eRgEIAEoCRIoCgVpdGVtcxgFIAMoCzIZLmF0aGVuYS52MS5Gb3JtTGF5b3V0SXRlbSLBAQoORm9ybUxheW91dEl0ZW0SKQoFZmllbGQYASABKAsyGC5hdGhlbmEudjEuRm9ybUZpZWxkSXRlbUgAEigKBHRleHQYAiABKAsyGC5hdGhlbmEudjEuRm9ybVRleHRCbG9ja0gAEioKBWltYWdlGAMgASgLMhkuYXRoZW5hLnYxLkZvcm1JbWFnZUJsb2NrSAASJgoDYXJ0GAQgASgLMhcuYXRoZW5hLnYxLkZvcm1BcnRCbG9ja0gAQgYKBGtpbmQiRAoNRm9ybUZpZWxkSXRlbRIRCglmaWVsZF9rZXkYASABKAkSDQoFd2lkdGgYAiABKAkSEQoJaGVscF90ZXh0GAMgASgJIh0KDUZvcm1UZXh0QmxvY2sSDAoEdGV4dBgBIAEoCSIeCg5Gb3JtSW1hZ2VCbG9jaxIMCgRwYXRoGAEgASgJIhsKDEZvcm1BcnRCbG9jaxILCgNrZXkYASABKAkiPQoQUmVjb3JkVHlwZUFjY2VzcxIPCgdhY3Rpb25zGAEgAygJEhgKEHBlcm1pc3Npb25fbGV2ZWwYAiABKAUiNgoWTGlzdFJlY29yZFR5cGVzUmVxdWVzdBIcChR2aWV3X3Njb3BlX3JlY29yZF9pZBgBIAEoCSJGChdMaXN0UmVjb3JkVHlwZXNSZXNwb25zZRIrCgxyZWNvcmRfdHlwZXMYASADKAsyFS5hdGhlbmEudjEuUmVjb3JkVHlwZSKtAgoVU2F2ZVJlY29yZFR5cGVSZXF1ZXN0EioKC3JlY29yZF90eXBlGAEgASgLMhUuYXRoZW5hLnYxLlJlY29yZFR5cGUSGQoRZXhwZWN0ZWRfcmV2aXNpb24YAiABKAMSGQoRY29uZmlybV9kYXRhX2xvc3MYAyABKAgSQgoJYmFja2ZpbGxzGAQgAygLMi8uYXRoZW5hLnYxLlNhdmVSZWNvcmRUeXBlUmVxdWVzdC5CYWNrZmlsbHNFbnRyeRIlCgZwYXJlbnQYBSABKAsyFS5hdGhlbmEudjEuUmVjb3JkVHlwZRpHCg5CYWNrZmlsbHNFbnRyeRILCgNrZXkYASABKAkSJAoFdmFsdWUYAiABKAsyFS5hdGhlbmEudjEuRmllbGRWYWx1ZToCOAEiYgoZUGxhblJlY29yZFR5cGVTYXZlUmVxdWVzdBIqCgtyZWNvcmRfdHlwZRgBIAEoCzIVLmF0aGVuYS52MS5SZWNvcmRUeXBlEhkKEWV4cGVjdGVkX3JldmlzaW9uGAIgASgDIowBCg1NaWdyYXRpb25TdGVwEgwKBGtpbmQYASABKAkSEQoJZmllbGRfa2V5GAIgASgJEhMKC2Rlc2NyaXB0aW9uGAMgASgJEhMKC2Rlc3RydWN0aXZlGAQgASgIEhgKEGFmZmVjdGVkX3JlY29yZHMYBSABKAMSFgoObmVlZHNfYmFja2ZpbGwYBiABKAgiZAoaUGxhblJlY29yZFR5cGVTYXZlUmVzcG9uc2USJwoFc3RlcHMYASADKAsyGC5hdGhlbmEudjEuTWlncmF0aW9uU3RlcBIdChVyZXF1aXJlc19jb25maXJtYXRpb24YAiABKAgiawoWU2F2ZVJlY29yZFR5cGVSZXNwb25zZRIqCgtyZWNvcmRfdHlwZRgBIAEoCzIVLmF0aGVuYS52MS5SZWNvcmRUeXBlEiUKBnBhcmVudBgCIAEoCzIVLmF0aGVuYS52MS5SZWNvcmRUeXBlIlkKF0RlbGV0ZVJlY29yZFR5cGVSZXF1ZXN0EgsKA2tleRgBIAEoCRIZChFleHBlY3RlZF9yZXZpc2lvbhgCIAEoAxIWCg5kZWxldGVfcmVjb3JkcxgDIAEoCCIaChhEZWxldGVSZWNvcmRUeXBlUmVzcG9uc2UyhAMKEVJlY29yZFR5cGVTZXJ2aWNlElgKD0xpc3RSZWNvcmRUeXBlcxIhLmF0aGVuYS52MS5MaXN0UmVjb3JkVHlwZXNSZXF1ZXN0GiIuYXRoZW5hLnYxLkxpc3RSZWNvcmRUeXBlc1Jlc3BvbnNlEmEKElBsYW5SZWNvcmRUeXBlU2F2ZRIkLmF0aGVuYS52MS5QbGFuUmVjb3JkVHlwZVNhdmVSZXF1ZXN0GiUuYXRoZW5hLnYxLlBsYW5SZWNvcmRUeXBlU2F2ZVJlc3BvbnNlElUKDlNhdmVSZWNvcmRUeXBlEiAuYXRoZW5hLnYxLlNhdmVSZWNvcmRUeXBlUmVxdWVzdBohLmF0aGVuYS52MS5TYXZlUmVjb3JkVHlwZVJlc3BvbnNlElsKEERlbGV0ZVJlY29yZFR5cGUSIi5hdGhlbmEudjEuRGVsZXRlUmVjb3JkVHlwZVJlcXVlc3QaIy5hdGhlbmEudjEuRGVsZXRlUmVjb3JkVHlwZVJlc3BvbnNlQiNaIWF0aGVuYS1lcnAvZ2VuL2F0aGVuYS92MTthdGhlbmF2MWIGcHJvdG8z", [file_athena_v1_records]);
+  fileDesc("ChxhdGhlbmEvdjEvcmVjb3JkX3R5cGVzLnByb3RvEglhdGhlbmEudjEiKQoJRW51bVZhbHVlEg0KBXZhbHVlGAEgASgJEg0KBWxhYmVsGAIgASgJIsoECg9SZWNvcmRUeXBlRmllbGQSCwoDa2V5GAEgASgJEg0KBWxhYmVsGAIgASgJEgwKBHR5cGUYAyABKAkSEAoIcmVxdWlyZWQYBCABKAgSHgoWdGFyZ2V0X3JlY29yZF90eXBlX2tleRgFIAEoCRIOCgZ1bmlxdWUYBiABKAgSFQoNZGVmYXVsdF92YWx1ZRgHIAEoCRILCgNtaW4YCCABKAkSCwoDbWF4GAkgASgJEg8KB3BhdHRlcm4YCiABKAkSEgoKbWF4X2xlbmd0aBgLIAEoBRIRCglyZWFkX29ubHkYDCABKAgSEAoIc2V0X29uY2UYDSABKAgSDwoHbm9fY29weRgOIAEoCBINCgVpbmRleBgPIAEoCBIpCgtlbnVtX3ZhbHVlcxgQIAMoCzIULmF0aGVuYS52MS5FbnVtVmFsdWUSEAoIY3VycmVuY3kYESABKAkSCwoDdW9tGBIgASgJEhIKBXNjYWxlGBMgASgFSACIAQESFwoPYWxsb3dfb25fc3VibWl0GBQgASgIEg8KB2Zvcm11bGEYFSABKAkSEwoLcmVxdWlyZWRfaWYYFiABKAkSFAoMcmVhZF9vbmx5X2lmGBcgASgJEhAKCHZhbGlkYXRlGBggASgJEhIKCmRlcGVuZHNfb24YGSABKAkSGAoQcGVybWlzc2lvbl9sZXZlbBgaIAEoBRIlCgZyb2xsdXAYGyABKAsyFS5hdGhlbmEudjEuUm9sbHVwU3BlYxIMCgRsaXZlGBwgASgIQggKBl9zY2FsZSJqCgpSb2xsdXBTcGVjEh4KFnNvdXJjZV9yZWNvcmRfdHlwZV9rZXkYASABKAkSEgoKbGlua19maWVsZBgCIAEoCRIVCg1tZWFzdXJlX2ZpZWxkGAMgASgJEhEKCWNhcF9maWVsZBgEIAEoCSLtAQoMUmVjb3JkQWN0aW9uEgsKA2tleRgBIAEoCRINCgVsYWJlbBgCIAEoCRIMCgRpY29uGAMgASgJEh8KF2NyZWF0ZXNfcmVjb3JkX3R5cGVfa2V5GAQgASgJEhIKCmxpbmtfZmllbGQYBSABKAkSLAoGZmllbGRzGAYgAygLMhwuYXRoZW5hLnYxLlJlY29yZEFjdGlvbkZpZWxkEg4KBnN1Ym1pdBgHIAEoCBISCgp2aXNpYmxlX2lmGAggASgJEhMKC2Rpc2FibGVkX2lmGAkgASgJEhcKD2Rpc2FibGVkX3JlYXNvbhgKIAEoCSJjChFSZWNvcmRBY3Rpb25GaWVsZBIUCgx0YXJnZXRfZmllbGQYASABKAkSDQoFbGFiZWwYAiABKAkSGgoSZGVmYXVsdF9leHByZXNzaW9uGAMgASgJEg0KBWZpeGVkGAQgASgIIu4ECgpSZWNvcmRUeXBlEgsKA2tleRgBIAEoCRINCgVsYWJlbBgCIAEoCRITCgtkZXNjcmlwdGlvbhgDIAEoCRIqCgZmaWVsZHMYBCADKAsyGi5hdGhlbmEudjEuUmVjb3JkVHlwZUZpZWxkEhAKCHJldmlzaW9uGAUgASgDEgwKBGtpbmQYBiABKAkSDQoFY2xhc3MYByABKAkSHgoWcGFyZW50X3JlY29yZF90eXBlX2tleRgIIAEoCRITCgtzdWJtaXR0YWJsZRgJIAEoCBIRCglhbWVuZGFibGUYCiABKAgSFQoNbmFtaW5nX3NlcmllcxgLIAEoCRIQCghnYXBfZnJlZRgMIAEoCBIZChFhbGxvd19tYW51YWxfbmFtZRgNIAEoCBITCgtsYWJlbF9maWVsZBgOIAEoCRIrCgZhY2Nlc3MYDyABKAsyGy5hdGhlbmEudjEuUmVjb3JkVHlwZUFjY2VzcxIUCgxyZWNvcmRfY291bnQYECABKAMSFAoMY291bnRfaGlkZGVuGBEgASgIEhIKCnVwZGF0ZWRfYXQYEiABKAkSEgoKdXBkYXRlZF9ieRgTIAEoCRIQCghwYWNrX2tleRgUIAEoCRIlCgZsYXlvdXQYFSABKAsyFS5hdGhlbmEudjEuRm9ybUxheW91dBIMCgR0cmVlGBYgASgIEhcKD2VmZmVjdGl2ZV9kYXRlZBgXIAEoCBITCgtncm91cF9sYWJlbBgYIAEoCRITCgtzY29wZV9yZWFjaBgZIAEoCRIoCgdhY3Rpb25zGBogAygLMhcuYXRoZW5hLnYxLlJlY29yZEFjdGlvbiI2CgpGb3JtTGF5b3V0EigKCHNlY3Rpb25zGAEgAygLMhYuYXRoZW5hLnYxLkZvcm1TZWN0aW9uIoABCgtGb3JtU2VjdGlvbhINCgV0aXRsZRgBIAEoCRITCgtkZXNjcmlwdGlvbhgCIAEoCRIPCgdjb2x1bW5zGAMgASgFEhIKCnZpc2liaWxpdHkYBCABKAkSKAoFaXRlbXMYBSADKAsyGS5hdGhlbmEudjEuRm9ybUxheW91dEl0ZW0iwQEKDkZvcm1MYXlvdXRJdGVtEikKBWZpZWxkGAEgASgLMhguYXRoZW5hLnYxLkZvcm1GaWVsZEl0ZW1IABIoCgR0ZXh0GAIgASgLMhguYXRoZW5hLnYxLkZvcm1UZXh0QmxvY2tIABIqCgVpbWFnZRgDIAEoCzIZLmF0aGVuYS52MS5Gb3JtSW1hZ2VCbG9ja0gAEiYKA2FydBgEIAEoCzIXLmF0aGVuYS52MS5Gb3JtQXJ0QmxvY2tIAEIGCgRraW5kIkQKDUZvcm1GaWVsZEl0ZW0SEQoJZmllbGRfa2V5GAEgASgJEg0KBXdpZHRoGAIgASgJEhEKCWhlbHBfdGV4dBgDIAEoCSIdCg1Gb3JtVGV4dEJsb2NrEgwKBHRleHQYASABKAkiHgoORm9ybUltYWdlQmxvY2sSDAoEcGF0aBgBIAEoCSIbCgxGb3JtQXJ0QmxvY2sSCwoDa2V5GAEgASgJIj0KEFJlY29yZFR5cGVBY2Nlc3MSDwoHYWN0aW9ucxgBIAMoCRIYChBwZXJtaXNzaW9uX2xldmVsGAIgASgFIjYKFkxpc3RSZWNvcmRUeXBlc1JlcXVlc3QSHAoUdmlld19zY29wZV9yZWNvcmRfaWQYASABKAkiRgoXTGlzdFJlY29yZFR5cGVzUmVzcG9uc2USKwoMcmVjb3JkX3R5cGVzGAEgAygLMhUuYXRoZW5hLnYxLlJlY29yZFR5cGUirQIKFVNhdmVSZWNvcmRUeXBlUmVxdWVzdBIqCgtyZWNvcmRfdHlwZRgBIAEoCzIVLmF0aGVuYS52MS5SZWNvcmRUeXBlEhkKEWV4cGVjdGVkX3JldmlzaW9uGAIgASgDEhkKEWNvbmZpcm1fZGF0YV9sb3NzGAMgASgIEkIKCWJhY2tmaWxscxgEIAMoCzIvLmF0aGVuYS52MS5TYXZlUmVjb3JkVHlwZVJlcXVlc3QuQmFja2ZpbGxzRW50cnkSJQoGcGFyZW50GAUgASgLMhUuYXRoZW5hLnYxLlJlY29yZFR5cGUaRwoOQmFja2ZpbGxzRW50cnkSCwoDa2V5GAEgASgJEiQKBXZhbHVlGAIgASgLMhUuYXRoZW5hLnYxLkZpZWxkVmFsdWU6AjgBImIKGVBsYW5SZWNvcmRUeXBlU2F2ZVJlcXVlc3QSKgoLcmVjb3JkX3R5cGUYASABKAsyFS5hdGhlbmEudjEuUmVjb3JkVHlwZRIZChFleHBlY3RlZF9yZXZpc2lvbhgCIAEoAyKMAQoNTWlncmF0aW9uU3RlcBIMCgRraW5kGAEgASgJEhEKCWZpZWxkX2tleRgCIAEoCRITCgtkZXNjcmlwdGlvbhgDIAEoCRITCgtkZXN0cnVjdGl2ZRgEIAEoCBIYChBhZmZlY3RlZF9yZWNvcmRzGAUgASgDEhYKDm5lZWRzX2JhY2tmaWxsGAYgASgIImQKGlBsYW5SZWNvcmRUeXBlU2F2ZVJlc3BvbnNlEicKBXN0ZXBzGAEgAygLMhguYXRoZW5hLnYxLk1pZ3JhdGlvblN0ZXASHQoVcmVxdWlyZXNfY29uZmlybWF0aW9uGAIgASgIImsKFlNhdmVSZWNvcmRUeXBlUmVzcG9uc2USKgoLcmVjb3JkX3R5cGUYASABKAsyFS5hdGhlbmEudjEuUmVjb3JkVHlwZRIlCgZwYXJlbnQYAiABKAsyFS5hdGhlbmEudjEuUmVjb3JkVHlwZSJZChdEZWxldGVSZWNvcmRUeXBlUmVxdWVzdBILCgNrZXkYASABKAkSGQoRZXhwZWN0ZWRfcmV2aXNpb24YAiABKAMSFgoOZGVsZXRlX3JlY29yZHMYAyABKAgiGgoYRGVsZXRlUmVjb3JkVHlwZVJlc3BvbnNlMoQDChFSZWNvcmRUeXBlU2VydmljZRJYCg9MaXN0UmVjb3JkVHlwZXMSIS5hdGhlbmEudjEuTGlzdFJlY29yZFR5cGVzUmVxdWVzdBoiLmF0aGVuYS52MS5MaXN0UmVjb3JkVHlwZXNSZXNwb25zZRJhChJQbGFuUmVjb3JkVHlwZVNhdmUSJC5hdGhlbmEudjEuUGxhblJlY29yZFR5cGVTYXZlUmVxdWVzdBolLmF0aGVuYS52MS5QbGFuUmVjb3JkVHlwZVNhdmVSZXNwb25zZRJVCg5TYXZlUmVjb3JkVHlwZRIgLmF0aGVuYS52MS5TYXZlUmVjb3JkVHlwZVJlcXVlc3QaIS5hdGhlbmEudjEuU2F2ZVJlY29yZFR5cGVSZXNwb25zZRJbChBEZWxldGVSZWNvcmRUeXBlEiIuYXRoZW5hLnYxLkRlbGV0ZVJlY29yZFR5cGVSZXF1ZXN0GiMuYXRoZW5hLnYxLkRlbGV0ZVJlY29yZFR5cGVSZXNwb25zZUIjWiFhdGhlbmEtZXJwL2dlbi9hdGhlbmEvdjE7YXRoZW5hdjFiBnByb3RvMw", [file_athena_v1_records]);
 
 /**
  * EnumValue is one permanent choice of an Enum field.
@@ -237,6 +237,24 @@ export type RecordTypeField = Message<"athena.v1.RecordTypeField"> & {
    * @generated from field: int32 permission_level = 26;
    */
   permissionLevel: number;
+
+  /**
+   * rollup makes the field a total the kernel keeps: the sum of one measure
+   * over the submitted Records of another Record Type that link to this
+   * Record. Clients never set it. ADR-0037, Proposed.
+   *
+   * @generated from field: athena.v1.RollupSpec rollup = 27;
+   */
+  rollup?: RollupSpec | undefined;
+
+  /**
+   * live marks a formula field that is worked out when Records are read, so
+   * it may use today(). It is never stored, never filtered on and never
+   * written. Requires formula. ADR-0037, Proposed.
+   *
+   * @generated from field: bool live = 28;
+   */
+  live: boolean;
 };
 
 /**
@@ -245,6 +263,172 @@ export type RecordTypeField = Message<"athena.v1.RecordTypeField"> & {
  */
 export const RecordTypeFieldSchema: GenMessage<RecordTypeField> = /*@__PURE__*/
   messageDesc(file_athena_v1_record_types, 1);
+
+/**
+ * RollupSpec says what a rollup field adds up.
+ *
+ * @generated from message athena.v1.RollupSpec
+ */
+export type RollupSpec = Message<"athena.v1.RollupSpec"> & {
+  /**
+   * Key of the Record Type whose submitted Records are added up.
+   *
+   * @generated from field: string source_record_type_key = 1;
+   */
+  sourceRecordTypeKey: string;
+
+  /**
+   * Key of the Link field on the source that points at this Record Type.
+   *
+   * @generated from field: string link_field = 2;
+   */
+  linkField: string;
+
+  /**
+   * Key of the number or money field on the source to add up. It must have
+   * the same type, currency and scale as the rollup field.
+   *
+   * @generated from field: string measure_field = 3;
+   */
+  measureField: string;
+
+  /**
+   * Optional key of a field on this Record Type. A submit that would push
+   * the total above that field's value is refused.
+   *
+   * @generated from field: string cap_field = 4;
+   */
+  capField: string;
+};
+
+/**
+ * Describes the message athena.v1.RollupSpec.
+ * Use `create(RollupSpecSchema)` to create a new message.
+ */
+export const RollupSpecSchema: GenMessage<RollupSpec> = /*@__PURE__*/
+  messageDesc(file_athena_v1_record_types, 2);
+
+/**
+ * RecordAction is a button a Record Type offers: it opens a short form and
+ * creates one linked Record of another Record Type, optionally submitting it.
+ * ADR-0037, Proposed.
+ *
+ * @generated from message athena.v1.RecordAction
+ */
+export type RecordAction = Message<"athena.v1.RecordAction"> & {
+  /**
+   * @generated from field: string key = 1;
+   */
+  key: string;
+
+  /**
+   * @generated from field: string label = 2;
+   */
+  label: string;
+
+  /**
+   * Name of a Lucide icon, for example "banknote". Display only.
+   *
+   * @generated from field: string icon = 3;
+   */
+  icon: string;
+
+  /**
+   * Key of the Record Type the action creates.
+   *
+   * @generated from field: string creates_record_type_key = 4;
+   */
+  createsRecordTypeKey: string;
+
+  /**
+   * Key of the Link field on the created Record that points back at this
+   * Record. The kernel fills it.
+   *
+   * @generated from field: string link_field = 5;
+   */
+  linkField: string;
+
+  /**
+   * @generated from field: repeated athena.v1.RecordActionField fields = 6;
+   */
+  fields: RecordActionField[];
+
+  /**
+   * Submit the created Record in the same call. When the submit is refused
+   * the created draft is deleted again.
+   *
+   * @generated from field: bool submit = 7;
+   */
+  submit: boolean;
+
+  /**
+   * Expression over this Record: the action is shown only while it is true.
+   *
+   * @generated from field: string visible_if = 8;
+   */
+  visibleIf: string;
+
+  /**
+   * Expression over this Record: the action is disabled while it is true,
+   * and disabled_reason tells the user why.
+   *
+   * @generated from field: string disabled_if = 9;
+   */
+  disabledIf: string;
+
+  /**
+   * @generated from field: string disabled_reason = 10;
+   */
+  disabledReason: string;
+};
+
+/**
+ * Describes the message athena.v1.RecordAction.
+ * Use `create(RecordActionSchema)` to create a new message.
+ */
+export const RecordActionSchema: GenMessage<RecordAction> = /*@__PURE__*/
+  messageDesc(file_athena_v1_record_types, 3);
+
+/**
+ * RecordActionField fills one field of the Record an action creates.
+ *
+ * @generated from message athena.v1.RecordActionField
+ */
+export type RecordActionField = Message<"athena.v1.RecordActionField"> & {
+  /**
+   * Key of the field on the created Record Type.
+   *
+   * @generated from field: string target_field = 1;
+   */
+  targetField: string;
+
+  /**
+   * @generated from field: string label = 2;
+   */
+  label: string;
+
+  /**
+   * Expression over this Record that gives the starting value. Empty means
+   * the user fills the field. Hidden when fixed is true.
+   *
+   * @generated from field: string default_expression = 3;
+   */
+  defaultExpression: string;
+
+  /**
+   * The user cannot change the value: the default is always used.
+   *
+   * @generated from field: bool fixed = 4;
+   */
+  fixed: boolean;
+};
+
+/**
+ * Describes the message athena.v1.RecordActionField.
+ * Use `create(RecordActionFieldSchema)` to create a new message.
+ */
+export const RecordActionFieldSchema: GenMessage<RecordActionField> = /*@__PURE__*/
+  messageDesc(file_athena_v1_record_types, 4);
 
 /**
  * @generated from message athena.v1.RecordType
@@ -447,6 +631,13 @@ export type RecordType = Message<"athena.v1.RecordType"> & {
    * @generated from field: string scope_reach = 25;
    */
   scopeReach: string;
+
+  /**
+   * Buttons that create linked Records from a Record of this type.
+   *
+   * @generated from field: repeated athena.v1.RecordAction actions = 26;
+   */
+  actions: RecordAction[];
 };
 
 /**
@@ -454,7 +645,7 @@ export type RecordType = Message<"athena.v1.RecordType"> & {
  * Use `create(RecordTypeSchema)` to create a new message.
  */
 export const RecordTypeSchema: GenMessage<RecordType> = /*@__PURE__*/
-  messageDesc(file_athena_v1_record_types, 2);
+  messageDesc(file_athena_v1_record_types, 5);
 
 /**
  * FormLayout arranges a Record Type's fields into titled sections. Fields
@@ -474,7 +665,7 @@ export type FormLayout = Message<"athena.v1.FormLayout"> & {
  * Use `create(FormLayoutSchema)` to create a new message.
  */
 export const FormLayoutSchema: GenMessage<FormLayout> = /*@__PURE__*/
-  messageDesc(file_athena_v1_record_types, 3);
+  messageDesc(file_athena_v1_record_types, 6);
 
 /**
  * @generated from message athena.v1.FormSection
@@ -517,7 +708,7 @@ export type FormSection = Message<"athena.v1.FormSection"> & {
  * Use `create(FormSectionSchema)` to create a new message.
  */
 export const FormSectionSchema: GenMessage<FormSection> = /*@__PURE__*/
-  messageDesc(file_athena_v1_record_types, 4);
+  messageDesc(file_athena_v1_record_types, 7);
 
 /**
  * @generated from message athena.v1.FormLayoutItem
@@ -558,7 +749,7 @@ export type FormLayoutItem = Message<"athena.v1.FormLayoutItem"> & {
  * Use `create(FormLayoutItemSchema)` to create a new message.
  */
 export const FormLayoutItemSchema: GenMessage<FormLayoutItem> = /*@__PURE__*/
-  messageDesc(file_athena_v1_record_types, 5);
+  messageDesc(file_athena_v1_record_types, 8);
 
 /**
  * @generated from message athena.v1.FormFieldItem
@@ -587,7 +778,7 @@ export type FormFieldItem = Message<"athena.v1.FormFieldItem"> & {
  * Use `create(FormFieldItemSchema)` to create a new message.
  */
 export const FormFieldItemSchema: GenMessage<FormFieldItem> = /*@__PURE__*/
-  messageDesc(file_athena_v1_record_types, 6);
+  messageDesc(file_athena_v1_record_types, 9);
 
 /**
  * @generated from message athena.v1.FormTextBlock
@@ -604,7 +795,7 @@ export type FormTextBlock = Message<"athena.v1.FormTextBlock"> & {
  * Use `create(FormTextBlockSchema)` to create a new message.
  */
 export const FormTextBlockSchema: GenMessage<FormTextBlock> = /*@__PURE__*/
-  messageDesc(file_athena_v1_record_types, 7);
+  messageDesc(file_athena_v1_record_types, 10);
 
 /**
  * FormImageBlock shows a Workspace file from images/. The path must name a
@@ -624,7 +815,7 @@ export type FormImageBlock = Message<"athena.v1.FormImageBlock"> & {
  * Use `create(FormImageBlockSchema)` to create a new message.
  */
 export const FormImageBlockSchema: GenMessage<FormImageBlock> = /*@__PURE__*/
-  messageDesc(file_athena_v1_record_types, 8);
+  messageDesc(file_athena_v1_record_types, 11);
 
 /**
  * FormArtBlock shows one figure from the desk's art registry. The key is
@@ -644,7 +835,7 @@ export type FormArtBlock = Message<"athena.v1.FormArtBlock"> & {
  * Use `create(FormArtBlockSchema)` to create a new message.
  */
 export const FormArtBlockSchema: GenMessage<FormArtBlock> = /*@__PURE__*/
-  messageDesc(file_athena_v1_record_types, 9);
+  messageDesc(file_athena_v1_record_types, 12);
 
 /**
  * RecordTypeAccess is the caller's Grants on one Record Type, merged.
@@ -672,7 +863,7 @@ export type RecordTypeAccess = Message<"athena.v1.RecordTypeAccess"> & {
  * Use `create(RecordTypeAccessSchema)` to create a new message.
  */
 export const RecordTypeAccessSchema: GenMessage<RecordTypeAccess> = /*@__PURE__*/
-  messageDesc(file_athena_v1_record_types, 10);
+  messageDesc(file_athena_v1_record_types, 13);
 
 /**
  * @generated from message athena.v1.ListRecordTypesRequest
@@ -693,7 +884,7 @@ export type ListRecordTypesRequest = Message<"athena.v1.ListRecordTypesRequest">
  * Use `create(ListRecordTypesRequestSchema)` to create a new message.
  */
 export const ListRecordTypesRequestSchema: GenMessage<ListRecordTypesRequest> = /*@__PURE__*/
-  messageDesc(file_athena_v1_record_types, 11);
+  messageDesc(file_athena_v1_record_types, 14);
 
 /**
  * @generated from message athena.v1.ListRecordTypesResponse
@@ -710,7 +901,7 @@ export type ListRecordTypesResponse = Message<"athena.v1.ListRecordTypesResponse
  * Use `create(ListRecordTypesResponseSchema)` to create a new message.
  */
 export const ListRecordTypesResponseSchema: GenMessage<ListRecordTypesResponse> = /*@__PURE__*/
-  messageDesc(file_athena_v1_record_types, 12);
+  messageDesc(file_athena_v1_record_types, 15);
 
 /**
  * @generated from message athena.v1.SaveRecordTypeRequest
@@ -762,7 +953,7 @@ export type SaveRecordTypeRequest = Message<"athena.v1.SaveRecordTypeRequest"> &
  * Use `create(SaveRecordTypeRequestSchema)` to create a new message.
  */
 export const SaveRecordTypeRequestSchema: GenMessage<SaveRecordTypeRequest> = /*@__PURE__*/
-  messageDesc(file_athena_v1_record_types, 13);
+  messageDesc(file_athena_v1_record_types, 16);
 
 /**
  * @generated from message athena.v1.PlanRecordTypeSaveRequest
@@ -784,7 +975,7 @@ export type PlanRecordTypeSaveRequest = Message<"athena.v1.PlanRecordTypeSaveReq
  * Use `create(PlanRecordTypeSaveRequestSchema)` to create a new message.
  */
 export const PlanRecordTypeSaveRequestSchema: GenMessage<PlanRecordTypeSaveRequest> = /*@__PURE__*/
-  messageDesc(file_athena_v1_record_types, 14);
+  messageDesc(file_athena_v1_record_types, 17);
 
 /**
  * MigrationStep is one change the save makes to the Record Type's table.
@@ -838,7 +1029,7 @@ export type MigrationStep = Message<"athena.v1.MigrationStep"> & {
  * Use `create(MigrationStepSchema)` to create a new message.
  */
 export const MigrationStepSchema: GenMessage<MigrationStep> = /*@__PURE__*/
-  messageDesc(file_athena_v1_record_types, 15);
+  messageDesc(file_athena_v1_record_types, 18);
 
 /**
  * @generated from message athena.v1.PlanRecordTypeSaveResponse
@@ -862,7 +1053,7 @@ export type PlanRecordTypeSaveResponse = Message<"athena.v1.PlanRecordTypeSaveRe
  * Use `create(PlanRecordTypeSaveResponseSchema)` to create a new message.
  */
 export const PlanRecordTypeSaveResponseSchema: GenMessage<PlanRecordTypeSaveResponse> = /*@__PURE__*/
-  messageDesc(file_athena_v1_record_types, 16);
+  messageDesc(file_athena_v1_record_types, 19);
 
 /**
  * @generated from message athena.v1.SaveRecordTypeResponse
@@ -886,7 +1077,7 @@ export type SaveRecordTypeResponse = Message<"athena.v1.SaveRecordTypeResponse">
  * Use `create(SaveRecordTypeResponseSchema)` to create a new message.
  */
 export const SaveRecordTypeResponseSchema: GenMessage<SaveRecordTypeResponse> = /*@__PURE__*/
-  messageDesc(file_athena_v1_record_types, 17);
+  messageDesc(file_athena_v1_record_types, 20);
 
 /**
  * @generated from message athena.v1.DeleteRecordTypeRequest
@@ -917,7 +1108,7 @@ export type DeleteRecordTypeRequest = Message<"athena.v1.DeleteRecordTypeRequest
  * Use `create(DeleteRecordTypeRequestSchema)` to create a new message.
  */
 export const DeleteRecordTypeRequestSchema: GenMessage<DeleteRecordTypeRequest> = /*@__PURE__*/
-  messageDesc(file_athena_v1_record_types, 18);
+  messageDesc(file_athena_v1_record_types, 21);
 
 /**
  * @generated from message athena.v1.DeleteRecordTypeResponse
@@ -930,7 +1121,7 @@ export type DeleteRecordTypeResponse = Message<"athena.v1.DeleteRecordTypeRespon
  * Use `create(DeleteRecordTypeResponseSchema)` to create a new message.
  */
 export const DeleteRecordTypeResponseSchema: GenMessage<DeleteRecordTypeResponse> = /*@__PURE__*/
-  messageDesc(file_athena_v1_record_types, 19);
+  messageDesc(file_athena_v1_record_types, 22);
 
 /**
  * RecordTypeService reads and saves Record Types. Saving applies the Record

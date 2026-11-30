@@ -42,6 +42,27 @@ service RecordService {
   // EvaluateExpression type-checks an expression against a Record Type and,
   // when a Record ID is given, evaluates it for that Record.
   rpc EvaluateExpression(EvaluateExpressionRequest) returns (EvaluateExpressionResponse);
+  // RunRecordAction runs one of the Record Type's actions on a Record: it
+  // creates the linked Record, fills the link, and submits it when the action
+  // says so. A refused submit leaves no draft behind. A repeat with the same
+  // operation_id returns the first result. ADR-0037, Proposed.
+  rpc RunRecordAction(RunRecordActionRequest) returns (RunRecordActionResponse);
+}
+message RunRecordActionRequest {
+  // The Record Type that owns the action and the Record it runs on.
+  string record_type_key = 1;
+  string id = 2;
+  string action_key = 3;
+  // Values for the action's fields, by the created Record Type's field keys.
+  map<string, FieldValue> values = 4;
+  // A UUID that names this attempt. A repeat returns the same created Record.
+  string operation_id = 5;
+}
+message RunRecordActionResponse {
+  // The Record the action created (submitted when the action submits).
+  Record record = 1;
+  // True when operation_id had already run and nothing new was written.
+  bool replayed = 2;
 }
 
 // FieldValue carries one typed field value. Number and Currency use exact

@@ -70,6 +70,8 @@ func TestEvaluate(t *testing.T) {
 		{"add_days(today(), 30)", time.Date(2026, 12, 19, 0, 0, 0, 0, time.UTC)},
 		{"add_months(dec('1') == dec('1') ? add_days(today(), 72) : today(), 1)", time.Date(2027, 2, 28, 0, 0, 0, 0, time.UTC)},
 		{`date("2026-12-25")`, time.Date(2026, 12, 25, 0, 0, 0, 0, time.UTC)},
+		{`days_between(today(), date("2026-12-25"))`, int64(36)},
+		{`days_between(date("2026-12-25"), today())`, int64(-36)},
 		{`doc.due == date("2026-12-01")`, true},
 		{`doc.due < date("2026-01-01")`, false},
 		{"doc.due > today() && !doc.paid", false},

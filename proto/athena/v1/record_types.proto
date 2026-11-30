@@ -93,6 +93,62 @@ message RecordTypeField {
   // the Record Type is lower cannot see or change the field; their responses
   // leave it out and the Audit Log masks its values.
   int32 permission_level = 26;
+  // rollup makes the field a total the kernel keeps: the sum of one measure
+  // over the submitted Records of another Record Type that link to this
+  // Record. Clients never set it. ADR-0037, Proposed.
+  RollupSpec rollup = 27;
+  // live marks a formula field that is worked out when Records are read, so
+  // it may use today(). It is never stored, never filtered on and never
+  // written. Requires formula. ADR-0037, Proposed.
+  bool live = 28;
+}
+// RollupSpec says what a rollup field adds up.
+message RollupSpec {
+  // Key of the Record Type whose submitted Records are added up.
+  string source_record_type_key = 1;
+  // Key of the Link field on the source that points at this Record Type.
+  string link_field = 2;
+  // Key of the number or money field on the source to add up. It must have
+  // the same type, currency and scale as the rollup field.
+  string measure_field = 3;
+  // Optional key of a field on this Record Type. A submit that would push
+  // the total above that field's value is refused.
+  string cap_field = 4;
+}
+// RecordAction is a button a Record Type offers: it opens a short form and
+// creates one linked Record of another Record Type, optionally submitting it.
+// ADR-0037, Proposed.
+message RecordAction {
+  string key = 1;
+  string label = 2;
+  // Name of a Lucide icon, for example "banknote". Display only.
+  string icon = 3;
+  // Key of the Record Type the action creates.
+  string creates_record_type_key = 4;
+  // Key of the Link field on the created Record that points back at this
+  // Record. The kernel fills it.
+  string link_field = 5;
+  repeated RecordActionField fields = 6;
+  // Submit the created Record in the same call. When the submit is refused
+  // the created draft is deleted again.
+  bool submit = 7;
+  // Expression over this Record: the action is shown only while it is true.
+  string visible_if = 8;
+  // Expression over this Record: the action is disabled while it is true,
+  // and disabled_reason tells the user why.
+  string disabled_if = 9;
+  string disabled_reason = 10;
+}
+// RecordActionField fills one field of the Record an action creates.
+message RecordActionField {
+  // Key of the field on the created Record Type.
+  string target_field = 1;
+  string label = 2;
+  // Expression over this Record that gives the starting value. Empty means
+  // the user fills the field. Hidden when fixed is true.
+  string default_expression = 3;
+  // The user cannot change the value: the default is always used.
+  bool fixed = 4;
 }
 
 message RecordType {
@@ -172,6 +228,8 @@ message RecordType {
   // type, "scoped" has a path to it, "shared" has none and shows in every
   // scope. Empty when the Workspace has no view scope type.
   string scope_reach = 25;
+  // Buttons that create linked Records from a Record of this type.
+  repeated RecordAction actions = 26;
 }
 
 // FormLayout arranges a Record Type's fields into titled sections. Fields
