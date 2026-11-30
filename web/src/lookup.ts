@@ -1,5 +1,5 @@
 import { recordClient } from './api'
-import type { LookupItem } from './gen/athena/v1/records_pb'
+import type { GetRecordSummaryResponse, LookupItem } from './gen/athena/v1/records_pb'
 
 // Pickers show a Record by its label and store its ID. Labels of Records a
 // page has already seen are kept here, so a form or table never asks again for
@@ -15,6 +15,63 @@ function bucket(recordTypeKey: string): Map<string, LookupItem> {
 /** Drops the remembered labels of one Record Type after a write to it. */
 export function forgetLabels(recordTypeKey: string): void {
   labels.delete(recordTypeKey)
+  for (const key of [...summaries.keys()]) if (key.startsWith(`${recordTypeKey}:`)) summaries.delete(key)
+}
+// Hover cards ask for a Record's summary. A summary is kept for SUMMARY_TTL_MS,
+// concurrent asks for one Record share one request, and a write to the Record
+// Type drops its summaries through forgetLabels. A summary of a related type
+// can go stale for up to the TTL when that other type is written.
+const SUMMARY_TTL_MS = 30_000
+const summaries = new Map<string, { at: number; value: GetRecordSummaryResponse }>()
+const inFlight = new Map<string, { promise: Promise<GetRecordSummaryResponse>; controller: AbortController; waiters: number }>()
+const summaryKey = (recordTypeKey: string, id: string) => `${recordTypeKey}:${id}`
+/** The kept summary of a Record when it is still fresh, else undefined. */
+export function peekRecordSummary(recordTypeKey: string, id: string): GetRecordSummaryResponse | undefined {
+  const kept = summaries.get(summaryKey(recordTypeKey, id))
+  if (!kept) return undefined
+  if (Date.now() - kept.at > SUMMARY_TTL_MS) {
+    summaries.delete(summaryKey(recordTypeKey, id))
+    return undefined
+  }
+  return kept.value
+}
+/**
+ * The summary of one Record. A fresh kept summary answers without a request.
+ * Aborting the signal ends the request only when no other caller waits on it.
+ */
+export function getRecordSummary(recordTypeKey: string, id: string, signal?: AbortSignal): Promise<GetRecordSummaryResponse> {
+  const key = summaryKey(recordTypeKey, id)
+  const kept = peekRecordSummary(recordTypeKey, id)
+  if (kept) return Promise.resolve(kept)
+  let pending = inFlight.get(key)
+  if (!pending) {
+    const controller = new AbortController()
+    const promise = recordClient
+      .getRecordSummary({ recordTypeKey, id }, { signal: controller.signal })
+      .then((value) => {
+        summaries.set(key, { at: Date.now(), value })
+        return value
+      })
+      .finally(() => {
+        if (inFlight.get(key)?.promise === promise) inFlight.delete(key)
+      })
+    pending = { promise, controller, waiters: 0 }
+    inFlight.set(key, pending)
+  }
+  const entry = pending
+  entry.waiters += 1
+  signal?.addEventListener(
+    'abort',
+    () => {
+      entry.waiters -= 1
+      if (entry.waiters <= 0) {
+        entry.controller.abort()
+        if (inFlight.get(key) === entry) inFlight.delete(key)
+      }
+    },
+    { once: true },
+  )
+  return entry.promise
 }
 
 /** One page of Records that can be chosen now, filtered by label text. */
