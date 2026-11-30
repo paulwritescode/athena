@@ -16,7 +16,7 @@ MUJI's art director Kenya Hara describes the brand through *emptiness*: a plain 
 4. **One way to do one thing.** The same action looks and sits in the same place on every page. Uniformity is a feature.
 5. **Explain, don't decorate.** Every field, status and disabled action can tell the user what it means and why, in plain words.
 6. **Calm feedback.** The system answers every action at once and quietly: a toast, a state change, never a surprise.
-7. **Restraint in ornament.** Hairline figures and ASCII art appear rarely and only where the user waits or starts (section 9).
+7. **Restraint in ornament.** Hairline figures appear rarely and only where the user waits or starts (section 9).
 
 Review question for every screen: *could a new cashier finish this without asking anyone?*
 
@@ -193,7 +193,7 @@ Every interactive component has these states, styled from tokens: rest, hover, f
 
 | Component | Built on | Rules | Mobile / tablet / desktop |
 | --- | --- | --- | --- |
-| **App shell** | sidebar, header | Header is `--background` with a bottom hairline: logo and Workspace name left; search, notifications, theme, user menu right. Never a filled color bar. | bottom nav / rail / fixed sidebar (3.1) |
+| **App shell** | sidebar, header | Header is `--background` with a bottom hairline: logo and Workspace name left; search, notifications, user menu right (theme toggle lives in the user menu). Never a filled color bar. | bottom nav / rail / fixed sidebar (3.1) |
 | **Sidebar** | shadcn sidebar | Groups with caption labels; items icon + word; selected item `--sidebar-accent` background and `--foreground` text, no colored fill; keyboard navigable; collapse keeps labels as tooltips. Build and View are two groups switched by the mode control, not two apps. | sheet from More / 56 px rail / 240 px |
 | **Mode switch (Build / View)** | toggle-group | Two-option segmented control in the header, with words and icons (`hammer`, `eye`). Shown only to people who can build. The current mode is also shown as a quiet caption under the page title in Build ("Building"), so it is never ambiguous. | in user menu / header / header |
 | **Page header** | layout | h1, one line of supporting text, primary action top right, secondary actions in a `ellipsis` menu. Breadcrumb above h1 when depth > 1. | actions collapse into one menu / same / same |
@@ -228,7 +228,7 @@ Two vocabularies exist and must not mix:
 
 Copy rules: sentences, not title case. Controls name their action. Errors say what happened and what to do next. Never blame the user. Never show raw codes without a plain sentence first.
 
-## 9. Ornament: hairline figures and ASCII art
+## 9. Ornament: hairline figures
 
 Source: [Hairline](https://hairline.lucasmarkes.com/) (`@lucasmarkes/hairline`, MIT, SVG, no dependencies, vanilla API works in Vue). It was approved for and added by task B10 (`0.5.1` in `web/package.json`); stock figures shipped, a custom Athena set is still wanted.
 

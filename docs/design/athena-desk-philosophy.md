@@ -300,3 +300,11 @@ Home, then each label as one destination (a label with one list goes straight th
 Chart colours are the chart tokens only; every figure is also written as text.
 
 **The sidebar edge.** The sidebar has no Collapse button at its foot. A panel button at the left of the top bar (and Ctrl or Cmd+B) collapses and expands it. The seam between the sidebar and the canvas is a handle: hovering shows a grip and a label ("Collapse sidebar, drag or click"); one click toggles; dragging toward the sidebar collapses it and dragging away opens it.
+
+### The shell, Labels and sign-in (2026-12-03)
+**Mode switch.** Build and View sit in the sidebar directly under the Workspace name, above search, small and with the same rounding as the search field. Only holders of `build` see them. The sidebar's logo block has no border or background.
+**Administer lives in the user menu.** Access, Settings and Setup moved from the sidebar to the menu under the signed-in person at the top right of the header. The theme toggle exists only there; the top bar no longer carries one. The menu footer reads "Powered by" followed by the Athena mark scaled to the line, then "Athena".
+**Labels.** Labels are the sidebar's only grouping. Build has a Labels page (and sidebar entry) to see, create, rename and manage them. A label exists only through the Record Types that carry it, so standalone empty labels are not supported. Under each label the sidebar adds sub-captions (Reports, Invoices, Records and so on) that split its items by what they are, in 12 px text.
+**Numbers in the context column.** A number field shows with a `#` and thin grouping (`10 000`). A money field shows its currency glyph or code (`$`, `KSh`, `USD`, the one specified) with the same grouping, so figures stay readable.
+**Type-ahead everywhere.** Every table search and filter suggests values as you type, in a drop-down of the ones that start with the characters typed (labels, choices, linked records). Nobody has to type a full value. Record Types and other tables have a Label column and filter.
+**Sign-in and the other auth pages.** No box and no background colour: the page itself is the form. The hairline figure is on the left and the form on the right. Pressing Enter in the user name or password field signs in. There is no ASCII logo.

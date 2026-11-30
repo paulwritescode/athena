@@ -90,3 +90,6 @@ Per the desk philosophy: transform and opacity only, ease-out to enter, reduced 
 
 ## Not allowed
 No divider line between the canvas and the column. No shadow heavier than the one above. No second primary button. No chat parked in the column. No more than one chart card. No tiny text below 11 px.
+
+## Numbers and money (2026-12-03)
+In properties, a number field is written with a `#` mark and thin grouping (`10 000`). A money field is written with its currency glyph or code (`$`, `KSh`, `USD`, the one the field specifies) and the same grouping. Figures stay tabular, so columns of them line up.
