@@ -398,3 +398,6 @@ Every data table in the Desk is the shared `DataTable` and looks the same. Refer
 - The paid-against-total bar is `web/src/components/charts/ProgressBar.vue`: a muted track and a fill in `--chart-1`, with the meaning also in words.
 - Home shows a saved list marked "show on Home" (`show_on_home`) as a count tile beside the biggest lists. The count is the list's own, and the tile opens the list.
 - The right context column stays mounted while the selected record changes; see `docs/design/athena-context-column.md`, Motion.
+
+## Hover card and secondary sidebar (2026-12-03)
+The hover card is a floating layer (the only place a shadow is allowed here) with a 120 ms fade and reduced motion honoured. The hub sidebar uses the same sidebar tokens, row height and captions as the primary one, with the same edge handle. See ADR-0038 and ADR-0039 (Proposed).

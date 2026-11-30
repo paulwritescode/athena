@@ -80,7 +80,7 @@ export function summaryFacts(type: RecordType, record: RecordMessage, linkLabels
 
 function chartFor(related: RelatedSummary, type: RecordType | undefined): SummaryChart | null {
   const label = type?.label ?? related.recordTypeKey
-  const slices = related.byStatus.map((part) => ({ key: part.status, label: part.status, value: Number(part.count) }))
+  const slices = related.byStatus.map((slice) => ({ key: slice.status, label: slice.status, value: Number(slice.count) }))
   const byStatus = pickChart({ shape: 'categories', items: slices, additive: true })
   if (byStatus.kind === 'donut' && slices.length >= 2) {
     return { data: { shape: 'categories', items: slices, additive: true }, choice: byStatus, title: label, summary: `${label} by status` }

@@ -58,7 +58,7 @@ watch(() => props.related, () => { relatedRecordId.value = '' })
 const fixedFilter = computed(() => {
   const tab = activeTab.value
   if (!tab) return ''
-  return tab.linkFields.map((field) => linkFilter(field.name, props.recordId)).filter((part) => part !== '').join(' || ')
+  return tab.linkFields.map((field) => linkFilter(field.name, props.recordId)).filter((piece) => piece !== '').join(' || ')
 })
 const prefill = computed<Record<string, string>>(() => {
   const first = activeTab.value?.linkFields[0]

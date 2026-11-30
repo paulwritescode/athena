@@ -94,3 +94,6 @@ No divider line between the canvas and the column. No shadow heavier than the on
 
 ## Numbers and money (2026-12-03)
 In properties, a number field is written with a `#` mark and thin grouping (`10 000`). A money field is written with its currency glyph or code (`$`, `KSh`, `USD`, the one the field specifies) and the same grouping. Figures stay tabular, so columns of them line up.
+
+## Linked values (2026-12-03)
+A fact that links to another Record shows the hover card of ADR-0038 on hover or focus. Its Open button reads "Open hub" for the view scope type.

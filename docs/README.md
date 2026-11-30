@@ -50,6 +50,8 @@ This directory describes the product and the system as it exists and as decision
 - [ADR-0035: Integration surface](decisions/adr-0035-integration-surface.md) — proposed: verified provider inbox, content-addressed attachments on B9 Image storage, scoped search, comments, import/export; migration 25 seeds nothing.
 - [ADR-0036: View scope](decisions/adr-0036-view-scope.md) — proposed: a Workspace names one Record Type to switch the Desk by; the server filters lists, counts, aggregates, pickers, saved lists and search over Link paths of at most 3 links; migration 26.
 - [ADR-0037: Rollup fields, live fields and Record actions](decisions/adr-0037-rollups-live-fields-record-actions.md) — proposed: kernel-kept totals over submitted linked Records with a cap, formulas worked out at read time, and a Record action that creates a linked Record; `athena sample update`.
+- [ADR-0038: Record hover card](decisions/adr-0038-record-hover-card.md) — proposed: `GetRecordSummary` and a card on every linked value.
+- [ADR-0039: Record hub](decisions/adr-0039-record-hub.md) — proposed: the scope Record's page with a secondary sidebar and related lists in one place.
 - [ADR template](decisions/adr-template.md) — format for recording a consequential architecture decision.
 - [Project README](../README.md) — setup, run, build, and repository layout.
 

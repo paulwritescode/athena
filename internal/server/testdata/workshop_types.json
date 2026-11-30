@@ -1,0 +1,26 @@
+{
+  "recordTypes": [
+    {"key": "wk_customer", "label": "Customer", "kind": "master", "labelField": "name", "groupLabel": "People",
+     "fields": [{"key": "name", "label": "Name", "type": "Text"}, {"key": "phone", "label": "Phone", "type": "Phone"}]},
+    {"key": "wk_job", "label": "Job", "kind": "master", "labelField": "title", "groupLabel": "Workshop",
+     "fields": [{"key": "title", "label": "Title", "type": "Text"}, {"key": "customer", "label": "Customer", "type": "Link", "targetRecordTypeKey": "wk_customer"}, {"key": "due", "label": "Due", "type": "Date"},
+       {"key": "state", "label": "State", "type": "Enum", "enumValues": [{"value": "open", "label": "Open"}, {"value": "done", "label": "Done"}]}]},
+    {"key": "wk_part", "label": "Part", "kind": "master", "labelField": "name", "groupLabel": "Workshop",
+     "fields": [{"key": "name", "label": "Name", "type": "Text"}, {"key": "job", "label": "Job", "type": "Link", "targetRecordTypeKey": "wk_job"}]},
+    {"key": "wk_bill", "label": "Bill", "kind": "document", "class": "non_posting", "submittable": true, "groupLabel": "Money",
+     "fields": [{"key": "customer", "label": "Customer", "type": "Link", "targetRecordTypeKey": "wk_customer"}, {"key": "total", "label": "Total", "type": "Money", "currency": "USD", "scale": 2}, {"key": "due", "label": "Due", "type": "Date"}]},
+    {"key": "wk_bill_line", "label": "Bill line", "kind": "child", "parentRecordTypeKey": "wk_bill", "groupLabel": "Money",
+     "fields": [{"key": "what", "label": "What", "type": "Text"}]},
+    {"key": "wk_payment", "label": "Payment", "kind": "document", "class": "non_posting", "submittable": true, "groupLabel": "Money",
+     "fields": [{"key": "bill", "label": "Bill", "type": "Link", "targetRecordTypeKey": "wk_bill"}, {"key": "customer", "label": "Customer", "type": "Link", "targetRecordTypeKey": "wk_customer"}, {"key": "amount", "label": "Amount", "type": "Money", "currency": "USD", "scale": 2}]},
+    {"key": "wk_catalog", "label": "Catalog", "kind": "master", "fields": [{"key": "name", "label": "Name", "type": "Text"}]}
+  ],
+  "derived": [
+    {"key": "wk_bill", "label": "Bill", "kind": "document", "class": "non_posting", "submittable": true, "groupLabel": "Money",
+     "fields": [{"key": "customer", "label": "Customer", "type": "Link", "targetRecordTypeKey": "wk_customer"}, {"key": "total", "label": "Total", "type": "Money", "currency": "USD", "scale": 2}, {"key": "due", "label": "Due", "type": "Date"},
+       {"key": "paid", "label": "Paid", "type": "Money", "currency": "USD", "scale": 2, "rollup": {"sourceRecordTypeKey": "wk_payment", "linkField": "bill", "measureField": "amount", "capField": "total"}},
+       {"key": "remaining", "label": "Remaining", "type": "Money", "currency": "USD", "scale": 2, "formula": "doc.total - doc.paid"}],
+     "actions": [{"key": "receive", "label": "Receive payment", "icon": "banknote", "createsRecordTypeKey": "wk_payment", "linkField": "bill", "submit": true,
+       "fields": [{"targetField": "amount", "label": "Amount", "defaultExpression": "doc.remaining"}]}]}
+  ]
+}
