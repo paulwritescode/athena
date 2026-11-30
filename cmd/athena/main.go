@@ -78,6 +78,7 @@ func allCommands() []cliCommand {
 		{name: "jobs", short: "List jobs and schedule occurrences; run dead work again.", usage: jobsUsage, run: func(args []string, out io.Writer) error { return jobsCommand(args, out) }},
 		{name: "events", short: "List events and outbox deliveries; emit dead work again.", usage: eventsUsage, run: func(args []string, out io.Writer) error { return eventsCommand(args, out) }},
 		{name: "settle", short: "Apply and reverse settlements; list open items.", usage: settleUsage, run: func(args []string, out io.Writer) error { return settleCommand(args, out) }},
+		{name: "sample", short: "Update an existing Workspace from a sample's Record Types.", usage: sampleUsage, run: func(args []string, out io.Writer) error { return sampleCommand(args, out) }},
 		{name: "secrets", short: "Register secret references and rotate keys.", usage: secretsUsage, run: func(args []string, out io.Writer) error { return secretsCommand(args, out) }},
 		{name: "inbox", short: "Verify and record provider webhooks; list the evidence.", usage: providerInboxUsage, run: func(args []string, out io.Writer) error { return inboxCommand(args, out) }},
 		{name: "attachments", short: "List, add, read and remove Record attachments.", usage: attachmentsUsage, run: func(args []string, out io.Writer) error { return attachmentsCommand(args, out) }},
@@ -237,6 +238,10 @@ Usage:
       List committed events newest first, show one envelope, list outbox
       delivery rows, emit a dead delivery again as a fresh event (the dead
       row stays), and list the declared consumer subscriptions.
+  athena sample update --sample event-management [--workspace slug] [--dry-run]
+      Bring an existing workspace up to the sample's Record Types without
+      touching its records; --dry-run prints the plan and writes nothing.
+      Take a database dump first.
   athena secrets save|rotate [--workspace slug] [--json]
       Register a secret reference (never a value) and rotate a key to a
       new active version from a 32-byte file, retiring the old one.
