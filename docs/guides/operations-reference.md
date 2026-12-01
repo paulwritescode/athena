@@ -2,12 +2,14 @@
 
 Detailed notes moved out of the README on 2026-11-30 so the README stays short. They are unchanged apart from headings. For a guided start read [Getting started](getting-started.md); for commands by task read [the CLI and AI guide](cli-and-ai.md). Where a note disagrees with `athena help` or the code, the code wins; please fix the note.
 
-## Run in development (make run)
+## Run from the repository root
 
-Requirements: Go 1.26+, Node.js 20.19+, pnpm 11.22.0, and MariaDB. `make run` requires a configured database.
+`make run`, `make stop` and `make restart` were removed (ADR-0042, Proposed); each prints the `athena` command to use and exits 1. Requirements: Go 1.26+, Node.js 20.19+, pnpm 11.22.0, and MariaDB. A Workspace needs a home first (`athena init`, `athena new`); see [Homes and Workspaces](#homes-and-workspaces).
 
 ```sh
-make run
+make build        # builds the desk and bin/athena
+athena run        # the address is --addr, then server.addr, then 127.0.0.1:3000
+athena stop       # ends the running server through the pid in its lock
 ```
 
 The Vue app is built into embedded assets, then one Go process serves the UI and API at <http://localhost:3000>. The server binds to loopback by default: sign-in with invites and scoped Grants exist (ADR-0014 amended by ADR-0017, both Proposed) but are not yet reviewed for use beyond the local machine. The same-origin health endpoint is `GET /healthz`.
@@ -15,38 +17,32 @@ The Vue app is built into embedded assets, then one Go process serves the UI and
 The desk opens on a sign-in page. The first boot creates the workspace root `administrator`, whose password is the database password from setup (a random one, printed once, when that password is unusable); sign in as `administrator`, rotate the credential with change password, then invite owners and users from the Users & Roles page. The command line keeps a guarded owner bootstrap as emergency recovery:
 
 ```sh
-set -a; . ./.env.local; set +a
-go run ./cmd/athena user invite admin --owner     # or: bin/athena user invite admin --owner --workspace <slug>
+athena user invite admin --owner     # or: athena user invite admin --owner --workspace <slug>
 ```
 
-Copy `.env.example` to `.env.local` and set `ATHENA_DATABASE_URL` to a Go MySQL-driver DSN. `make run` loads this ignored, local-only file automatically:
-
-```sh
-ATHENA_DATABASE_URL='athena_app:change-me@tcp(127.0.0.1:3306)/athena_erp?parseTime=true' make run
-```
-
-Use a dedicated database and user for Athena. The password above is only an example; keep credentials in the ignored `.env.local`, never in a tracked file. On startup Athena applies pending system migrations, which create the metadata tables (`athena migrate status` lists them, `athena migrate up [--to N] [--dry-run]` applies them without starting the server; both take `--workspace slug` or fall back to `ATHENA_DATABASE_URL`, and `--json`; `--addr` does not apply because no server starts). Saving a Record Type creates its dedicated table (`p_workspace__<key>`) and adds its field columns. A Link field requires a saved target Record Type and creates a foreign key. Each save is recorded in `athena_record_type_operations` and checked against the Record Type's revision, so a save from a stale tab is refused. A save interrupted by a crash is finished at the next startup. Adding optional fields and renaming labels save directly. Removing a field, changing its type or link target, or adding a required field to a table with Records is planned first (`RecordTypeService.PlanRecordTypeSave`) and needs `confirm_data_loss` and fill-in values where the plan asks for them. Record Type migrations and rollback are not implemented. A saved Record Type can be deleted with `RecordTypeService.DeleteRecordType`, which drops its table and Records through the same journal and revision check. It is refused while other Record Types link to it, and needs `delete_records` when Records exist. The desk asks for confirmation first; an unsaved Record Type is just discarded. A database created before the vocabulary rename is upgraded by system migration 5 on the next start; back it up first with `mariadb-dump` because the rename cannot be rolled back. `make run` stops with an error if `ATHENA_DATABASE_URL` is unset or MariaDB is unreachable, so the served desk always has a database. `make run` also gives the Files page a directory: `ATHENA_FILES_DIR`, default `.athena/files` (ignored by git). `athena serve --files-dir dir` does the same; without it the Files page reports that no directory is configured. When telemetry is on but the collector is down, browser spans posted to `/otlp/v1/traces` are dropped with 204 and the server logs the failure once a minute.
+The MariaDB login lives in the home (`athena init` saves host, port and user in `athena-home.yaml` and the password in a private `.env`); `athena config list` shows every setting and where it comes from. `ATHENA_DATABASE_URL` is deprecated, is removed in two releases, and is ignored with a warning whenever a Workspace resolves. Use a dedicated database user for Athena and keep credentials in the ignored `.env`, never in a tracked file. On startup Athena applies pending system migrations, which create the metadata tables (`athena migrate status` lists them, `athena migrate up [--to N] [--dry-run]` applies them without starting the server; both take `--workspace slug` and `--json`; a bare `athena migrate` means `up`, and `athena migrate --all` applies every Workspace in the home in slug order and stops at the first failure; `--addr` does not apply because no server starts). Saving a Record Type creates its dedicated table (`p_workspace__<key>`) and adds its field columns. A Link field requires a saved target Record Type and creates a foreign key. Each save is recorded in `athena_record_type_operations` and checked against the Record Type's revision, so a save from a stale tab is refused. A save interrupted by a crash is finished at the next startup. Adding optional fields and renaming labels save directly. Removing a field, changing its type or link target, or adding a required field to a table with Records is planned first (`RecordTypeService.PlanRecordTypeSave`) and needs `confirm_data_loss` and fill-in values where the plan asks for them. Record Type migrations and rollback are not implemented. A saved Record Type can be deleted with `RecordTypeService.DeleteRecordType`, which drops its table and Records through the same journal and revision check. It is refused while other Record Types link to it, and needs `delete_records` when Records exist. The desk asks for confirmation first; an unsaved Record Type is just discarded. A database created before the vocabulary rename is upgraded by system migration 5 on the next start; back it up first with `mariadb-dump` because the rename cannot be rolled back. `athena run` stops with an error if no Workspace resolves or MariaDB is unreachable, so the served desk always has a database. The Files page directory is the `files.dir` setting (`ATHENA_FILES_DIR`). The deprecated `athena serve --files-dir dir` does the same; without it the Files page reports that no directory is configured. When telemetry is on but the collector is down, browser spans posted to `/otlp/v1/traces` are dropped with 204 and the server logs the failure once a minute.
 
 To stop the running server, or stop it and start again after a change:
 
 ```sh
-make stop
-make restart
+athena stop
+athena run
 ```
 
-`make stop` stops only an Athena process listening on the address. If another program holds the port, it reports that program and exits.
+`athena stop` reads the process id from the installation lock and sends SIGTERM, then waits up to 10 seconds. It never matches by port and never sends SIGKILL; it says `Athena is not running.` when no server holds the lock.
 
-To use a different address:
+To use a different address, pass `--addr` or save it once:
 
 ```sh
-make run ADDR=127.0.0.1:3001
+athena config set server.addr 127.0.0.1:3001
+athena run --addr 127.0.0.1:3001
 ```
 
 Build the single-server executable:
 
 ```sh
 make build
-./bin/athena serve --addr 127.0.0.1:3000
+athena run
 ```
 
 ## Traces and metrics (optional)
@@ -55,8 +51,8 @@ Athena exports OpenTelemetry traces and metrics when `OTEL_EXPORTER_OTLP_ENDPOIN
 
 ```sh
 make telemetry        # starts grafana/otel-lgtm in Docker; Grafana at http://127.0.0.1:3001
-# add OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4318 to .env.local
-make restart
+# add OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4318 to .env in the repository root
+athena stop && athena run
 ```
 
 - The server traces every ConnectRPC call (`otelconnect`) and every MariaDB statement (`otelsql`), and exports request and connection-pool metrics. SQL text is recorded; parameter values (Record data) are not.
@@ -65,7 +61,7 @@ make restart
 
 ## Homes and Workspaces
 
-`make run` above is the development path for this repository. To use Athena as an installed tool, build `bin/athena` and create a home. The home keeps the database server login; each Workspace gets its own folder and its own database.
+To use Athena as an installed tool, build `bin/athena` and create a home. The home keeps the database server login; each Workspace gets its own folder and its own database.
 
 ```sh
 make build
@@ -102,9 +98,9 @@ started](getting-started.md).
 - `athena inbox ingest|list`, `athena attachments list|add|get|rm`, `athena search`, `athena import` and `athena export` serve the integration surface ([ADR-0035](../decisions/adr-0035-integration-surface.md), Proposed) through the same code and permission checks as the `IntegrationService` RPCs (`--workspace slug` or `ATHENA_DATABASE_URL`, `--json`). `inbox ingest --provider p --event-id id --key name --body-file f --signature hex --key-dir dir` verifies the webhook's HMAC-SHA256 signature with the secrets key (the previous key verifies for 72 hours after a rotation, `--window-hours` changes that), checks its merchant, amount and identity claims, archives the body and records it once under one Operation_ID; a redelivery prints the same Operation_ID and records nothing, and no callback can mark anything paid. `inbox list [--provider p]` prints the evidence newest first without bodies. `attachments add <record-type> <id> --file image.png` keeps a PNG, JPEG or WebP image as the next immutable version of its name (B9 image storage, metadata stripped); `list`, `get <attachment-id> --out path` and `rm <attachment-id> --yes` follow. `search "text"` runs a full-text query over each saved Record's label and plain text fields (fields behind a permission level are never indexed; words under four characters match nothing on a default MariaDB install), and `search --reindex <record-type>` rebuilds a Record Type's rows. `import <record-type> --file f.csv [--dry-run]` creates Records from CSV or JSON through the one write path and prints every issue by row and column without writing when the file is invalid; `export <record-type> [--format csv|json] [--out path]` writes the Records back out in the same shape. Over the API, attachments, comments, import and export follow the caller's Grants on the Record Type and its row Scope, search lists only readable hits, and the provider event list needs `build`. The webhook receiver endpoint and the Desk attachments and comments panel are not built yet.
 - `athena user invite|list|set|resend|reset|suspend|reactivate|sessions`, `athena role list|show|save|delete|assign|revoke|explain` and `athena access-log` manage sign-in (`--workspace slug` or `ATHENA_DATABASE_URL`, `--json`). Users are invite-only: `user invite` prints a one-time challenge, shown once, and the user chooses their own password with it; administrators never set passwords for others. `user invite <name> --owner` creates an instance owner, which only the command line can do; owners hold permissions through the Instance Owner Role, like everyone else. `user set <name> --roles a,b` replaces a user's Roles, `--disable` ends their sessions, `--unlock` clears a lockout after five failed sign-ins. `role assign <user> <role> [--scope company=acme] [--from date] [--to date]` gives one Role with its own Scope and dates; `role explain` shows which Assignment allows an action or why each one fails. `role save --file role.json` takes a JSON Role such as `{"name":"Clerk","systemPermissions":["build"],"grants":[{"recordTypeKey":"invoice","actions":["read","create","write"],"permissionLevel":1,"condition":"doc.owner == user.name"}]}`. Whole matching Assignments union and nothing is allowed without one. `access-log [--event denied]` prints sign-ins, failures, lockouts, denials and access changes. The command line acts as the operator: it applies no Grants and records changes as "Local administrator".
 - `athena security show` lists Workspace session and rate settings. For example, `athena security set security.session.idle_minutes 45 --workspace demo` changes the idle timeout for new everyday sessions. `athena user sessions alice --workspace demo` shows device, last seen and absolute expiry. The Desk reads them through `AuthService.GetSecuritySettings` (`access:sessions` or `settings:security`) and changes them through `AuthService.SetSecuritySettings` (`settings:security` plus fresh step-up proof); every change is audited. See the [policy settings and bounds](../decisions/adr-0026-session-policy.md).
-- `athena migrate status` and `athena migrate up [--to N] [--dry-run]` show and apply system migrations for a Workspace (or for `ATHENA_DATABASE_URL`) without starting the server.
+- `athena migrate status` and `athena migrate [up] [--to N] [--dry-run] [--all]` show and apply system migrations for a Workspace without starting the server; `--all` runs every Workspace in the home and stops at the first failure.
 - `athena run` refuses a database whose recorded Workspace ID differs from `athena.yaml`.
-- Only one Athena process runs at a time per user (`athena run`, `athena serve` and `make run`). A second launch reports the running Workspace and exits.
+- Only one Athena process runs at a time per user (`athena run` and the deprecated `athena serve`). A second launch reports the running Workspace and exits.
 - Running `athena` with no arguments in a terminal opens a numbered menu of every command and runs the chosen one with the arguments you type; with input or output piped or redirected it prints the help text instead, as before.
 - `athena doctor [--workspace slug] [--addr 127.0.0.1:3000] [--json]` checks that the machine can run Athena: MariaDB reachable, system migrations applied, local disk room, the HTTP address free and the live-update stream's Audit Log head is readable and shows its last seq, and the UI built into the binary (node is only needed to build it). It exits 0 when no check fails and 1 when any fails; the last line is a machine-readable `doctor status=` summary.
 - `athena completion zsh|bash|fish` prints shell completions generated from the command list. `athena version` prints the version.
@@ -130,7 +126,7 @@ running ConnectRPC boundary, cookie/CSRF session flow, permission gate and
 audit verification without changing business data. Bruno's desktop app and
 CLI are separate; install the CLI once with `pnpm add --global @usebruno/cli`.
 
-MariaDB tests read `ATHENA_TEST_DATABASE_URL`, a DSN for a user who can create and drop databases named `test_athena_*` (MariaDB grants this to every user by default). `make test` falls back to `ATHENA_DATABASE_URL` from `.env.local`. Each test creates its own empty database and drops it afterwards, so your Workspace data is never touched. For local runs, set `innodb_buffer_pool_size=512M` in the MariaDB server configuration and restart it; the 128 MB default stalls once many `test_athena_*` databases exist. Databases left behind by killed runs are swept when older than an hour by the next suite start. MariaDB is the only tested database; PostgreSQL is implemented but untested ([ADR-0019](../decisions/adr-0019-postgresql-adapter.md), Proposed). The field-rule cases in `internal/server/testdata/field_rules.json` run in both Go and Vitest. End-to-end CLI coverage lives in [`scripts/e2e-cli.sh`](../../scripts/e2e-cli.sh), which runs every documented command against a throwaway workspace and database; run it through the suite lock after `make build`.
+MariaDB tests read `ATHENA_TEST_DATABASE_URL`, a DSN for a user who can create and drop databases named `test_athena_*` (MariaDB grants this to every user by default). `make test` falls back to the server login of the home it finds from the current directory (`athena init`), and the tests skip when there is none. Each test creates its own empty database and drops it afterwards, so your Workspace data is never touched. For local runs, set `innodb_buffer_pool_size=512M` in the MariaDB server configuration and restart it; the 128 MB default stalls once many `test_athena_*` databases exist. Databases left behind by killed runs are swept when older than an hour by the next suite start. MariaDB is the only tested database; PostgreSQL is implemented but untested ([ADR-0019](../decisions/adr-0019-postgresql-adapter.md), Proposed). The field-rule cases in `internal/server/testdata/field_rules.json` run in both Go and Vitest. End-to-end CLI coverage lives in [`scripts/e2e-cli.sh`](../../scripts/e2e-cli.sh), which runs every documented command against a throwaway workspace and database; run it through the suite lock after `make build`.
 
 ## Current limits
 

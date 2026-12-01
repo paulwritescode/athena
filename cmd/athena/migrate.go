@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/signal"
 	"strconv"
+	"strings"
 	"syscall"
 	"time"
 
@@ -32,9 +33,13 @@ Examples:
   athena migrate up --dry-run --workspace demo`
 
 func migrateCommand(args []string, out io.Writer) error {
-	if len(args) == 0 || args[0] == "help" || args[0] == "--help" || args[0] == "-h" {
+	if len(args) > 0 && (args[0] == "help" || args[0] == "--help" || args[0] == "-h") {
 		fmt.Fprintln(out, migrateUsage)
 		return nil
+	}
+	// Bare migrate, or flags straight after it, means up.
+	if len(args) == 0 || strings.HasPrefix(args[0], "-") {
+		args = append([]string{"up"}, args...)
 	}
 	sub := args[0]
 	if sub != "status" && sub != "up" {
@@ -44,8 +49,9 @@ func migrateCommand(args []string, out io.Writer) error {
 	slug := flags.String("workspace", "", "workspace slug, when running from the home directory")
 	asJSON := flags.Bool("json", false, "print JSON")
 	var target *int
-	var dryRun *bool
+	var dryRun, all *bool
 	if sub == "up" {
+		all = flags.Bool("all", false, "apply to every Workspace in the home, stopping at the first failure")
 		target = flags.Int("to", 0, "stop after this migration number (default: all)")
 		dryRun = flags.Bool("dry-run", false, "list pending migrations without applying them")
 	}
@@ -54,6 +60,12 @@ func migrateCommand(args []string, out io.Writer) error {
 	}
 	if flags.NArg() > 0 {
 		return fmt.Errorf("unexpected argument %q", flags.Arg(0))
+	}
+	if all != nil && *all {
+		if *slug != "" {
+			return errors.New("--all and --workspace cannot be used together")
+		}
+		return migrateAll(*target, *dryRun, *asJSON, out)
 	}
 	endpoint, svc, err := migrationTarget(*slug)
 	if err != nil {
@@ -88,46 +100,118 @@ func migrateCommand(args []string, out io.Writer) error {
 		}
 		return nil
 	}
-	applied, err := server.Migrate(ctx, endpoint, svc, server.MigrationOptions{Target: *target, DryRun: *dryRun})
+	return migrateUp(ctx, endpoint, svc, *target, *dryRun, *asJSON, out)
+}
+
+// migrateUp applies pending migrations to one Workspace and prints the result.
+func migrateUp(ctx context.Context, endpoint *workspace.DBEndpoint, svc *server.Workspace, target int, dryRun, asJSON bool, out io.Writer) error {
+	lines, err := applyMigrations(ctx, endpoint, svc, target, dryRun)
 	if err != nil {
 		return err
 	}
-	lines := make([]migrationLine, len(applied))
-	for i, m := range applied {
-		lines[i] = migrationLine{Version: m.Version, Name: m.Name, Applied: !*dryRun}
-	}
-	if *asJSON {
+	if asJSON {
 		return writeJSON(out, lines)
 	}
+	printMigrations(out, lines, dryRun)
+	return nil
+}
+
+// applyMigrations runs server.Migrate and returns the applied lines.
+func applyMigrations(ctx context.Context, endpoint *workspace.DBEndpoint, svc *server.Workspace, target int, dryRun bool) ([]migrationLine, error) {
+	applied, err := server.Migrate(ctx, endpoint, svc, server.MigrationOptions{Target: target, DryRun: dryRun})
+	if err != nil {
+		return nil, err
+	}
+	lines := make([]migrationLine, len(applied))
+	for i, m := range applied {
+		lines[i] = migrationLine{Version: m.Version, Name: m.Name, Applied: !dryRun}
+	}
+	return lines, nil
+}
+
+func printMigrations(out io.Writer, lines []migrationLine, dryRun bool) {
 	if len(lines) == 0 {
 		fmt.Fprintln(out, "No pending migrations.")
-		return nil
+		return
 	}
 	verb := "Applied"
-	if *dryRun {
+	if dryRun {
 		verb = "Would apply"
 	}
 	for _, l := range lines {
 		fmt.Fprintf(out, "%s %s %s\n", verb, strconv.Itoa(l.Version), l.Name)
 	}
+}
+
+// migrateAllResult is one Workspace in migrate --all --json output.
+type migrateAllResult struct {
+	Workspace  string          `json:"workspace"`
+	Migrations []migrationLine `json:"migrations"`
+}
+
+// migrateAll runs up over every Workspace in the home in slug order. It stops
+// at the first failure and returns an error naming that Workspace, so the exit
+// status is non-zero and later Workspaces stay untouched.
+func migrateAll(target int, dryRun, asJSON bool, out io.Writer) error {
+	home, err := locateHome(false)
+	if err != nil {
+		return err
+	}
+	slugs, err := workspace.ListWorkspaces(home.Dir)
+	if err != nil {
+		return err
+	}
+	if len(slugs) == 0 {
+		return fmt.Errorf("no Workspaces in %s; create one with athena new", home.Dir)
+	}
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	var results []migrateAllResult
+	for _, slug := range slugs {
+		endpoint, svc, err := migrationTarget(slug)
+		if err != nil {
+			return fmt.Errorf("%s: %w", slug, err)
+		}
+		wsCtx, cancel := context.WithTimeout(ctx, 5*time.Minute)
+		lines, err := applyMigrations(wsCtx, endpoint, svc, target, dryRun)
+		cancel()
+		if err != nil {
+			return fmt.Errorf("%s: %w", slug, err)
+		}
+		if asJSON {
+			results = append(results, migrateAllResult{Workspace: slug, Migrations: lines})
+			continue
+		}
+		fmt.Fprintf(out, "%s:\n", slug)
+		printMigrations(out, lines, dryRun)
+	}
+	if asJSON {
+		return writeJSON(out, results)
+	}
 	return nil
 }
 
-// migrationTarget resolves the workspace like `run`, or falls back to
-// ATHENA_DATABASE_URL like `serve`. It never prints the DSN.
+// migrationTarget resolves the Workspace like `run`. Only when no home exists
+// and no --workspace was given does it fall back to the deprecated
+// ATHENA_DATABASE_URL, as `serve` does. When a Workspace resolves, that
+// variable is ignored with a warning. It never prints the DSN.
 func migrationTarget(slug string) (*workspace.DBEndpoint, *server.Workspace, error) {
+	dsn := os.Getenv("ATHENA_DATABASE_URL")
 	p, endpoint, err := resolveWorkspace(slug)
 	if err == nil {
+		if dsn != "" {
+			fmt.Fprintln(os.Stderr, "warning: ATHENA_DATABASE_URL is set but a Workspace is in use; it is ignored")
+		}
 		return endpoint, &server.Workspace{ID: p.Manifest.ID, Name: p.Manifest.Name, Slug: p.Manifest.Slug, Root: p.Root}, nil
 	}
-	dsn := os.Getenv("ATHENA_DATABASE_URL")
-	if slug != "" || dsn == "" {
+	if slug != "" || dsn == "" || !isNoHome(err) {
 		return nil, nil, err
 	}
 	endpoint, perr := workspace.ParseDatabaseURL(dsn)
 	if perr != nil {
 		return nil, nil, errors.New("parse ATHENA_DATABASE_URL: invalid database URL")
 	}
+	fmt.Fprintln(os.Stderr, "warning: ATHENA_DATABASE_URL is deprecated and will be removed in two releases; use a Workspace (athena init, athena new)")
 	return endpoint, nil, nil
 }
 

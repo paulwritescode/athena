@@ -13,6 +13,8 @@ import (
 	"testing"
 	"time"
 
+	"athena-erp/internal/workspace"
+
 	"github.com/go-sql-driver/mysql"
 	"github.com/google/uuid"
 )
@@ -20,6 +22,29 @@ import (
 // EnvURL names the variable holding a MariaDB DSN whose user may create and
 // drop databases named test_athena_*. The database name in the DSN is ignored.
 const EnvURL = "ATHENA_TEST_DATABASE_URL"
+
+// init fills EnvURL from the server login of the developer's Athena home when
+// it is empty, so `go test` works after `athena init` with no extra setup. It
+// runs before any test can change HOME, sets nothing when no home exists and
+// never prints the value.
+func init() {
+	if os.Getenv(EnvURL) != "" {
+		return
+	}
+	url, ok := workspace.TestServerURL()
+	if !ok {
+		return
+	}
+	// The server login has no driver options; tests read timestamps as times.
+	if cfg, err := mysql.ParseDSN(url); err == nil {
+		cfg.ParseTime = true
+		url = cfg.FormatDSN()
+	}
+	os.Setenv(EnvURL, url)
+}
+
+// skipMessage is what a skipped MariaDB test says.
+const skipMessage = EnvURL + " is not set and no Athena home was found; skipping the MariaDB test"
 
 // namePrefix starts every throwaway database name. MariaDB's default install
 // grants all users CREATE and DROP on databases named test_*, so the prefix
@@ -81,7 +106,7 @@ func create(t testing.TB) (db *sql.DB, cfg *mysql.Config, adminDB *sql.DB, name 
 	t.Helper()
 	dsn := os.Getenv(EnvURL)
 	if dsn == "" {
-		t.Skipf("%s is not set; skipping the MariaDB test", EnvURL)
+		t.Skip(skipMessage)
 	}
 	db, cfg, adminDB, name, err := createDatabase(dsn)
 	if err != nil {

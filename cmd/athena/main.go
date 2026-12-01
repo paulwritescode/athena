@@ -59,7 +59,8 @@ func allCommands() []cliCommand {
 		{name: "init", short: "Create a home and save its MariaDB server login.", usage: initUsage, run: func(args []string, _ io.Writer) error { return initCommand(args) }},
 		{name: "new", short: "Create a workspace in the current home, with its own database.", usage: newUsage, run: func(args []string, out io.Writer) error { return newCommand(args, out) }},
 		{name: "run", short: "Run a workspace.", usage: runUsage, run: func(args []string, _ io.Writer) error { return runCommand(args) }},
-		{name: "serve", short: "Run against ATHENA_DATABASE_URL without a workspace (development).", usage: serveUsage, run: func(args []string, _ io.Writer) error { return serveCommand(args) }},
+		{name: "serve", short: "Run against ATHENA_DATABASE_URL without a workspace (deprecated).", usage: serveUsage, run: func(args []string, _ io.Writer) error { return serveCommand(args) }},
+		{name: "stop", short: "Stop the running server.", usage: stopUsage, run: func(args []string, out io.Writer) error { return stopCommand(args, out) }},
 		{name: "use", short: "Choose the current workspace.", usage: useUsage, run: func(args []string, out io.Writer) error { return useCommand(args, out) }},
 		{name: "list", short: "List the workspaces in the home.", usage: listUsage, run: func(args []string, out io.Writer) error { return listCommand(args, out) }},
 		{name: "status", short: "Show the home, workspace, database, migrations and server.", usage: statusUsage, run: func(args []string, out io.Writer) error { return statusCommand(args, out) }},
@@ -173,9 +174,11 @@ Usage:
       driver; postgres is untested. --logo sets the light-theme logo
       (PNG or SVG, at most 512 KB). --sample event-management fills the
       new workspace with the Circle Space test company.
-  athena run [--workspace slug] [--addr %s]
-      Run a workspace. Inside a workspace directory the workspace is found
-      automatically; from the home pass --workspace.
+  athena run [--workspace slug] [--addr host:port]
+      Run a workspace. The address is --addr, then server.addr, then %s.
+      Inside a workspace directory the workspace is found automatically.
+  athena stop
+      Stop the running server through the process id in its lock.
   athena use <slug>
       Make a workspace the current one (writes <home>/.current).
   athena list [--json]
@@ -190,13 +193,15 @@ Usage:
       input or a prompt, never an argument. migrate moves a legacy
       ATHENA_SERVER_URL to separate settings (terminal only, --dry-run first).
   athena serve [--addr %s]
-      Run against ATHENA_DATABASE_URL without a workspace (development).
+      Deprecated. Run against ATHENA_DATABASE_URL without a workspace.
   athena migrate status [--workspace slug] [--json]
       List the system migrations and whether the database has applied them.
-      Writes nothing. Without a workspace it uses ATHENA_DATABASE_URL.
-  athena migrate up [--workspace slug] [--to N] [--dry-run] [--json]
-      Apply pending system migrations. The server also applies them at start.
-      --to N stops after migration N; --dry-run lists them without applying.
+      Writes nothing.
+  athena migrate [up] [--workspace slug] [--to N] [--dry-run] [--all] [--json]
+      Apply pending system migrations; a bare "athena migrate" means up. The
+      server also applies them at start. --to N stops after migration N;
+      --dry-run lists them without applying; --all runs every workspace in
+      the home and stops at the first failure.
   athena record-types list|show|save|delete [--workspace slug] [--json]
       Read and change Record Types with the same kernel code as the desk:
       kind, class, parent and field attributes. "save --file" takes a JSON
@@ -529,9 +534,10 @@ func newCommand(args []string, out io.Writer) error {
 	return nil
 }
 
-const runUsage = `usage: athena run [--workspace slug] [--addr 127.0.0.1:3000]
-  Run a workspace. Inside a workspace directory the workspace is found
-  automatically; from the home pass --workspace.
+const runUsage = `usage: athena run [--workspace slug] [--addr host:port]
+  Run a workspace. The address is --addr, then the server.addr setting
+  (ATHENA_ADDR), then 127.0.0.1:3000. Inside a workspace directory the
+  workspace is found automatically; from the home pass --workspace.
 
 Examples:
   athena run --workspace acme_trading`
@@ -540,7 +546,7 @@ func runCommand(args []string) error {
 	flags := flag.NewFlagSet("run", flag.ContinueOnError)
 	flags.Usage = func() { fmt.Fprintln(flags.Output(), runUsage) }
 	slug := flags.String("workspace", "", "workspace slug, when running from the home directory")
-	addr := flags.String("addr", defaultAddr, "HTTP listen address (loopback by default)")
+	addr := flags.String("addr", "", "HTTP listen address (default: the server.addr setting, then 127.0.0.1:3000)")
 	if ok, err := parse(flags, args); !ok {
 		return err
 	}
@@ -550,6 +556,9 @@ func runCommand(args []string) error {
 	p, cfg, err := resolveWorkspace(*slug)
 	if err != nil {
 		return err
+	}
+	if *addr == "" {
+		*addr = configuredAddr(p)
 	}
 	// The server reads the secrets directory from the environment, so a
 	// secrets.dir set in an env file or YAML is handed over here. It is a
@@ -575,6 +584,21 @@ func runCommand(args []string) error {
 	})
 }
 
+// configuredAddr reads server.addr for a Workspace through the layered
+// configuration (ATHENA_ADDR, env files, YAML, the clone's .env), and falls
+// back to the default when the configuration cannot be read.
+func configuredAddr(p workspace.Workspace) string {
+	cfg, err := workspace.LoadConfig(workspace.ConfigOptions{Home: p.Home, Workspace: p.Root})
+	if err != nil {
+		return defaultAddr
+	}
+	v, err := cfg.Get(workspace.KeyServerAddr)
+	if err != nil || !v.Set || v.Value == "" {
+		return defaultAddr
+	}
+	return v.Value
+}
+
 // resolveWorkspace finds a workspace and the database endpoint its home driver,
 // server login and database name give.
 func resolveWorkspace(slug string) (workspace.Workspace, *workspace.DBEndpoint, error) {
@@ -598,7 +622,8 @@ func resolveWorkspace(slug string) (workspace.Workspace, *workspace.DBEndpoint, 
 }
 
 const serveUsage = `usage: athena serve [--addr 127.0.0.1:3000] [--files-dir dir]
-  Run against ATHENA_DATABASE_URL without a workspace (development).
+  Deprecated, and removed in two releases: use athena run. Runs against
+  ATHENA_DATABASE_URL without a workspace.
 
 Examples:
   athena serve --addr 127.0.0.1:3000`
@@ -611,6 +636,7 @@ func serveCommand(args []string) error {
 	if ok, err := parse(flags, args); !ok {
 		return err
 	}
+	fmt.Fprintln(os.Stderr, "warning: athena serve is deprecated and will be removed in two releases; use athena run")
 	config := server.Config{Addr: *addr, Version: version}
 	if *filesDir != "" {
 		abs, err := filepath.Abs(*filesDir)

@@ -28,7 +28,7 @@ export PATH="$PWD/bin:$PATH"
 
 athena init --user athena                     # creates ./workspaces and asks for the MariaDB password
 athena new "Acme Trading"                     # or: athena new "Demo Events" --sample event-management
-athena run                                    # http://127.0.0.1:3000
+athena run                                    # http://127.0.0.1:3000 (athena stop ends it)
 athena list                                   # the workspaces in the home
 athena use acme_trading                       # choose the current one, so no --workspace is needed
 athena status                                 # which home and workspace, and why
@@ -46,7 +46,8 @@ Every command works from the repository root once a home exists: `athena` finds 
 | `athena init` | Create a home and save its MariaDB server login. |
 | `athena new` | Create a workspace in the current home, with its own database. |
 | `athena run` | Run a workspace. |
-| `athena serve` | Run against ATHENA_DATABASE_URL without a workspace (development). |
+| `athena stop` | Stop the running server. |
+| `athena serve` | Run against ATHENA_DATABASE_URL without a workspace (deprecated). |
 | `athena use` | Choose the current workspace. |
 | `athena list` | List the workspaces in the home. |
 | `athena status` | Show the home, workspace, database, migrations and server. |
@@ -97,9 +98,8 @@ Every command works from the repository root once a home exists: `athena` finds 
 | Target | What it does |
 |---|---|
 | `make build` | Installs frontend packages from the lockfile, type-checks and builds the desk, writes `bin/athena`. |
-| `make run` | Development: builds the desk and runs `athena serve` with `ATHENA_DATABASE_URL` from `.env.local`. |
-| `make stop`, `make restart` | Stop the server on `ADDR` (default `127.0.0.1:3000`), or stop and start again. |
-| `make test` | Go tests, then Vitest. MariaDB tests need `ATHENA_TEST_DATABASE_URL` or `ATHENA_DATABASE_URL` and skip without one. |
+| `make run`, `make stop`, `make restart` | Removed. They print the athena command to use (`athena run`, `athena stop`) and exit 1. |
+| `make test` | Go tests, then Vitest. MariaDB tests use `ATHENA_TEST_DATABASE_URL`, or else the server login of your home (`athena init`), and skip without one. |
 | `make web-build`, `make web-deps` | Build the desk, or only install packages. |
 | `make generate` | Regenerate Protobuf code with Buf after a `proto/` change. |
 | `make bruno-test` | Black-box API checks; Athena must be running. See [Bruno](docs/testing/bruno.md). |

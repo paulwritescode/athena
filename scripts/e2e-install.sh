@@ -11,7 +11,7 @@
 #   make build && ./scripts/e2e-install.sh
 #
 # The database server login comes from ATHENA_TEST_DATABASE_URL, falling back
-# to ATHENA_DATABASE_URL from .env.local, exactly like `make test`. ADDR
+# to the ATHENA_SERVER_URL in $HOME/athena/.env.local or workspaces/.env.local. ADDR
 # overrides the loopback address (default 127.0.0.1:3211) and SLUG the
 # workspace slug (default test_athena_b11_slice1), so parallel runs can
 # take distinct addresses and databases. KEEP=1 skips cleanup for
@@ -54,13 +54,20 @@ if ! printf '%s' "$SLUG" | grep -qE '^[a-z][a-z0-9_]{0,47}$'; then
 fi
 case "$SLUG" in *_) echo "refusing: slug must not end with an underscore" >&2; exit 1;; esac
 
-# Server login, sourced like `make test` does. Never printed.
-if [ -z "${ATHENA_TEST_DATABASE_URL:-}" ] && [ -f "$ROOT/.env.local" ]; then
-  # shellcheck disable=SC1091
-  set -a; . "$ROOT/.env.local"; set +a
+# Server login: ATHENA_TEST_DATABASE_URL, else ATHENA_SERVER_URL read (never
+# printed) from the user-level home or the clone's workspaces folder. HOME is
+# replaced further down, so the real one is captured first.
+REAL_HOME="$HOME"
+DSN="${ATHENA_TEST_DATABASE_URL:-}"
+if [ -z "$DSN" ]; then
+  for f in "$REAL_HOME/athena/.env.local" "$ROOT/workspaces/.env.local"; do
+    if [ -f "$f" ]; then
+      DSN="$(ATHENA_SERVER_URL= ; . "$f" >/dev/null 2>&1; printf '%s' "${ATHENA_SERVER_URL:-}")"
+      [ -n "$DSN" ] && break
+    fi
+  done
 fi
-DSN="${ATHENA_TEST_DATABASE_URL:-${ATHENA_DATABASE_URL:-}}"
-[ -n "$DSN" ] || { echo "set ATHENA_TEST_DATABASE_URL or ATHENA_DATABASE_URL in .env.local" >&2; exit 1; }
+[ -n "$DSN" ] || { echo "set ATHENA_TEST_DATABASE_URL (user:pass@tcp(host:3306)/) or create a home with athena init" >&2; exit 1; }
 case "$DSN" in *@tcp\(*\)/*) ;; *) echo "this check needs a MariaDB DSN of the form user:pass@tcp(host:port)/db" >&2; exit 1;; esac
 USERINFO="${DSN%@*}"; TAIL="${DSN##*@}"
 DBUSER="${USERINFO%%:*}"; DBPASS="${USERINFO#*:}"

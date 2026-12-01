@@ -28,6 +28,11 @@ import (
 var sharedDB *testdb.Shared
 
 func TestMain(m *testing.M) {
+	// A lock-holder child (see stop_test.go) keeps the HOME its parent gave
+	// it, so it finds the same lock file, and needs no database.
+	if os.Getenv("ATHENA_LOCK_HELPER") == "1" {
+		os.Exit(m.Run())
+	}
 	// These tests exercise CLI behavior, not hashing cost (covered by the
 	// password tests in internal/auth), so they hash at the same reduced
 	// cost the property tests already use.
