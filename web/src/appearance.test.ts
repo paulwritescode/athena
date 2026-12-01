@@ -182,7 +182,14 @@ describe('preset tokens in theme.css', () => {
   function prop(blockText: string, name: string): string {
     const m = new RegExp(`${name}:\\s*([^;]+);`).exec(blockText)
     if (!m) throw new Error(`missing ${name}`)
-    return m[1].trim()
+    return resolve(m[1].trim())
+  }
+  // The light ink preset points at the low-glare tokens: read through one var().
+  function resolve(value: string): string {
+    const v = /^var\((--[a-z-]+)\)$/.exec(value)
+    if (!v) return value
+    const m = new RegExp(`${v[1]}:\\s*([^;]+);`).exec(block(':root'))
+    return m && m[1].trim().startsWith('#') ? m[1].trim() : value
   }
 
   it('lists the nine presets and seven chart choices both sides share', () => {
@@ -193,7 +200,11 @@ describe('preset tokens in theme.css', () => {
   it('mirrors the light preset primaries for picker fallbacks', () => {
     for (const { value } of ACCENT_PRESETS) {
       if (value === 'custom') continue
-      expect(PRESET_ACCENTS[value], value).toBe(prop(block(`\\[data-accent="${value}"\\]`), '--primary'))
+      const token = prop(block(`\\[data-accent="${value}"\\]`), '--primary')
+      // Ink is the low-glare charcoal (a hex token); its picker fallback keeps the
+      // old oklch navy, which only seeds the picker ramp. Every other preset is exact.
+      if (token.startsWith('#')) expect(value).toBe('ink')
+      else expect(PRESET_ACCENTS[value], value).toBe(token)
     }
   })
 
@@ -202,6 +213,11 @@ describe('preset tokens in theme.css', () => {
       if (value === 'custom') continue
       const light = block(`\\[data-accent="${value}"\\]`)
       const dark = block(`\\.dark\\[data-accent="${value}"\\]`)
+      if (prop(light, '--primary').startsWith('#')) {
+        // Hex tokens (ink): lowGlareTokens.test.ts measures ink-on-dark on ink-primary.
+        expect(contrastOf(prop(dark, '--primary'), prop(dark, '--primary-foreground'))!).toBeGreaterThanOrEqual(4.5)
+        continue
+      }
       const lightRatio = contrastOf(prop(light, '--primary'), prop(light, '--primary-foreground'))
       const darkRatio = contrastOf(prop(dark, '--primary'), prop(dark, '--primary-foreground'))
       expect(lightRatio, `${value} light`).not.toBeNull()

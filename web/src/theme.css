@@ -2,6 +2,34 @@
 
 :root {
   color-scheme: light;
+  /* Low-glare tokens (desk-low-glare). Exact values from the sponsor brief.
+     Dark never reads these directly: the .dark block restates what it needs. */
+  --bg-canvas: #f8f8f5;         /* Outer workspace and left navigation rail */
+  --surface-primary: #ffffff;   /* Table cards, inspector drawers, modals, primary buttons */
+  --surface-subtle: #f9f9f8;    /* Toolbars, table headers, summary footers, nested strips */
+  --surface-active: #f2f2ee;    /* Selected row or active navigation item tint */
+  --surface-hover: #f4f4f1;     /* Subtle hover state for interactive rows and items */
+  --border-hairline: #e6e6e2;   /* Standard 1px hairline for cards, controls, dividers */
+  --border-subtle: #ededea;     /* Ultra-light divider for dense rows */
+  --border-strong: #d4d4ce;     /* Focus and hover border reinforcement */
+  --ink-primary: #1e1e1d;       /* High-contrast charcoal ink and dark primary CTA fill */
+  --ink-secondary: #4a4a46;     /* Body copy, form labels, secondary headings */
+  --ink-muted: #6e6e6a;         /* Muted metadata, captions, monochrome nav icons */
+  --ink-faint: #8f8f8a;         /* Placeholders, helper hints, inactive counts */
+  --ink-on-dark: #ffffff;       /* Text inside dark primary buttons */
+  --squircle-n: 4;              /* Superellipse exponent n=4 (|x/a|^n + |y/b|^n = 1) */
+  /* CSS superellipse(k) takes k = log2(n), so n=4 is k=2 (vitest checks 2 ** k === n). */
+  --squircle-k: 2;
+  /* --squircle-smoothness has no CSS equivalent: documentation only, never used in a rule. */
+  --squircle-smoothness: 0.72;
+  --squircle-stroke-width: 1px; /* Matched hairline stroke around squircle contours */
+  --radius-card: 18px;          /* Large panels, drawers, modals */
+  --radius-control: 11px;       /* Inputs, action buttons, dropdown triggers, sub-cards */
+  --radius-pill: 999px;         /* Pill and capsule controls */
+  --radius-badge: 8px;          /* Compact tags, status pills, counters */
+  --radius-checkbox: 6px;       /* Table row and multi-select checkboxes */
+  --shadow-none: none;
+  --shadow-popover: 0 6px 20px rgba(30, 30, 29, 0.05);
   /* Icon tints: a true, vivid hue per kind of thing, for icons only (never text,
      fills or status): Tailwind's 500 steps in light, its 400 steps in dark.
      Always beside words. */
@@ -10,28 +38,28 @@
   /* Light surfaces: the canvas is porcelain white, cards and the context column
      are true white (so they lift off it with no shadow), the sidebar is a touch
      more muted than the canvas. */
-  --context-card-shadow: none;
-  --background: oklch(0.974 0.003 100); --foreground: oklch(0.13 0.028 261.692);
-  --card: oklch(1 0 0); --card-foreground: oklch(0.13 0.028 261.692);
-  --popover: oklch(1 0 0); --popover-foreground: oklch(0.13 0.028 261.692);
-  --primary: oklch(0.21 0.034 264.665); --primary-foreground: oklch(0.985 0.002 247.839);
-  --secondary: oklch(0.945 0.004 100); --secondary-foreground: oklch(0.21 0.034 264.665);
-  --muted: oklch(0.945 0.004 100); --muted-foreground: oklch(0.551 0.027 264.364);
-  --accent: oklch(0.945 0.004 100); --accent-foreground: oklch(0.21 0.034 264.665);
+  --context-card-shadow: var(--shadow-none);
+  --background: var(--bg-canvas); --foreground: var(--ink-primary);
+  --card: var(--surface-primary); --card-foreground: var(--ink-primary);
+  --popover: var(--surface-primary); --popover-foreground: var(--ink-primary);
+  --primary: var(--ink-primary); --primary-foreground: var(--ink-on-dark);
+  --secondary: var(--surface-subtle); --secondary-foreground: var(--ink-secondary);
+  --muted: var(--surface-subtle); --muted-foreground: var(--ink-muted);
+  --accent: var(--surface-active); --accent-foreground: var(--ink-primary);
   --destructive: oklch(0.577 0.245 27.325); --destructive-foreground: oklch(0.985 0.002 247.839);
-  --border: oklch(0.928 0.006 264.531); --input: oklch(0.928 0.006 264.531); --ring: oklch(0.707 0.022 261.325);
+  --border: var(--border-hairline); --input: var(--border-hairline); --ring: var(--primary);
   --radius: 0.875rem;
   /* The outline of a control that must be seen on the header (the scope chip): 3:1 against it. */
   --control-edge: oklch(0.58 0.012 264);
-  --sidebar: oklch(0.955 0.004 100); --sidebar-foreground: oklch(0.13 0.028 261.692);
-  --sidebar-primary: oklch(0.21 0.034 264.665); --sidebar-primary-foreground: oklch(0.985 0.002 247.839);
-  --sidebar-accent: oklch(0.925 0.005 100); --sidebar-accent-foreground: oklch(0.21 0.034 264.665);
-  --sidebar-border: oklch(0.91 0.004 100); --sidebar-ring: oklch(0.707 0.022 261.325);
+  --sidebar: var(--bg-canvas); --sidebar-foreground: var(--ink-primary);
+  --sidebar-primary: var(--ink-primary); --sidebar-primary-foreground: var(--ink-on-dark);
+  --sidebar-accent: var(--surface-active); --sidebar-accent-foreground: var(--ink-primary);
+  --sidebar-border: var(--border-hairline); --sidebar-ring: var(--primary);
   --ink: var(--foreground); --line: var(--border); --surface: var(--card); --canvas: var(--background);
   --app-text-muted: var(--muted-foreground);
   --app-text-subtle: color-mix(in oklab, var(--muted-foreground) 82%, var(--background));
-  --app-border-subtle: color-mix(in oklab, var(--border) 72%, transparent);
-  --app-border-strong: color-mix(in oklab, var(--border) 60%, var(--foreground));
+  --app-border-subtle: var(--border-subtle);
+  --app-border-strong: var(--border-strong);
   --app-surface-soft: var(--secondary); --app-surface-hover: var(--accent); --app-surface-selected: var(--accent);
   --app-shadow: color-mix(in srgb, var(--foreground) 7%, transparent);
   --chart-1: var(--primary);
@@ -51,7 +79,11 @@
   color-scheme: dark;
   --tint-blue: oklch(0.707 0.165 254.624); --tint-teal: oklch(0.777 0.152 181.912); --tint-green: oklch(0.792 0.209 151.711);
   --tint-amber: oklch(0.828 0.189 84.429); --tint-violet: oklch(0.702 0.183 293.541); --tint-rose: oklch(0.712 0.194 13.428);
-  --context-card-shadow: 0 1px 2px oklch(0 0 0 / 40%), 0 8px 20px -6px oklch(0 0 0 / 50%);
+  --context-card-shadow: var(--shadow-none);
+  /* The low-glare light tokens do not apply here: restate what dark components read. */
+  --surface-hover: var(--accent); --ink-faint: var(--muted-foreground);
+  --border-subtle: color-mix(in oklab, var(--border) 72%, transparent);
+  --border-strong: color-mix(in oklab, var(--border) 60%, var(--foreground));
   /* Surfaces, dark (athena-desk-philosophy.md, Surfaces): the chrome around the
      work is the darkest layer, the canvas sits one step above it and cards
      one step above the canvas. */
@@ -83,8 +115,8 @@
    them. The selectors omit :root so the Appearance preview can scope a preset
    to one pane; on <html> they behave exactly as before. */
 [data-accent="ink"] {
-  --primary: oklch(0.21 0.034 264.665); --primary-foreground: oklch(0.985 0.002 247.839);
-  --sidebar-primary: oklch(0.21 0.034 264.665);
+  --primary: var(--ink-primary); --primary-foreground: var(--ink-on-dark);
+  --sidebar-primary: var(--ink-primary);
 }
 
 .dark[data-accent="ink"] {
@@ -249,17 +281,18 @@
    specificity beats the .dark rules. Only tokens the preview paints. */
 .preview-light {
   color-scheme: light;
-  --background: oklch(0.974 0.003 100); --foreground: oklch(0.13 0.028 261.692);
-  --card: oklch(1 0 0); --card-foreground: oklch(0.13 0.028 261.692);
-  --secondary: oklch(0.945 0.004 100); --secondary-foreground: oklch(0.21 0.034 264.665);
-  --muted: oklch(0.945 0.004 100); --muted-foreground: oklch(0.551 0.027 264.364);
-  --border: oklch(0.928 0.006 264.531); --input: oklch(0.928 0.006 264.531); --ring: oklch(0.707 0.022 261.325);
-  --sidebar-accent: oklch(0.925 0.005 100); --sidebar-accent-foreground: oklch(0.21 0.034 264.665);
+  --background: var(--bg-canvas); --foreground: var(--ink-primary);
+  --card: var(--surface-primary); --card-foreground: var(--ink-primary);
+  --secondary: var(--surface-subtle); --secondary-foreground: var(--ink-secondary);
+  --muted: var(--surface-subtle); --muted-foreground: var(--ink-muted);
+  --border: var(--border-hairline); --input: var(--border-hairline); --ring: var(--primary);
+  --sidebar-accent: var(--surface-active); --sidebar-accent-foreground: var(--ink-primary);
+  --surface-hover: #f4f4f1; --ink-faint: #8f8f8a;
 }
 
 .preview-light[data-accent="ink"] {
-  --primary: oklch(0.21 0.034 264.665); --primary-foreground: oklch(0.985 0.002 247.839);
-  --sidebar-primary: oklch(0.21 0.034 264.665);
+  --primary: var(--ink-primary); --primary-foreground: var(--ink-on-dark);
+  --sidebar-primary: var(--ink-primary);
 }
 
 .preview-light[data-accent="slate"] {

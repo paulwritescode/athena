@@ -9,6 +9,10 @@
 
 @custom-variant dark (&:is(.dark *));
 
+@utility shadow-popover {
+  /* theme.css owns the value; a theme variable of the same name would be circular. */
+  box-shadow: var(--shadow-popover);
+}
 @theme inline {
   /* The desk's working size is 13 px (athena-desk-philosophy.md, Type): text-sm
      follows the body-sm token; text-xs stays 12 px. */
@@ -83,13 +87,26 @@
   --transition-duration-athena-fast: var(--duration-fast);
   --transition-duration-athena-base: var(--duration-base);
   --transition-duration-athena-slow: var(--duration-slow);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+  /* Geometry and elevation (desk-low-glare). Values mirror theme.css :root;
+     lowGlareTokens.test.ts keeps the two in step. */
+  --radius-*: initial;
+  --radius-card: 18px;
+  --radius-control: 11px;
+  --radius-pill: 999px;
+  --radius-badge: 8px;
+  --radius-checkbox: 6px;
+  /* Temporary aliases so existing rounded-* classes and var(--radius-*) rules
+     keep compiling until FEAT-003 sweeps them out. */
+  --radius-sm: 8px;
+  --radius-md: 11px;
+  --radius-lg: 11px;
+  --radius-xl: 18px;
+  --radius-2xl: 18px;
+  --radius-3xl: 18px;
+  --radius-4xl: 18px;
+  --shadow-*: initial;
+  --color-hover: var(--surface-hover);
+  --color-placeholder: var(--ink-faint);
   --font-heading: var(--font-sans);
   --text-caption: var(--type-caption-size);
   --text-caption--line-height: var(--type-caption-line);
@@ -194,7 +211,7 @@ body,.page-content{background:var(--background);color:var(--foreground)}
 [data-slot=sidebar-wrapper] .record-fields textarea{height:auto;min-height:96px;padding:8px 12px;resize:vertical}
 [data-slot=sidebar-wrapper] [data-slot=input]::placeholder,[data-slot=sidebar-wrapper] .record-fields input::placeholder,[data-slot=sidebar-wrapper] .record-fields textarea::placeholder{color:var(--muted-foreground)}
 [data-slot=sidebar-wrapper] [data-slot=input]:hover,[data-slot=sidebar-wrapper] .field-row select:hover,[data-slot=sidebar-wrapper] .record-fields input:not([type=checkbox]):hover,[data-slot=sidebar-wrapper] .record-fields select:hover,[data-slot=sidebar-wrapper] .record-fields textarea:hover{border-color:var(--app-border-strong)}
-[data-slot=sidebar-wrapper] [data-slot=input]:focus-visible,[data-slot=sidebar-wrapper] .field-row select:focus-visible,[data-slot=sidebar-wrapper] .record-fields input:not([type=checkbox]):focus-visible,[data-slot=sidebar-wrapper] .record-fields select:focus-visible,[data-slot=sidebar-wrapper] .record-fields textarea:focus-visible{border-color:var(--ring);box-shadow:0 0 0 3px color-mix(in oklab,var(--ring) 25%,transparent)}
+[data-slot=sidebar-wrapper] [data-slot=input]:focus-visible,[data-slot=sidebar-wrapper] .field-row select:focus-visible,[data-slot=sidebar-wrapper] .record-fields input:not([type=checkbox]):focus-visible,[data-slot=sidebar-wrapper] .record-fields select:focus-visible,[data-slot=sidebar-wrapper] .record-fields textarea:focus-visible{border-color:var(--ring);outline:2px solid var(--ring);outline-offset:2px}
 [data-slot=sidebar-wrapper] [data-slot=input][readonly],[data-slot=sidebar-wrapper] .field-row input[readonly]:not([type=checkbox]){color:var(--muted-foreground);border-style:dashed;cursor:default}
 [data-slot=sidebar-wrapper] [data-slot=input][readonly]:focus-visible{box-shadow:none;border-color:var(--input)}
 /* Native selects get the same box and a drawn chevron. */
@@ -253,9 +270,9 @@ body,.page-content{background:var(--background);color:var(--foreground)}
 :is([data-slot=sidebar-wrapper],.migration-dialog) .form-field input:not([type=checkbox]),:is([data-slot=sidebar-wrapper],.migration-dialog) .form-field textarea{display:block;width:100%;height:36px;margin:0;padding:0 12px;background:transparent;border:1px solid var(--input);border-radius:var(--radius-md);color:var(--foreground);font-size:var(--type-body-sm-size);outline:none;transition:border-color .15s,box-shadow .15s}
 :is([data-slot=sidebar-wrapper],.migration-dialog) .form-field textarea{height:auto;min-height:104px;padding:8px 12px;resize:vertical}
 :is([data-slot=sidebar-wrapper],.migration-dialog) .form-field input:not([type=checkbox]):hover,:is([data-slot=sidebar-wrapper],.migration-dialog) .form-field textarea:hover{border-color:var(--app-border-strong)}
-:is([data-slot=sidebar-wrapper],.migration-dialog) .form-field input:not([type=checkbox]):focus-visible,:is([data-slot=sidebar-wrapper],.migration-dialog) .form-field textarea:focus-visible{border-color:var(--ring);box-shadow:0 0 0 3px color-mix(in oklab,var(--ring) 25%,transparent)}
+:is([data-slot=sidebar-wrapper],.migration-dialog) .form-field input:not([type=checkbox]):focus-visible,:is([data-slot=sidebar-wrapper],.migration-dialog) .form-field textarea:focus-visible{border-color:var(--ring);outline:2px solid var(--ring);outline-offset:2px}
 :is([data-slot=sidebar-wrapper],.migration-dialog) .form-field.is-invalid input:not([type=checkbox]),:is([data-slot=sidebar-wrapper],.migration-dialog) .form-field.is-invalid textarea{border-color:var(--destructive)}
-:is([data-slot=sidebar-wrapper],.migration-dialog) .form-field.is-invalid input:not([type=checkbox]):focus-visible,:is([data-slot=sidebar-wrapper],.migration-dialog) .form-field.is-invalid textarea:focus-visible{box-shadow:0 0 0 3px color-mix(in oklab,var(--destructive) 25%,transparent)}
+:is([data-slot=sidebar-wrapper],.migration-dialog) .form-field.is-invalid input:not([type=checkbox]):focus-visible,:is([data-slot=sidebar-wrapper],.migration-dialog) .form-field.is-invalid textarea:focus-visible{outline:2px solid var(--destructive);outline-offset:2px}
 :is([data-slot=sidebar-wrapper],.migration-dialog) .form-field input[type=date]{color-scheme:light dark}
 .entry-form-footer{display:flex;align-items:center;gap:8px;padding:16px 24px;border-top:1px solid var(--border)}
 .entry-form-footer .toolbar-actions{margin-left:auto}
@@ -293,7 +310,7 @@ body,.page-content{background:var(--background);color:var(--foreground)}
 .record-meta select,.form-field select{height:36px;padding:0 32px 0 12px;background-color:transparent;color:var(--foreground);border:1px solid var(--input);border-radius:var(--radius-md);font-size:var(--type-body-sm-size);appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238a8a93' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;cursor:pointer}
 .record-meta select:disabled,.form-field select:disabled{color:var(--muted-foreground);border-style:dashed;cursor:default}
 .form-field select:hover,.record-meta select:hover{border-color:var(--app-border-strong)}
-.form-field select:focus-visible,.record-meta select:focus-visible{outline:none;border-color:var(--ring);box-shadow:0 0 0 3px color-mix(in oklab,var(--ring) 25%,transparent)}
+.form-field select:focus-visible,.record-meta select:focus-visible{outline:none;border-color:var(--ring);outline:2px solid var(--ring);outline-offset:2px}
 .form-field.is-invalid select{border-color:var(--destructive)}
 .form-field input:disabled,.form-field textarea:disabled{color:var(--muted-foreground);border-style:dashed;cursor:default}
 .field-actions{display:flex;justify-content:flex-end;gap:var(--space-2)}
@@ -302,7 +319,7 @@ body,.page-content{background:var(--background);color:var(--foreground)}
 .settings-field.is-wide,.settings-note{grid-column:1/-1}
 .settings-note{margin:0;font-size:var(--type-caption-size);color:var(--muted-foreground)}
 .settings-textarea{width:100%;padding:8px 12px;background:transparent;color:var(--foreground);border:1px solid var(--input);border-radius:var(--radius-md);font-size:var(--type-body-sm-size);font-family:inherit;resize:vertical}
-.settings-textarea:focus-visible{outline:none;border-color:var(--ring);box-shadow:0 0 0 3px color-mix(in oklab,var(--ring) 25%,transparent)}
+.settings-textarea:focus-visible{outline:none;border-color:var(--ring);outline:2px solid var(--ring);outline-offset:2px}
 .settings-flags{display:grid;gap:10px;margin-top:4px}
 .settings-flags label{display:flex;align-items:center;gap:8px;font-size:var(--type-body-sm-size);cursor:pointer}
 .settings-flags small{color:var(--muted-foreground);font-size:var(--type-caption-size)}
@@ -525,20 +542,17 @@ body,.page-content{background:var(--background);color:var(--foreground)}
    Unlayered, so it wins over the layered utility. */
 .datatable-select-cell{padding-right:var(--space-3)}
 
-/* Corners, G2 and G3 (docs/design/athena-desk-philosophy.md, Corners). A plain
-   border-radius is G1: a straight edge turns into a circle at once, which shows
-   as a faint hitch. Where the browser supports corner-shape, every rounded box
-   gets a G2 corner (a squircle, the iOS curve) and the large containers get the
-   gentler G3. Circles and pills stay circular. Elsewhere the radius is
-   unchanged. */
-:root{--corner-g2:round;--corner-g3:round}
+/* Corners (docs/design/athena-desk-philosophy.md, Corners). Where the browser
+   supports corner-shape, every rounded box gets a superellipse squircle:
+   --squircle-k is log2 of the exponent --squircle-n (4), so superellipse(2).
+   Circles and pills stay circular. Elsewhere the plain border-radius values
+   apply and nothing else changes. */
+:root{--corner-squircle:round}
 @supports (corner-shape:squircle){
-  :root{--corner-g2:superellipse(2.3);--corner-g3:superellipse(2.8)}
-  *{corner-shape:var(--corner-g2)}
-  [class*="rounded-full"],[data-slot="avatar"],[data-slot="avatar-fallback"],[data-slot="checkbox"],[data-slot="radio-group-item"],[data-slot="switch"],[data-slot="switch-thumb"]{corner-shape:round}
-  [data-slot="sidebar-inset"],[data-slot="dialog-content"],[data-slot="alert-dialog-content"],[data-slot="sheet-content"],[data-slot="drawer-content"]{corner-shape:var(--corner-g3)}
+  :root{--corner-squircle:superellipse(var(--squircle-k))}
+  *{corner-shape:var(--corner-squircle)}
+  [class*="rounded-full"],[class*="rounded-pill"],[data-slot="avatar"],[data-slot="avatar-fallback"],[data-slot="radio-group-item"],[data-slot="switch"],[data-slot="switch-thumb"]{corner-shape:round}
 }
-
 /* A row another person just changed: a 120 ms tint in, then it fades out. Off under reduced motion. */
 @keyframes row-changed {
   0% { background-color: transparent; }
