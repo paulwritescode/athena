@@ -90,7 +90,7 @@ function pickItem(item: HubItem) {
     aria-label="Sections of this record"
     :class="[
       'bg-sidebar text-sidebar-foreground relative flex shrink-0 flex-col border-r transition-[width] duration-(--duration-base) ease-(--ease-out) motion-reduce:transition-none',
-      overlay ? 'fixed inset-y-0 left-12 z-30 shadow-lg' : 'min-h-0',
+      overlay ? 'fixed inset-y-0 left-12 z-30 shadow-popover' : 'min-h-0',
       expanded ? 'w-60' : overlay ? 'hidden' : 'w-3',
     ]"
   >
@@ -99,7 +99,7 @@ function pickItem(item: HubItem) {
         <button
           type="button"
           data-hub-entry
-          class="text-muted-foreground hover:text-foreground focus-visible:ring-ring flex h-7 items-center gap-1.5 rounded-lg px-1 text-xs outline-none transition-colors focus-visible:ring-2"
+          class="text-muted-foreground hover:text-foreground focus-visible:outline-ring flex h-7 items-center gap-1.5 rounded-control px-1 text-xs outline-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid"
           @click="emit('back')"
         >
           <ArrowLeft class="size-3.5" aria-hidden="true" />
@@ -114,7 +114,7 @@ function pickItem(item: HubItem) {
               type="button"
               data-hub-entry
               :aria-current="active === '' ? 'page' : undefined"
-              :class="['hover:bg-sidebar-accent focus-visible:ring-ring flex h-9 w-full items-center gap-2 rounded-xl px-3 text-left text-sm outline-none transition-colors focus-visible:ring-2', active === '' ? 'bg-sidebar-accent font-medium' : undefined]"
+              :class="['hover:bg-sidebar-accent focus-visible:outline-ring flex h-9 w-full items-center gap-2 rounded-card px-3 text-left text-sm outline-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid', active === '' ? 'bg-sidebar-accent font-medium' : undefined]"
               :style="{ '--icon-tint': 'var(--tint-blue)' }"
               @click="pick('')"
             >
@@ -136,7 +136,7 @@ function pickItem(item: HubItem) {
                   type="button"
                   data-hub-entry
                   :aria-current="!item.list && active === item.typeName ? 'page' : undefined"
-                  :class="['hover:bg-sidebar-accent focus-visible:ring-ring flex h-9 w-full items-center gap-2 rounded-xl px-3 text-left text-sm outline-none transition-colors focus-visible:ring-2', !item.list && active === item.typeName ? 'bg-sidebar-accent font-medium' : undefined]"
+                  :class="['hover:bg-sidebar-accent focus-visible:outline-ring flex h-9 w-full items-center gap-2 rounded-card px-3 text-left text-sm outline-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid', !item.list && active === item.typeName ? 'bg-sidebar-accent font-medium' : undefined]"
                   @click="pickItem(item)"
                 >
                   <ListFilter v-if="item.list" class="size-4 shrink-0" style="color: var(--tint-rose)" aria-hidden="true" />

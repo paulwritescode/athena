@@ -61,7 +61,7 @@ const lists = computed(() => roleView(props.role, props.types))
   align-items: flex-start;
   gap: var(--space-3);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: var(--radius-card);
   background: var(--card);
   padding: var(--space-3) var(--space-4);
 }

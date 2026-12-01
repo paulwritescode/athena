@@ -6,7 +6,7 @@ defineProps<{ label: string; count?: number; open: boolean }>()
 </script>
 <template>
   <button
-    class="text-sidebar-foreground/60 hover:text-sidebar-foreground focus-visible:ring-ring group/caption flex h-7 w-full shrink-0 items-center gap-2 rounded-lg px-3 text-xs font-medium outline-hidden transition-colors focus-visible:ring-2 group-data-[collapsible=icon]:hidden"
+    class="text-sidebar-foreground/60 hover:text-sidebar-foreground focus-visible:outline-ring group/caption flex h-7 w-full shrink-0 items-center gap-2 rounded-control px-3 text-xs font-medium outline-hidden transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid group-data-[collapsible=icon]:hidden"
     :aria-expanded="open"
   >
     <span class="truncate text-xs">{{ label }}</span>

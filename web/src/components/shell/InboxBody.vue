@@ -17,8 +17,8 @@ const emit = defineEmits<{ openItem: [item: Notification]; retry: [] }>()
     <ActionButton kind="quiet" density="inline" label="Mark all as read" icon="check" @press="inbox.markAllRead()" />
   </div>
   <div v-if="!inbox.loaded.value" class="mt-3 space-y-2" aria-label="Loading notifications">
-    <div class="h-12 animate-pulse rounded-[var(--radius)] bg-muted" />
-    <div class="h-12 animate-pulse rounded-[var(--radius)] bg-muted" />
+    <div class="h-12 animate-pulse rounded-control bg-muted" />
+    <div class="h-12 animate-pulse rounded-control bg-muted" />
   </div>
   <div v-else-if="inbox.loadError.value" class="mt-3 space-y-2">
     <p class="text-sm text-muted-foreground">{{ inbox.loadError.value }}</p>
@@ -35,11 +35,11 @@ const emit = defineEmits<{ openItem: [item: Notification]; retry: [] }>()
           <li v-for="item in inbox.groups.value[group]" :key="item.id">
             <button
               type="button"
-              class="flex w-full items-start gap-2 rounded-[var(--radius)] p-2 text-left hover:bg-muted"
+              class="flex w-full items-start gap-2 rounded-control p-2 text-left hover:bg-muted"
               @click="emit('openItem', item)"
             >
               <span
-                class="mt-1.5 size-2 shrink-0 rounded-full"
+                class="mt-1.5 size-2 shrink-0 rounded-pill"
                 :class="item.readAt ? 'bg-transparent' : 'bg-primary'"
                 :aria-label="item.readAt ? 'Read' : 'Unread'"
                 role="img"

@@ -61,7 +61,7 @@ onMounted(() => { void refresh() })
 
 <template>
   <div v-if="!loaded && !loadError" class="settings-loading" aria-label="Loading the scope">
-    <div class="h-9 w-full animate-pulse rounded-3xl bg-muted" />
+    <div class="h-9 w-full animate-pulse rounded-control bg-muted" />
   </div>
   <div v-else-if="loadError" class="empty-state">
     <p>{{ loadError }}</p>

@@ -35,7 +35,7 @@ const percent = computed(() => Math.round((props.done.size / setupSteps.length) 
         @click="index <= furthest && index !== currentIndex ? emit('goto', index) : undefined"
       >
         <span
-          class="flex size-6 items-center justify-center rounded-full border text-xs font-medium"
+          class="flex size-6 items-center justify-center rounded-pill border text-xs font-medium"
           :class="
             done.has(step.id)
               ? 'border-transparent bg-success-soft text-success'

@@ -128,7 +128,7 @@ onUnmounted(() => {
       <LoaderCircle v-if="busy" :class="iconClass" class="animate-spin" aria-hidden="true" />
       <component :is="leadingIcon ?? undefined" v-else-if="leadingIcon" :class="iconClass" aria-hidden="true" />
       <span v-if="showLabel">{{ label }}</span>
-      <span v-if="counter != null && !iconOnly" class="rounded-full bg-muted px-1.5 py-0.5 text-xs font-medium tabular-nums">{{ counter }}</span>
+      <span v-if="counter != null && !iconOnly" class="rounded-pill bg-muted px-1.5 py-0.5 text-xs font-medium tabular-nums">{{ counter }}</span>
       <kbd v-if="shortcut && !iconOnly" aria-hidden="true" class="rounded border bg-muted px-1 font-medium text-caption">{{ shortcut }}</kbd>
       <span v-if="helper && !iconOnly" class="text-caption opacity-70">{{ helper }}</span>
     </Button>

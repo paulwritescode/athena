@@ -346,7 +346,7 @@ async function confirmDelete() {
         title="No lists yet"
         :body="canManage ? 'Save a list to rerun a filter any time.' : 'A builder can save the first list.'"
       />
-      <ul v-else class="divide-border divide-y rounded-lg border">
+      <ul v-else class="divide-border divide-y rounded-control border">
         <li v-for="list in lists" :key="list.id">
           <button type="button" class="hover:bg-muted/50 flex w-full items-center justify-between gap-2 px-3 py-2 text-left" :aria-current="list.id === openListId || undefined" @click="openListById(list.id)">
             <span class="text-sm font-medium">{{ list.name }}</span>
@@ -421,7 +421,7 @@ async function confirmDelete() {
       <div v-if="!queuePreview" class="mt-3">
         <ActionButton kind="secondary" density="row" label="Preview counts" :loading="queueBusy" @press="previewQueue" />
       </div>
-      <div v-else class="bg-muted mt-3 rounded-md p-3 text-sm">
+      <div v-else class="bg-muted mt-3 rounded-control p-3 text-sm">
         <p><strong>{{ queuePreview.queued }}</strong> of {{ queuePreview.total }} matching rows will be queued.</p>
         <p v-if="queuePreview.excluded > 0n" class="text-muted-foreground">{{ queuePreview.excluded }} excluded by the audience rule.</p>
         <p class="text-muted-foreground">Nothing sends in beta; the Jobs page shows the queued rows.</p>

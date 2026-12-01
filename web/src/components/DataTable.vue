@@ -639,7 +639,7 @@ const activeFilterCount = computed(() => props.filters.reduce((count, filter) =>
               <p v-if="visibleOptions(filter).length === 0" class="text-muted-foreground px-2 py-2 text-sm">No match.</p>
               <ul class="grid gap-0.5">
                 <li v-for="option in visibleOptions(filter)" :key="option.value">
-                  <label class="hover:bg-muted flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-2 text-sm">
+                  <label class="hover:bg-muted flex cursor-pointer items-center gap-2.5 rounded-control px-2 py-2 text-sm">
                     <Checkbox :model-value="filter.selected.includes(option.value)" @update:model-value="toggleFilterValue(filter, option.value)" />
                     <span class="min-w-0 flex-1 truncate">{{ option.label }}</span>
                     <Check v-if="filter.selected.includes(option.value)" class="size-3.5 shrink-0" aria-hidden="true" />
@@ -702,7 +702,7 @@ const activeFilterCount = computed(() => props.filters.reduce((count, filter) =>
         </div>
       </template>
     </div>
-    <div class="datatable-frame overflow-x-auto rounded-lg border bg-card" :class="{ 'is-selecting': selectMode, 'has-expand': expandable }" @keydown="copyRows">
+    <div class="datatable-frame overflow-x-auto rounded-control border bg-card" :class="{ 'is-selecting': selectMode, 'has-expand': expandable }" @keydown="copyRows">
       <Table :style="tableWidth ? { width: tableWidth } : undefined" :class="resizable ? 'datatable-grid' : undefined">
         <colgroup v-if="resizable">
           <col v-if="expandable" style="width: 32px" />
@@ -734,7 +734,7 @@ const activeFilterCount = computed(() => props.filters.reduce((count, filter) =>
               :draggable="reorderable && !header.isPlaceholder"
               :data-pinned="header.column.id === firstColumnId ? 'true' : undefined"
               :title="reorderable ? 'Drag to move this column' : undefined"
-              :class="['text-muted-foreground relative px-4 font-medium', numericColumn(header.column) ? 'text-right tabular-nums' : centerColumn(header.column) ? 'text-center' : undefined, dropTarget === header.column.id ? 'shadow-[inset_2px_0_0_var(--primary)]' : undefined]"
+              :class="['text-muted-foreground relative px-4 font-medium', numericColumn(header.column) ? 'text-right tabular-nums' : centerColumn(header.column) ? 'text-center' : undefined, dropTarget === header.column.id ? 'border-l-2 border-l-primary' : undefined]"
               @dragstart="dragId = header.column.id"
               @dragover.prevent="dropTarget = header.column.id"
               @dragleave="dropTarget = ''"
@@ -796,7 +796,7 @@ const activeFilterCount = computed(() => props.filters.reduce((count, filter) =>
               :aria-current="activeId !== '' && row.id === activeId ? 'true' : undefined"
               :class="[
                 'hover:bg-[var(--app-surface-hover)] data-[state=selected]:bg-[var(--app-surface-selected)] data-[active=true]:bg-[var(--app-surface-selected)]',
-                clickable && !(selectMode && isPhone) ? 'cursor-pointer focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none' : undefined,
+                clickable && !(selectMode && isPhone) ? 'cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring focus-visible:outline-none' : undefined,
                 rowClass?.(row.original as TData),
               ]"
               @click="onRowClick($event, row.original as TData, row.id)"
@@ -815,7 +815,7 @@ const activeFilterCount = computed(() => props.filters.reduce((count, filter) =>
             >
               <TableCell v-if="expandable" class="datatable-expand-cell w-8 px-1 text-center" @click.stop>
                 <button
-                  class="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring flex size-6 items-center justify-center rounded-md outline-none transition-colors focus-visible:ring-2"
+                  class="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-ring flex size-6 items-center justify-center rounded-control outline-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid"
                   :aria-expanded="expandedIds.has(row.id)"
                   :aria-label="expandedIds.has(row.id) ? 'Hide related rows' : 'Show related rows'"
                   tabindex="-1"
@@ -945,7 +945,7 @@ const activeFilterCount = computed(() => props.filters.reduce((count, filter) =>
         <p class="text-sm font-medium">{{ filter.label }} <HelpHint v-if="filter.hint" :term="filter.hint" /></p>
         <ul class="grid gap-0.5">
           <li v-for="option in filter.options" :key="option.value">
-            <label class="flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-2.5 text-sm">
+            <label class="flex cursor-pointer items-center gap-2.5 rounded-control px-2 py-2.5 text-sm">
               <Checkbox :model-value="filter.selected.includes(option.value)" @update:model-value="toggleFilterValue(filter, option.value)" />
               <span class="min-w-0 flex-1">{{ option.label }}</span>
             </label>
@@ -956,7 +956,7 @@ const activeFilterCount = computed(() => props.filters.reduce((count, filter) =>
         <p class="text-sm font-medium">Columns</p>
         <ul class="grid gap-0.5">
           <li v-for="column in toggleColumns" :key="column.id">
-            <label class="flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-2.5 text-sm">
+            <label class="flex cursor-pointer items-center gap-2.5 rounded-control px-2 py-2.5 text-sm">
               <Checkbox
                 :model-value="column.visible"
                 :disabled="column.visible && visibleDataCount <= 1"
@@ -975,7 +975,7 @@ const activeFilterCount = computed(() => props.filters.reduce((count, filter) =>
     </BottomDrawer>
     <div
       v-if="isPhone && showSelectionBar"
-      class="bg-card fixed inset-x-3 z-30 flex items-center gap-2 rounded-[calc(var(--radius)*2)] border p-2 shadow-lg"
+      class="bg-card fixed inset-x-3 z-30 flex items-center gap-2 rounded-card border p-2 shadow-popover"
       style="bottom: calc(var(--space-16) + var(--space-3) + env(safe-area-inset-bottom, 0px))"
       role="toolbar"
       aria-label="Selected rows"

@@ -52,10 +52,10 @@ function click() {
     @click="click"
   >
     <span class="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-transparent transition-colors duration-(--duration-base) group-hover/edge:bg-foreground/15" aria-hidden="true" />
-    <span class="bg-card text-muted-foreground pointer-events-none relative flex h-8 w-3.5 items-center justify-center rounded-full border opacity-0 shadow-sm transition-opacity duration-(--duration-base) group-hover/edge:opacity-100" aria-hidden="true">
+    <span class="bg-card text-muted-foreground pointer-events-none relative flex h-8 w-3.5 items-center justify-center rounded-pill border opacity-0 transition-opacity duration-(--duration-base) group-hover/edge:opacity-100" aria-hidden="true">
       <GripVertical class="size-3" />
     </span>
-    <span class="bg-foreground text-background pointer-events-none absolute top-1/2 left-5 -translate-y-1/2 translate-x-1 rounded-md px-2 py-1 text-xs whitespace-nowrap opacity-0 transition-[opacity,transform] delay-300 duration-(--duration-base) ease-(--ease-out) group-hover/edge:translate-x-0 group-hover/edge:opacity-100" aria-hidden="true">
+    <span class="bg-foreground text-background pointer-events-none absolute top-1/2 left-5 -translate-y-1/2 translate-x-1 rounded-control px-2 py-1 text-xs whitespace-nowrap opacity-0 transition-[opacity,transform] delay-300 duration-(--duration-base) ease-(--ease-out) group-hover/edge:translate-x-0 group-hover/edge:opacity-100" aria-hidden="true">
       {{ expanded ? 'Collapse sidebar' : 'Expand sidebar' }}
       <span class="text-background/60 ml-1">Drag or click</span>
     </span>

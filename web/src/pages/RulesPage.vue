@@ -571,7 +571,7 @@ onMounted(refresh)
               <div v-if="builderOffered" class="mb-3 flex items-center gap-2" role="group" aria-label="Authoring mode">
                 <button
                   type="button"
-                  class="h-8 rounded-3xl border px-3 text-sm"
+                  class="h-8 rounded-control border px-3 text-sm"
                   :class="form.mode === 'builder' ? 'border-transparent bg-primary text-primary-foreground' : 'border-border text-muted-foreground'"
                   :aria-pressed="form.mode === 'builder'"
                   :disabled="!canWrite"
@@ -581,7 +581,7 @@ onMounted(refresh)
                 </button>
                 <button
                   type="button"
-                  class="h-8 rounded-3xl border px-3 text-sm"
+                  class="h-8 rounded-control border px-3 text-sm"
                   :class="form.mode === 'starlark' ? 'border-transparent bg-primary text-primary-foreground' : 'border-border text-muted-foreground'"
                   :aria-pressed="form.mode === 'starlark'"
                   :disabled="!canWrite"

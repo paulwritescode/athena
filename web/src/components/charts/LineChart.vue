@@ -77,7 +77,7 @@ const ticksText = (value: number) => (props.tickFormat ? props.tickFormat(value)
       </template>
       <circle v-else-if="points.length > 0" :cx="xs[points.length - 1]" :cy="yOf(points[points.length - 1]!.value)" r="3.5" :fill="color" />
     </svg>
-    <div v-if="shown" class="bg-foreground text-background pointer-events-none absolute top-0 rounded-md px-2 py-1 text-xs whitespace-nowrap" :style="{ left: `${tipLeft}px` }">
+    <div v-if="shown" class="bg-foreground text-background pointer-events-none absolute top-0 rounded-control px-2 py-1 text-xs whitespace-nowrap" :style="{ left: `${tipLeft}px` }">
       <span class="opacity-70">{{ shown.label }}</span>
       <span class="ml-2 font-medium tabular-nums">{{ shown.text ?? shown.value.toLocaleString('en-US') }}</span>
     </div>

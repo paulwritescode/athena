@@ -1,5 +1,5 @@
 // ModeSwitch flips the desk between Build and View. It sits in the sidebar
-// header under the workspace name: two small segments on the same rounded-xl
+// header under the workspace name: two small segments on the same rounded-card
 // family as the Search row and nav rows. In the icon rail it is one button
 // that flips the mode, with a tooltip naming the mode it switches to.
 <script setup lang="ts">
@@ -12,7 +12,7 @@ const segments = [
 ] as const
 </script>
 <template>
-  <div role="radiogroup" aria-label="Desk mode" class="bg-sidebar-accent/60 grid h-8 grid-cols-2 gap-0.5 rounded-xl p-0.5 group-data-[collapsible=icon]:hidden">
+  <div role="radiogroup" aria-label="Desk mode" class="bg-sidebar-accent/60 grid h-8 grid-cols-2 gap-0.5 rounded-card p-0.5 group-data-[collapsible=icon]:hidden">
     <button
       v-for="segment in segments"
       :key="segment.value"
@@ -20,7 +20,7 @@ const segments = [
       role="radio"
       :aria-checked="mode === segment.value"
       :aria-label="`${segment.label} mode`"
-      class="text-muted-foreground hover:text-foreground focus-visible:ring-ring aria-checked:bg-background aria-checked:text-foreground flex items-center justify-center gap-1.5 rounded-[calc(var(--radius-xl)-2px)] outline-none transition-colors focus-visible:ring-2 aria-checked:font-medium"
+      class="text-muted-foreground hover:text-foreground focus-visible:outline-ring aria-checked:bg-background aria-checked:text-foreground flex items-center justify-center gap-1.5 rounded-control outline-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid aria-checked:font-medium"
       @click="mode = segment.value"
     >
       <component :is="segment.icon" class="size-3.5" aria-hidden="true" />

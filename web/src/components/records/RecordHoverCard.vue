@@ -47,11 +47,11 @@ function openRecord() {
     <slot>{{ text }}</slot>
     <Popover :open="open" @update:open="setOpen">
       <PopoverTrigger as-child>
-        <button type="button" class="text-muted-foreground hover:text-foreground focus-visible:ring-ring flex size-6 shrink-0 items-center justify-center rounded-md outline-none focus-visible:ring-2" :aria-label="`Details of ${text}`" @click="prefetch">
+        <button type="button" class="text-muted-foreground hover:text-foreground focus-visible:outline-ring flex size-6 shrink-0 items-center justify-center rounded-control outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid" :aria-label="`Details of ${text}`" @click="prefetch">
           <Info class="size-3.5" aria-hidden="true" />
         </button>
       </PopoverTrigger>
-      <PopoverContent class="w-80 gap-0 rounded-lg p-3 duration-[120ms] motion-reduce:animate-none" align="start">
+      <PopoverContent class="w-80 gap-0 rounded-control p-3 duration-[120ms] motion-reduce:animate-none" align="start">
         <RecordCardBody :record-type-key="recordTypeKey" :record-id="recordId" :text="text" @open="openRecord" />
       </PopoverContent>
     </Popover>
@@ -60,7 +60,7 @@ function openRecord() {
     <HoverCardTrigger as-child @pointerenter="prefetch" @focusin="prefetch">
       <span class="min-w-0"><slot>{{ text }}</slot></span>
     </HoverCardTrigger>
-    <HoverCardContent class="w-80 rounded-lg p-3 duration-[120ms] motion-reduce:animate-none" align="start">
+    <HoverCardContent class="w-80 rounded-control p-3 duration-[120ms] motion-reduce:animate-none" align="start">
       <RecordCardBody :record-type-key="recordTypeKey" :record-id="recordId" :text="text" @open="openRecord" />
     </HoverCardContent>
   </HoverCard>

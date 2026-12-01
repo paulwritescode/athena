@@ -35,7 +35,7 @@ function pick(id: string) {
         <button
           type="button"
           data-scope-chip
-          class="hover:bg-accent focus-visible:ring-ring flex h-8 max-w-64 shrink-0 items-center gap-1.5 rounded-full border border-(--control-edge) px-3 outline-none transition-colors focus-visible:ring-2"
+          class="hover:bg-accent focus-visible:outline-ring flex h-8 max-w-64 shrink-0 items-center gap-1.5 rounded-pill border border-(--control-edge) px-3 outline-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid"
           :aria-label="text.aria"
           :title="text.hint"
         >
@@ -75,7 +75,7 @@ function pick(id: string) {
       <button
         type="button"
         data-scope-strip
-        class="bg-background focus-visible:ring-ring flex h-10 w-full shrink-0 items-center gap-2 border-b px-3 text-left outline-none focus-visible:ring-2"
+        class="bg-background focus-visible:outline-ring flex h-10 w-full shrink-0 items-center gap-2 border-b px-3 text-left outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid"
         :aria-label="text.aria"
         @click="open = true"
       >

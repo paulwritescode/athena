@@ -196,7 +196,7 @@ function badge(entry: PageEntry): string | null {
   <FocusScope :trapped="overlay" :loop="overlay" as-child @mount-auto-focus="guardAutofocus">
     <Sidebar ref="sidebarRef" variant="inset" collapsible="icon" :class="overlay ? 'z-30' : undefined">
       <SidebarHeader class="gap-3 px-3 pt-3 pb-1 group-data-[collapsible=icon]:px-2">
-        <button class="hover:bg-sidebar-accent focus-visible:ring-ring flex w-full items-center gap-2.5 rounded-xl p-1.5 text-left outline-none transition-colors focus-visible:ring-2 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-1" aria-label="Athena home" @click="goHome()">
+        <button class="hover:bg-sidebar-accent focus-visible:outline-ring flex w-full items-center gap-2.5 rounded-card p-1.5 text-left outline-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-1" aria-label="Athena home" @click="goHome()">
           <span class="flex size-8 shrink-0 items-center justify-center"><WorkspaceMark :height="24" /></span>
           <span class="min-w-0 group-data-[collapsible=icon]:hidden">
             <span class="block truncate text-sm leading-tight font-semibold">{{ identity.displayName || workspaceName || 'Athena' }}</span>

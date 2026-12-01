@@ -174,7 +174,7 @@ const columns = [
           <Input id="label-pick-search" v-model="pickSearch" type="search" placeholder="Find a Record Type" autocomplete="off" :disabled="busy" />
           <ul class="grid gap-0.5">
             <li v-for="type in pickable" :key="type.name">
-              <label class="hover:bg-muted flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-2 text-sm">
+              <label class="hover:bg-muted flex cursor-pointer items-center gap-2.5 rounded-control px-2 py-2 text-sm">
                 <Checkbox :model-value="picked.includes(type.name)" :disabled="busy" @update:model-value="togglePick(type.name)" />
                 <span class="min-w-0 flex-1 truncate">{{ type.label || type.name }}</span>
                 <span v-if="type.group_label && type.group_label.trim().toLowerCase() !== (mode === 'create' ? '' : target.toLowerCase())" class="text-muted-foreground text-xs">Now under {{ type.group_label }}</span>

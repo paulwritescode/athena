@@ -27,7 +27,7 @@ function close() {
       <button
         type="button"
         :disabled="disabled"
-        class="flex w-full items-center gap-3 rounded-[var(--radius)] border border-border bg-card px-4 py-3 text-left transition-colors hover:bg-muted/50 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-card"
+        class="flex w-full items-center gap-3 rounded-control border border-border bg-card px-4 py-3 text-left transition-colors hover:bg-muted/50 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-card"
       >
         <span class="min-w-0 flex-1">
           <span class="muted-label block">{{ label }}</span>
@@ -45,7 +45,7 @@ function close() {
     <button
       type="button"
       :disabled="disabled"
-      class="flex w-full items-center gap-3 rounded-[var(--radius)] border border-border bg-card px-4 py-3 text-left transition-colors hover:bg-muted/50 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-card"
+      class="flex w-full items-center gap-3 rounded-control border border-border bg-card px-4 py-3 text-left transition-colors hover:bg-muted/50 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-card"
       @click="open = true"
     >
       <span class="min-w-0 flex-1">

@@ -65,7 +65,7 @@ onBeforeUnmount(unsubscribe)
       <p v-if="section.state === 'loading'" class="text-muted-foreground text-xs">Loading…</p>
       <p v-else-if="section.state === 'error'" class="text-muted-foreground text-xs">Could not load these.</p>
       <p v-else-if="section.rows.length === 0" class="text-muted-foreground text-xs">Nothing here yet.</p>
-      <div v-else class="bg-card overflow-x-auto rounded-md border">
+      <div v-else class="bg-card overflow-x-auto rounded-control border">
         <table class="w-full text-xs">
           <thead>
             <tr class="text-muted-foreground border-b">

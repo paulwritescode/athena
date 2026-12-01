@@ -11,7 +11,7 @@ const emit = defineEmits<{ goHome: [] }>()
 
 <template>
   <div class="flex flex-col items-center px-6 py-12 text-center">
-    <div class="bg-muted flex size-10 items-center justify-center rounded-lg border">
+    <div class="bg-muted flex size-10 items-center justify-center rounded-control border">
       <Lock class="text-muted-foreground size-5" aria-hidden="true" />
     </div>
     <h2 class="mt-4">You don't have access to {{ pageTitle }}</h2>

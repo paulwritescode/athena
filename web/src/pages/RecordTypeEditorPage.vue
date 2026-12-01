@@ -294,7 +294,7 @@ const kindBadge = computed(() => kinds.find((item) => item.value === props.curre
           </div>
           <p v-else-if="attachedRules.length === 0" class="text-muted-foreground text-sm">No Rules use this Record Type yet.</p>
           <ul v-else class="space-y-2">
-            <li v-for="rule in attachedRules" :key="rule.definition?.key" class="flex flex-wrap items-center gap-2 rounded-lg border p-3">
+            <li v-for="rule in attachedRules" :key="rule.definition?.key" class="flex flex-wrap items-center gap-2 rounded-control border p-3">
               <component :is="recordTypeIcon" class="text-muted-foreground size-4" aria-hidden="true" />
               <span class="font-medium">{{ rule.definition?.label || rule.definition?.key }}</span>
               <Badge variant="secondary">{{ ruleTypeLabel(rule.definition?.ruleType ?? '') }}</Badge>

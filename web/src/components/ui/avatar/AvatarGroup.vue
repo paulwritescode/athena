@@ -11,7 +11,7 @@ const props = defineProps<{
   <div
     data-slot="avatar-group"
     :class="cn(
-      'group/avatar-group flex -space-x-2 *:data-[slot=avatar]:ring-2 *:data-[slot=avatar]:ring-background',
+      'group/avatar-group flex -space-x-2 *:data-[slot=avatar]:outline-2 *:data-[slot=avatar]:outline-solid *:data-[slot=avatar]:outline-background',
       props.class,
     )"
   >

@@ -15,7 +15,7 @@ defineEmits<{ pick: [key: string] }>()
       v-for="item in items"
       :key="item.key"
       type="button"
-      class="focus-visible:ring-ring inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-xs outline-none transition-colors focus-visible:ring-2"
+      class="focus-visible:outline-ring inline-flex h-7 items-center gap-1.5 rounded-pill border px-2.5 text-xs outline-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid"
       :class="item.key === activeKey ? 'bg-accent text-foreground border-foreground/20 font-medium' : 'text-muted-foreground hover:bg-accent hover:text-foreground'"
       :aria-pressed="item.key === activeKey"
       @click="$emit('pick', item.key)"

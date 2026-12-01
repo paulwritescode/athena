@@ -101,14 +101,14 @@ function pick(type: RecordType) {
     :style="{ bottom: 'calc(var(--space-3) + env(safe-area-inset-bottom, 0px))' }"
   >
     <div
-      class="bg-card flex h-16 items-stretch gap-1 rounded-[calc(var(--radius)*2)] border px-2 py-1.5 shadow-xl"
+      class="bg-card flex h-16 items-stretch gap-1 rounded-card border px-2 py-1.5 shadow-popover"
       :class="swipes ? 'snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden' : undefined"
       data-bottom-nav-track
     >
       <button
         v-for="item in items"
         :key="item.key"
-        class="flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-caption leading-tight"
+        class="flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-card px-1 text-caption leading-tight"
         :class="[swipes ? 'w-[calc((100%-1rem)/4.4)] shrink-0 snap-start' : 'flex-1', item.active ? 'text-primary font-medium' : 'text-muted-foreground']"
         :aria-current="item.active ? 'page' : undefined"
         @click="item.go()"

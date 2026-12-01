@@ -181,8 +181,8 @@ async function save() {
 
 <template>
   <div v-if="!loaded" class="settings-loading" aria-label="Loading Workspace identity">
-    <div class="h-9 w-full animate-pulse rounded-3xl bg-muted" />
-    <div class="mt-3 h-9 w-full animate-pulse rounded-3xl bg-muted" />
+    <div class="h-9 w-full animate-pulse rounded-control bg-muted" />
+    <div class="mt-3 h-9 w-full animate-pulse rounded-control bg-muted" />
   </div>
   <div v-else-if="loadError" class="empty-state">
     <p>{{ loadError }}</p>
@@ -203,7 +203,7 @@ async function save() {
       <p class="text-sm font-medium">{{ side === 'light' ? 'Light logo' : 'Dark logo' }}</p>
       <div class="flex flex-wrap items-center gap-3">
         <div
-          class="flex h-18 w-36 items-center justify-center rounded-[var(--radius)] border p-3"
+          class="flex h-18 w-36 items-center justify-center rounded-control border p-3"
           :class="side === 'light' ? 'bg-white' : 'bg-zinc-900'"
         >
           <img v-if="shown(side)" :src="shown(side)" :alt="side === 'light' ? 'Light logo preview' : 'Dark logo preview'" class="max-h-12 w-auto max-w-full object-contain" />

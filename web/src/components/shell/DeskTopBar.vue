@@ -27,7 +27,7 @@ const emit = defineEmits<{ toggleSidebar: []; setMode: ['build' | 'view']; openP
   <header class="bg-background sticky top-0 z-30 flex h-11 shrink-0 items-center gap-2 border-b px-3 min-[640px]:px-4">
     <Tooltip>
       <TooltipTrigger as-child>
-        <button class="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring -ml-1 hidden size-8 shrink-0 items-center justify-center rounded-lg outline-none transition-colors focus-visible:ring-2 min-[640px]:flex" :aria-label="sidebarOpen ? 'Collapse sidebar' : 'Expand sidebar'" @click="emit('toggleSidebar')">
+        <button class="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-ring -ml-1 hidden size-8 shrink-0 items-center justify-center rounded-control outline-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid min-[640px]:flex" :aria-label="sidebarOpen ? 'Collapse sidebar' : 'Expand sidebar'" @click="emit('toggleSidebar')">
           <PanelLeft class="size-4" aria-hidden="true" />
         </button>
       </TooltipTrigger>

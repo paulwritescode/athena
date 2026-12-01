@@ -14,7 +14,7 @@ const fmt = (value: number) => value.toLocaleString('en-US', { maximumFractionDi
       <span
         v-for="(bin, index) in bins"
         :key="index"
-        class="min-w-0 flex-1 rounded-t-sm transition-[height] duration-(--duration-slow) ease-(--ease-out) motion-reduce:transition-none"
+        class="min-w-0 flex-1 rounded-t-badge transition-[height] duration-(--duration-slow) ease-(--ease-out) motion-reduce:transition-none"
         :style="{ height: `${Math.max(bin.count === 0 ? 0 : 4, (bin.count / peak) * 100)}%`, background: 'var(--chart-1)' }"
         :title="`${fmt(bin.from)} to ${fmt(bin.to)}: ${bin.count}`"
       />

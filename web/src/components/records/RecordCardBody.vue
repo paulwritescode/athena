@@ -69,7 +69,7 @@ const openTitle = computed(() => (phase.value === 'denied' ? 'You do not have ac
       </div>
       <button
         type="button"
-        class="text-foreground hover:bg-muted focus-visible:ring-ring flex h-6 shrink-0 items-center gap-1 rounded-md border px-2 outline-none transition-colors focus-visible:ring-2 active:translate-y-px disabled:pointer-events-none disabled:opacity-50"
+        class="text-foreground hover:bg-muted focus-visible:outline-ring flex h-6 shrink-0 items-center gap-1 rounded-control border px-2 outline-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid active:translate-y-px disabled:pointer-events-none disabled:opacity-50"
         :disabled="!canOpen"
         :title="openTitle || undefined"
         @click="emit('open')"

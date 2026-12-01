@@ -88,14 +88,14 @@ function clear() {
       @blur="focused = false"
       @keydown="onKeydown"
     />
-    <ul v-if="open" :id="listId" role="listbox" class="bg-popover text-popover-foreground absolute top-full right-0 left-0 z-50 mt-1 grid gap-0.5 rounded-md border p-1 shadow-md">
+    <ul v-if="open" :id="listId" role="listbox" class="bg-popover text-popover-foreground absolute top-full right-0 left-0 z-50 mt-1 grid gap-0.5 rounded-control border p-1">
       <li
         v-for="(match, index) in matches"
         :id="`${listId}-${index}`"
         :key="match"
         role="option"
         :aria-selected="index === active"
-        class="hover:bg-muted aria-selected:bg-muted cursor-pointer truncate rounded-sm px-2 py-1.5 text-sm"
+        class="hover:bg-muted aria-selected:bg-muted cursor-pointer truncate rounded-badge px-2 py-1.5 text-sm"
         @mousedown.prevent="pick(match)"
       >{{ match }}</li>
     </ul>
@@ -103,7 +103,7 @@ function clear() {
       v-if="text"
       type="button"
       :aria-label="gloss('clearSearch').label"
-      class="text-muted-foreground hover:text-foreground absolute top-1/2 right-2 grid size-6 -translate-y-1/2 place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      class="text-muted-foreground hover:text-foreground absolute top-1/2 right-2 grid size-6 -translate-y-1/2 place-items-center rounded-pill outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring"
       @click="clear"
     >
       <X class="size-3.5" aria-hidden="true" />

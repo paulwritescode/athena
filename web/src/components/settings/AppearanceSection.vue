@@ -257,10 +257,10 @@ function reset() {
 
 <template>
   <div v-if="!loaded" class="settings-loading" aria-label="Loading appearance">
-    <div class="h-9 w-40 animate-pulse rounded-full bg-muted" />
+    <div class="h-9 w-40 animate-pulse rounded-pill bg-muted" />
     <div class="mt-4 grid gap-4 min-[640px]:grid-cols-2">
-      <div class="h-48 animate-pulse rounded-[var(--radius)] bg-muted" />
-      <div class="h-48 animate-pulse rounded-[var(--radius)] bg-muted" />
+      <div class="h-48 animate-pulse rounded-control bg-muted" />
+      <div class="h-48 animate-pulse rounded-control bg-muted" />
     </div>
   </div>
   <div v-else-if="loadError" class="empty-state">
@@ -274,13 +274,13 @@ function reset() {
           <span
             v-if="preset !== 'custom'"
             :data-accent="preset"
-            class="size-6 shrink-0 rounded-full border border-black/10"
+            class="size-6 shrink-0 rounded-pill border border-black/10"
             :class="dotTheme"
             :style="{ backgroundColor: 'var(--primary)' }"
             aria-hidden="true"
           />
-          <span v-else-if="customPicked" class="size-6 shrink-0 rounded-full border border-black/10" :style="{ backgroundColor: accentHex }" aria-hidden="true" />
-          <span v-else class="size-6 shrink-0 rounded-full border border-black/10" :style="{ background: 'conic-gradient(var(--chart-1), var(--chart-2), var(--chart-3), var(--chart-4), var(--chart-5), var(--chart-1))' }" aria-hidden="true" />
+          <span v-else-if="customPicked" class="size-6 shrink-0 rounded-pill border border-black/10" :style="{ backgroundColor: accentHex }" aria-hidden="true" />
+          <span v-else class="size-6 shrink-0 rounded-pill border border-black/10" :style="{ background: 'conic-gradient(var(--chart-1), var(--chart-2), var(--chart-3), var(--chart-4), var(--chart-5), var(--chart-1))' }" aria-hidden="true" />
         </template>
         <template #options="{ close }">
           <div role="radiogroup" aria-label="Accent" class="grid grid-cols-5 gap-1">
@@ -290,24 +290,24 @@ function reset() {
               type="button"
               role="radio"
               :aria-checked="preset === item.value"
-              class="flex flex-col items-center gap-1 rounded-[var(--radius)] p-2 hover:bg-muted aria-checked:bg-muted aria-checked:ring-2 aria-checked:ring-ring/30"
+              class="flex flex-col items-center gap-1 rounded-control p-2 hover:bg-muted aria-checked:bg-muted aria-checked:outline-2 aria-checked:outline-solid aria-checked:outline-ring"
               @click="pickAccent(item.value, close)"
             >
               <span
                 v-if="item.value !== 'custom'"
                 :data-accent="item.value"
-                class="size-8 rounded-full border border-black/10"
+                class="size-8 rounded-pill border border-black/10"
                 :class="dotTheme"
                 :style="{ backgroundColor: 'var(--primary)' }"
                 aria-hidden="true"
               />
-              <span v-else-if="customPicked" class="size-8 rounded-full border border-black/10" :style="{ backgroundColor: accentHex }" aria-hidden="true" />
-              <span v-else class="size-8 rounded-full border border-black/10" :style="{ background: 'conic-gradient(var(--chart-1), var(--chart-2), var(--chart-3), var(--chart-4), var(--chart-5), var(--chart-1))' }" aria-hidden="true" />
+              <span v-else-if="customPicked" class="size-8 rounded-pill border border-black/10" :style="{ backgroundColor: accentHex }" aria-hidden="true" />
+              <span v-else class="size-8 rounded-pill border border-black/10" :style="{ background: 'conic-gradient(var(--chart-1), var(--chart-2), var(--chart-3), var(--chart-4), var(--chart-5), var(--chart-1))' }" aria-hidden="true" />
               <span class="text-xs">{{ item.label }}</span>
             </button>
           </div>
           <div v-if="preset === 'custom'" class="mt-3 flex items-center gap-3 border-t border-border pt-3">
-            <input id="appearance-accent" v-model="accentHex" type="color" aria-label="Custom accent color" class="h-10 w-14 shrink-0 cursor-pointer rounded-md border border-border bg-card p-1" @input="customPicked = true" />
+            <input id="appearance-accent" v-model="accentHex" type="color" aria-label="Custom accent color" class="h-10 w-14 shrink-0 cursor-pointer rounded-control border border-border bg-card p-1" @input="customPicked = true" />
             <div class="min-w-0">
               <p class="text-sm font-medium">Custom</p>
               <p class="muted-label truncate">{{ candidate?.accent ?? 'Pick a color.' }}</p>
@@ -322,7 +322,7 @@ function reset() {
       <AppearanceChoiceRow label="Charts" :value="chartLabel" :disabled="!canEdit" drawer-title="Charts" popover-class="w-80 p-2">
         <template #indicator>
           <span class="flex shrink-0 items-center gap-0.5" :class="dotTheme" :data-accent="rampDots.accent" :data-charts="rampDots.charts" :style="rampDots.style" aria-hidden="true">
-            <i v-for="i in 5" :key="i" class="size-2 rounded-full" :style="{ background: `var(--chart-${i})` }" />
+            <i v-for="i in 5" :key="i" class="size-2 rounded-pill" :style="{ background: `var(--chart-${i})` }" />
           </span>
         </template>
         <template #options="{ close }">
@@ -333,7 +333,7 @@ function reset() {
               type="button"
               role="radio"
               :aria-checked="chartPalette === item.value"
-              class="flex w-full items-center gap-3 rounded-[var(--radius)] p-2 text-left hover:bg-muted aria-checked:bg-muted aria-checked:ring-2 aria-checked:ring-ring/30"
+              class="flex w-full items-center gap-3 rounded-control p-2 text-left hover:bg-muted aria-checked:bg-muted aria-checked:outline-2 aria-checked:outline-solid aria-checked:outline-ring"
               @click="pickCharts(item.value, close)"
             >
               <span
@@ -344,7 +344,7 @@ function reset() {
                 :style="item.value === 'match' ? paneVars(pageDark) : undefined"
                 aria-hidden="true"
               >
-                <i v-for="i in 5" :key="i" class="size-2.5 rounded-full" :style="{ background: `var(--chart-${i})` }" />
+                <i v-for="i in 5" :key="i" class="size-2.5 rounded-pill" :style="{ background: `var(--chart-${i})` }" />
               </span>
               <span class="min-w-0 flex-1">
                 <span class="block text-sm font-medium">{{ item.label }}</span>
@@ -360,7 +360,7 @@ function reset() {
                 :value="chartDisplay(index - 1)"
                 type="color"
                 :aria-label="`Chart ${index} color`"
-                class="h-9 w-12 shrink-0 cursor-pointer rounded-md border border-border bg-card p-1"
+                class="h-9 w-12 shrink-0 cursor-pointer rounded-control border border-border bg-card p-1"
                 @input="charts[index - 1] = ($event.target as HTMLInputElement).value"
               />
               <p class="text-sm font-medium">Chart {{ index }}</p>
@@ -390,7 +390,7 @@ function reset() {
               type="button"
               role="radio"
               :aria-checked="theme!.mode.value === item.value"
-              class="flex w-full items-center gap-3 rounded-[var(--radius)] p-2 text-left hover:bg-muted aria-checked:bg-muted aria-checked:ring-2 aria-checked:ring-ring/30"
+              class="flex w-full items-center gap-3 rounded-control p-2 text-left hover:bg-muted aria-checked:bg-muted aria-checked:outline-2 aria-checked:outline-solid aria-checked:outline-ring"
               @click="theme!.setMode(item.value); close()"
             >
               <component :is="item.icon" class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
@@ -402,8 +402,8 @@ function reset() {
       </AppearanceChoiceRow>
       <p v-if="!canEdit" class="muted-label">You need the appearance permission to change the Workspace choices.</p>
 
-      <div v-if="suggested && canEdit" class="flex flex-wrap items-center gap-3 rounded-[var(--radius)] border border-border p-3">
-        <span class="size-8 shrink-0 rounded-full border border-black/10" :style="{ backgroundColor: suggested }" aria-hidden="true" />
+      <div v-if="suggested && canEdit" class="flex flex-wrap items-center gap-3 rounded-control border border-border p-3">
+        <span class="size-8 shrink-0 rounded-pill border border-black/10" :style="{ backgroundColor: suggested }" aria-hidden="true" />
         <p class="min-w-0 flex-1 text-sm">Text is hard to read on that accent. Try {{ suggested }}.</p>
         <ActionButton kind="secondary" label="Use suggested" icon="check" :busy="saving" @press="useSuggested" />
       </div>

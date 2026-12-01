@@ -183,7 +183,7 @@ async function submit() {
         <p class="text-sm font-medium">{{ side === 'light' ? 'Light logo' : 'Dark logo' }}</p>
         <div class="flex flex-wrap items-center gap-3">
           <div
-            class="flex h-18 w-36 items-center justify-center rounded-[var(--radius)] border p-3"
+            class="flex h-18 w-36 items-center justify-center rounded-control border p-3"
             :class="side === 'light' ? 'bg-white' : 'bg-zinc-900'"
           >
             <img

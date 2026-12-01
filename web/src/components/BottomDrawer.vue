@@ -49,12 +49,12 @@ onUnmounted(() => {
       <DrawerOverlay :class="['bg-black/30 fixed inset-0 z-50', child ? 'overlay-child' : undefined]" />
       <DrawerContent
         :class="[
-          'bg-popover text-popover-foreground fixed inset-x-0 bottom-0 z-50 flex max-h-[92dvh] w-full flex-col rounded-t-[var(--radius)] px-4 pt-3 pb-[env(safe-area-inset-bottom,0px)] outline-none',
+          'bg-popover text-popover-foreground fixed inset-x-0 bottom-0 z-50 flex max-h-[92dvh] w-full flex-col rounded-t-control px-4 pt-3 pb-[env(safe-area-inset-bottom,0px)] outline-none',
           child ? 'overlay-child' : undefined,
         ]"
       >
         <div class="mx-auto flex min-h-0 w-full min-w-0 flex-1 flex-col min-[640px]:max-w-[640px]">
-          <div aria-hidden="true" class="bg-muted-foreground/30 mx-auto mb-2 h-1 w-10 shrink-0 rounded-full" />
+          <div aria-hidden="true" class="bg-muted-foreground/30 mx-auto mb-2 h-1 w-10 shrink-0 rounded-pill" />
           <div class="flex items-start justify-between gap-2 pr-14">
             <div class="min-w-0">
               <div class="flex flex-wrap items-center gap-2">
@@ -75,7 +75,7 @@ onUnmounted(() => {
         <DrawerClose
           v-if="dismissible"
           aria-label="Close"
-          class="text-muted-foreground hover:text-foreground hover:bg-muted focus-visible:ring-ring absolute top-3 right-3 grid size-11 shrink-0 place-items-center rounded-full outline-hidden focus-visible:ring-2"
+          class="text-muted-foreground hover:text-foreground hover:bg-muted focus-visible:outline-ring absolute top-3 right-3 grid size-11 shrink-0 place-items-center rounded-pill outline-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid"
         >
           <X class="size-4" aria-hidden="true" />
         </DrawerClose>

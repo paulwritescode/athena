@@ -55,7 +55,7 @@ onUnmounted(() => {
           <slot name="subtitle" />
           <p v-if="description" class="text-muted-foreground mt-0.5 text-xs">{{ description }}</p>
         </div>
-        <button class="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring flex size-6 shrink-0 items-center justify-center rounded-md outline-none transition-colors focus-visible:ring-2" aria-label="Close" @click="open = false">
+        <button class="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-ring flex size-6 shrink-0 items-center justify-center rounded-control outline-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid" aria-label="Close" @click="open = false">
           <X class="size-3.5" aria-hidden="true" />
         </button>
       </header>

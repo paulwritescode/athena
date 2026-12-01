@@ -160,7 +160,7 @@ onBeforeUnmount(unsubscribe)
 function typeLabel(key: string): string {
   return props.recordTypes.find((type) => type.name === key)?.label ?? key
 }
-const tile = 'bg-card rounded-xl border p-4 shadow-(--context-card-shadow)'
+const tile = 'bg-card rounded-card border p-4 '
 // Count tiles share one fixed height: label, figure and one reserved fact line.
 const countTile = 'h-32 min-w-0 overflow-hidden'
 </script>
@@ -180,7 +180,7 @@ const countTile = 'h-32 min-w-0 overflow-hidden'
         v-for="list in homeTiles"
         :key="list.id"
         type="button"
-        :class="[tile, countTile, 'focus-visible:ring-ring hover:bg-accent/40 col-span-6 flex flex-col gap-3 text-left outline-none transition-colors focus-visible:ring-2 xl:col-span-3']"
+        :class="[tile, countTile, 'focus-visible:outline-ring hover:bg-accent/40 col-span-6 flex flex-col gap-3 text-left outline-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid xl:col-span-3']"
         :aria-label="`${list.name}: ${listCounts[list.id] ?? 'counting'}`"
         @click="emit('openList', list)"
       >
@@ -195,7 +195,7 @@ const countTile = 'h-32 min-w-0 overflow-hidden'
         v-for="type in top"
         :key="type.name"
         type="button"
-        :class="[tile, countTile, 'focus-visible:ring-ring hover:bg-accent/40 col-span-6 flex flex-col gap-3 text-left outline-none transition-colors focus-visible:ring-2 xl:col-span-3']"
+        :class="[tile, countTile, 'focus-visible:outline-ring hover:bg-accent/40 col-span-6 flex flex-col gap-3 text-left outline-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid xl:col-span-3']"
         @click="emit('openType', type.name)"
       >
         <span class="flex items-center gap-2 text-xs font-medium">
@@ -251,7 +251,7 @@ const countTile = 'h-32 min-w-0 overflow-hidden'
         <p class="text-muted-foreground mb-3 text-xs">Questions already asked, with today's answer.</p>
         <ul v-if="shownLists.length > 0" class="space-y-0.5">
           <li v-for="list in shownLists" :key="list.id">
-            <button type="button" class="hover:bg-accent focus-visible:ring-ring flex w-full items-center gap-2 rounded-md px-1.5 py-1.5 text-left text-xs outline-none transition-colors focus-visible:ring-2" @click="emit('openList', list)">
+            <button type="button" class="hover:bg-accent focus-visible:outline-ring flex w-full items-center gap-2 rounded-control px-1.5 py-1.5 text-left text-xs outline-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid" @click="emit('openList', list)">
               <ListFilter class="size-3.5 shrink-0" style="color: var(--tint-rose)" aria-hidden="true" />
               <span class="min-w-0 flex-1"><span class="block truncate">{{ list.name }}</span><span class="text-muted-foreground block truncate">{{ typeLabel(list.recordTypeKey) }}</span></span>
               <span class="tabular-nums">{{ listCounts[list.id] ?? '—' }}</span>
@@ -266,7 +266,7 @@ const countTile = 'h-32 min-w-0 overflow-hidden'
         <p class="text-muted-foreground mb-3 text-xs">Pick up where you left off.</p>
         <ul v-if="recent.length > 0" class="space-y-0.5">
           <li v-for="type in recent" :key="type.name">
-            <button type="button" class="hover:bg-accent focus-visible:ring-ring flex w-full items-center gap-2 rounded-md px-1.5 py-1.5 text-left text-xs outline-none transition-colors focus-visible:ring-2" @click="emit('openType', type.name)">
+            <button type="button" class="hover:bg-accent focus-visible:outline-ring flex w-full items-center gap-2 rounded-control px-1.5 py-1.5 text-left text-xs outline-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid" @click="emit('openType', type.name)">
               <component :is="recordTypeIconFor(type)" class="size-3.5 shrink-0" :style="{ color: recordTypeTintVar(type) }" aria-hidden="true" />
               <span class="min-w-0 flex-1 truncate">{{ type.label }}</span>
               <span class="text-muted-foreground tabular-nums">{{ type.count_hidden ? '' : (type.record_count ?? 0) }}</span>

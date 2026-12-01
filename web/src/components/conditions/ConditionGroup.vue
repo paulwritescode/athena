@@ -58,13 +58,13 @@ function addGroup() {
 </script>
 
 <template>
-  <div class="space-y-2" :class="{ 'border-border rounded-lg border p-3': !isRoot }" data-testid="condition-group">
+  <div class="space-y-2" :class="{ 'border-border rounded-control border p-3': !isRoot }" data-testid="condition-group">
     <div class="flex items-center gap-2">
       <NativeSelect :model-value="group.all ? 'all' : 'any'" size="sm" aria-label="Match all or any" @update:model-value="setConnector(String($event))">
         <NativeSelectOption value="all">Match all of</NativeSelectOption>
         <NativeSelectOption value="any">Match any of</NativeSelectOption>
       </NativeSelect>
-      <button v-if="!isRoot" type="button" class="text-muted-foreground hover:text-foreground inline-flex size-7 items-center justify-center rounded-md" aria-label="Remove group" @click="emit('remove')">
+      <button v-if="!isRoot" type="button" class="text-muted-foreground hover:text-foreground inline-flex size-7 items-center justify-center rounded-control" aria-label="Remove group" @click="emit('remove')">
         <X class="size-4" aria-hidden="true" />
       </button>
     </div>

@@ -207,7 +207,7 @@ async function onWritten() {
       <ActionButton v-if="kind === 'scope' && toggleSidebar" class="hub-sections-toggle min-[1024px]:hidden" kind="secondary" density="row" label="Sections" icon="panel-left" @press="toggleSidebar()" />
     </header>
     <dl v-if="strip.length > 0" class="grid grid-cols-2 gap-3 sm:grid-cols-4" data-hub-strip>
-      <div v-for="figure in strip" :key="figure.key" class="bg-card flex min-w-0 flex-col gap-1 rounded-xl border p-3">
+      <div v-for="figure in strip" :key="figure.key" class="bg-card flex min-w-0 flex-col gap-1 rounded-card border p-3">
         <dt class="text-muted-foreground text-caption">{{ figure.label }}</dt>
         <dd :class="['truncate text-lg font-medium tabular-nums', figure.tone === 'warning' ? 'text-destructive' : undefined]">{{ figure.text }}</dd>
       </div>
@@ -218,7 +218,7 @@ async function onWritten() {
       <button
         type="button"
         :aria-current="!showRelated ? 'page' : undefined"
-        :class="['focus-visible:ring-ring -mb-px h-9 rounded-t-lg border-b-2 px-3 text-sm outline-none transition-colors focus-visible:ring-2', !showRelated ? 'border-primary font-medium' : 'text-muted-foreground hover:text-foreground border-transparent']"
+        :class="['focus-visible:outline-ring -mb-px h-9 rounded-t-control border-b-2 px-3 text-sm outline-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid', !showRelated ? 'border-primary font-medium' : 'text-muted-foreground hover:text-foreground border-transparent']"
         @click="emit('update:related', '')"
       >
         Details
@@ -228,7 +228,7 @@ async function onWritten() {
         :key="tab.typeName"
         type="button"
         :aria-current="tab.typeName === related ? 'page' : undefined"
-        :class="['focus-visible:ring-ring -mb-px h-9 rounded-t-lg border-b-2 px-3 text-sm outline-none transition-colors focus-visible:ring-2', tab.typeName === related ? 'border-primary font-medium' : 'text-muted-foreground hover:text-foreground border-transparent']"
+        :class="['focus-visible:outline-ring -mb-px h-9 rounded-t-control border-b-2 px-3 text-sm outline-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid', tab.typeName === related ? 'border-primary font-medium' : 'text-muted-foreground hover:text-foreground border-transparent']"
         @click="emit('update:related', tab.typeName)"
       >
         {{ tab.label }}

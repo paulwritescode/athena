@@ -75,7 +75,7 @@ describe('ActionButton', () => {
   it('renders the six kinds with their looks', async () => {
     const kinds = {
       primary: ['bg-primary'],
-      secondary: ['border-border', 'bg-background'],
+      secondary: ['border-border', 'bg-card'],
       quiet: ['text-muted-foreground'],
       caution: ['text-warning', 'border-warning/60'],
       destructive: ['text-destructive', 'border-destructive/60', 'hover:bg-destructive', 'hover:text-destructive-foreground'],

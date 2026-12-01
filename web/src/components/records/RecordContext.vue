@@ -63,7 +63,7 @@ async function copy(text: string) {
     toast.error('Could not copy. Select the text and copy it by hand.')
   }
 }
-const iconButton = 'text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring flex size-6 items-center justify-center rounded-md outline-none transition-colors focus-visible:ring-2 disabled:pointer-events-none disabled:opacity-40'
+const iconButton = 'text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-ring flex size-6 items-center justify-center rounded-control outline-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid disabled:pointer-events-none disabled:opacity-40'
 </script>
 <template>
   <div class="flex flex-col" data-record-context>
@@ -90,7 +90,7 @@ const iconButton = 'text-muted-foreground hover:bg-accent hover:text-foreground 
         </Tooltip>
         <Tooltip v-if="canOpen">
           <TooltipTrigger as-child>
-            <button class="bg-primary text-primary-foreground hover:bg-primary/90 focus-visible:ring-ring ml-1 flex h-6 items-center gap-1 rounded-md px-2 text-xs font-medium outline-none transition-colors focus-visible:ring-2" aria-label="Open record" @click="$emit('open')">
+            <button class="bg-primary text-primary-foreground hover:bg-primary/90 focus-visible:outline-ring ml-1 flex h-6 items-center gap-1 rounded-control px-2 text-xs font-medium outline-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid" aria-label="Open record" @click="$emit('open')">
               Open <ArrowRight class="size-3.5" aria-hidden="true" />
             </button>
           </TooltipTrigger>
@@ -111,7 +111,7 @@ const iconButton = 'text-muted-foreground hover:bg-accent hover:text-foreground 
       </div>
       <div class="px-3 pb-2.5">
         <button
-          class="text-foreground/80 hover:text-foreground focus-visible:ring-ring -ml-1 mb-0.5 flex h-6 items-center gap-1 rounded-md px-1 text-xs font-medium outline-none transition-colors focus-visible:ring-2"
+          class="text-foreground/80 hover:text-foreground focus-visible:outline-ring -ml-1 mb-0.5 flex h-6 items-center gap-1 rounded-control px-1 text-xs font-medium outline-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid"
           :aria-expanded="propertiesOpen"
           @click="propertiesOpen = !propertiesOpen"
         >
@@ -121,7 +121,7 @@ const iconButton = 'text-muted-foreground hover:bg-accent hover:text-foreground 
         <div class="grid transition-[grid-template-rows] duration-(--duration-base) ease-(--ease-out)" :class="propertiesOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'">
           <div class="min-h-0 overflow-hidden" :inert="!propertiesOpen">
             <dl v-if="facts.length > 0" class="-mx-1.5 flex flex-col" :style="{ '--label-width': labelWidth }">
-              <div v-for="fact in facts" :key="fact.label" class="group/fact hover:bg-muted/60 grid min-h-[30px] grid-cols-[var(--label-width)_minmax(0,1fr)_1.25rem] items-center gap-x-2 rounded-md px-1.5 py-0.5 text-xs transition-colors">
+              <div v-for="fact in facts" :key="fact.label" class="group/fact hover:bg-muted/60 grid min-h-[30px] grid-cols-[var(--label-width)_minmax(0,1fr)_1.25rem] items-center gap-x-2 rounded-control px-1.5 py-0.5 text-xs transition-colors">
                 <dt class="text-muted-foreground truncate whitespace-nowrap" :title="fact.label">{{ fact.label }}</dt>
                 <dd class="flex min-w-0 gap-2" :class="fact.long ? 'items-start' : 'items-center'">
                   <span v-if="fact.glyph" class="text-muted-foreground flex size-3.5 shrink-0 items-center justify-center font-mono text-[10px] tabular-nums" aria-hidden="true">{{ fact.glyph }}</span>
@@ -131,7 +131,7 @@ const iconButton = 'text-muted-foreground hover:bg-accent hover:text-foreground 
                   <span v-else class="min-w-0" :class="fact.long ? 'line-clamp-3 whitespace-pre-wrap [overflow-wrap:anywhere]' : 'truncate'" :title="fact.text">{{ fact.text }}</span>
                 </dd>
                 <button
-                  class="text-muted-foreground hover:text-foreground focus-visible:ring-ring flex size-5 items-center justify-center rounded-md opacity-0 transition-opacity outline-none group-hover/fact:opacity-100 focus-visible:opacity-100 focus-visible:ring-2"
+                  class="text-muted-foreground hover:text-foreground focus-visible:outline-ring flex size-5 items-center justify-center rounded-control opacity-0 transition-opacity outline-none group-hover/fact:opacity-100 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid"
                   :aria-label="`Copy ${fact.label}`"
                   @click="copy(fact.text)"
                 ><Copy class="size-3" aria-hidden="true" /></button>
@@ -147,7 +147,7 @@ const iconButton = 'text-muted-foreground hover:bg-accent hover:text-foreground 
     <ContextCard v-if="images.length > 0" :title="images.length > 1 ? `Images · ${images.length}` : 'Image'" :collapsible="false">
       <div class="grid gap-2.5">
         <figure v-for="image in images" :key="image.path" class="flex flex-col gap-1.5">
-          <WorkspaceImage :path="image.path" :alt="image.alt" contain class="bg-muted aspect-[4/3] w-full rounded-md border" />
+          <WorkspaceImage :path="image.path" :alt="image.alt" contain class="bg-muted aspect-[4/3] w-full rounded-control border" />
           <figcaption class="text-muted-foreground text-xs">{{ image.alt || image.label }}</figcaption>
         </figure>
       </div>
@@ -161,7 +161,7 @@ const iconButton = 'text-muted-foreground hover:bg-accent hover:text-foreground 
     <!-- Who last edited it belongs with what happened to it. -->
     <ContextCard v-if="meta || activity.length > 0 || activityNote" v-model:open="activityOpen" title="Activity">
       <template #action>
-        <button v-if="canOpen && activity.length > 0" class="text-muted-foreground hover:text-foreground focus-visible:ring-ring rounded-md px-1.5 text-xs outline-none transition-colors focus-visible:ring-2" @click="$emit('open')">See all</button>
+        <button v-if="canOpen && activity.length > 0" class="text-muted-foreground hover:text-foreground focus-visible:outline-ring rounded-control px-1.5 text-xs outline-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid" @click="$emit('open')">See all</button>
       </template>
       <p v-if="meta" class="text-muted-foreground mb-2 text-xs" :title="metaTitle">{{ meta }}</p>
       <p v-if="activityNote" class="text-muted-foreground text-xs">{{ activityNote }}</p>

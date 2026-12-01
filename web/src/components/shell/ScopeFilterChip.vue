@@ -16,7 +16,7 @@ const text = computed(() => filterChipText(scope.typeLabel.value, scope.selected
     v-if="text"
     type="button"
     data-scope-filter
-    class="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring inline-flex h-7 max-w-full items-center gap-1.5 rounded-full border px-2.5 outline-none transition-colors focus-visible:ring-2"
+    class="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-ring inline-flex h-7 max-w-full items-center gap-1.5 rounded-pill border px-2.5 outline-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid"
     :aria-label="`${text}. Change what you are viewing.`"
     @click="scope.pickerOpen.value = true"
   >

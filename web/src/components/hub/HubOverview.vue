@@ -43,11 +43,11 @@ const day = (at: string) => dateText(at.slice(0, 10))
 </script>
 <template>
   <section class="grid min-w-0 gap-3 lg:grid-cols-2" data-hub-overview aria-label="Overview">
-    <div :class="['bg-card flex min-w-0 flex-col gap-2 rounded-xl border p-3', plan.days ? undefined : 'lg:col-span-2']">
+    <div :class="['bg-card flex min-w-0 flex-col gap-2 rounded-card border p-3', plan.days ? undefined : 'lg:col-span-2']">
       <h3>{{ plan.total.label }} by month</h3>
       <ChartFor :data="{ shape: 'series', points: series }" :summary="`${plan.total.label} by month`" :height="120" empty-text="Not enough months to draw yet." />
     </div>
-    <div v-if="plan.days" class="bg-card flex min-w-0 flex-col gap-2 rounded-xl border p-3" data-hub-due>
+    <div v-if="plan.days" class="bg-card flex min-w-0 flex-col gap-2 rounded-card border p-3" data-hub-due>
       <h3>{{ plan.days.label }}</h3>
       <p v-if="due.length === 0" class="text-muted-foreground text-xs">Nothing is waiting.</p>
       <ul v-else class="flex flex-col gap-1">
@@ -57,7 +57,7 @@ const day = (at: string) => dateText(at.slice(0, 10))
         </li>
       </ul>
     </div>
-    <div class="bg-card flex min-w-0 flex-col gap-2 rounded-xl border p-3 lg:col-span-2" data-hub-activity>
+    <div class="bg-card flex min-w-0 flex-col gap-2 rounded-card border p-3 lg:col-span-2" data-hub-activity>
       <h3>Recent activity</h3>
       <p v-if="lines.length === 0 && changes.length === 0" class="text-muted-foreground text-xs">Nothing yet.</p>
       <ul v-else class="flex flex-col gap-1">

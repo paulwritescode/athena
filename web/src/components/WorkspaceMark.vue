@@ -26,13 +26,13 @@ function onError(event: Event, fallback: string) {
     <img
       :src="light"
       alt=""
-      class="h-full w-auto max-w-36 rounded-md object-contain dark:hidden"
+      class="h-full w-auto max-w-36 rounded-control object-contain dark:hidden"
       @error="onError($event, markLight)"
     />
     <img
       :src="dark"
       alt=""
-      class="hidden h-full w-auto max-w-36 rounded-md object-contain dark:block"
+      class="hidden h-full w-auto max-w-36 rounded-control object-contain dark:block"
       @error="onError($event, markDark)"
     />
   </span>

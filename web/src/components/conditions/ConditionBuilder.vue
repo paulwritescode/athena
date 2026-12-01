@@ -65,7 +65,7 @@ const isEmpty = computed(() => (draft.value.root.conditions ?? []).length + (dra
       <button type="button" class="text-muted-foreground hover:text-foreground inline-flex h-7 items-center gap-1 text-sm" :aria-expanded="showExpression" @click="showExpression = !showExpression">
         {{ showExpression ? 'Hide expression' : 'Show as expression' }}
       </button>
-      <p v-if="showExpression && compiled.expr" class="bg-muted mt-1 rounded-md p-2 font-mono text-xs break-all" data-testid="builder-expression">{{ compiled.expr }}</p>
+      <p v-if="showExpression && compiled.expr" class="bg-muted mt-1 rounded-control p-2 font-mono text-xs break-all" data-testid="builder-expression">{{ compiled.expr }}</p>
       <p v-if="compiled.error && !isEmpty" class="text-destructive mt-1 text-sm" role="alert" data-testid="builder-error">{{ compiled.error }}</p>
     </div>
   </div>

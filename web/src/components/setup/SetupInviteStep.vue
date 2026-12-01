@@ -111,10 +111,10 @@ async function submit() {
     </div>
     <div v-else class="mt-6 space-y-4">
       <p v-if="owners.length > 0" class="text-sm">Owners so far: {{ owners.join(', ') }}.</p>
-      <div v-if="challenge" class="space-y-2 rounded-[var(--radius)] border p-4">
+      <div v-if="challenge" class="space-y-2 rounded-control border p-4">
         <p class="text-sm font-medium">Invite code for {{ invitedUser }} — it shows once.</p>
         <div class="flex flex-wrap items-center gap-2">
-          <code class="bg-muted rounded-[var(--radius)] px-2 py-1 font-mono text-sm">{{ challenge }}</code>
+          <code class="bg-muted rounded-control px-2 py-1 font-mono text-sm">{{ challenge }}</code>
           <ActionButton kind="secondary" density="row" label="Copy" icon="copy" @press="copyChallenge" />
         </div>
         <p class="muted-label">Share it with {{ invitedUser }}. They choose their own password with it at first sign-in.</p>

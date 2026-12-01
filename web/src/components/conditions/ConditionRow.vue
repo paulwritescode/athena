@@ -106,7 +106,7 @@ const showChoices = computed(() => (field.value?.choices?.length ?? 0) > 0 && !n
         <div class="flex flex-col gap-1">
           <div v-for="(_, index) in (condition.values ?? [''])" :key="index" class="flex items-center gap-1">
             <Input :model-value="(condition.values ?? [])[index] ?? ''" class="h-8" :aria-label="`Value ${index + 1}`" :placeholder="valuePlaceholder" @update:model-value="setValue(index, String($event))" />
-            <button type="button" class="text-muted-foreground hover:text-foreground inline-flex size-7 items-center justify-center rounded-md" :aria-label="`Remove value ${index + 1}`" @click="removeValue(index)">
+            <button type="button" class="text-muted-foreground hover:text-foreground inline-flex size-7 items-center justify-center rounded-control" :aria-label="`Remove value ${index + 1}`" @click="removeValue(index)">
               <X class="size-4" aria-hidden="true" />
             </button>
           </div>
@@ -119,7 +119,7 @@ const showChoices = computed(() => (field.value?.choices?.length ?? 0) > 0 && !n
         <div v-if="canUseField && refOptions.length > 0" class="flex items-center gap-1" role="group" aria-label="Compare with">
           <button
             type="button"
-            class="h-7 rounded-3xl border px-2.5 text-xs"
+            class="h-7 rounded-control border px-2.5 text-xs"
             :class="!useField ? 'border-transparent bg-primary text-primary-foreground' : 'border-border text-muted-foreground'"
             :aria-pressed="!useField"
             @click="setMode('value')"
@@ -128,7 +128,7 @@ const showChoices = computed(() => (field.value?.choices?.length ?? 0) > 0 && !n
           </button>
           <button
             type="button"
-            class="h-7 rounded-3xl border px-2.5 text-xs"
+            class="h-7 rounded-control border px-2.5 text-xs"
             :class="useField ? 'border-transparent bg-primary text-primary-foreground' : 'border-border text-muted-foreground'"
             :aria-pressed="useField"
             @click="setMode('field')"
@@ -148,7 +148,7 @@ const showChoices = computed(() => (field.value?.choices?.length ?? 0) > 0 && !n
         <span v-if="needsDayCount" class="text-muted-foreground text-sm">days</span>
       </template>
     </template>
-    <button type="button" class="text-muted-foreground hover:text-foreground inline-flex size-7 items-center justify-center rounded-md" aria-label="Remove condition" @click="emit('remove')">
+    <button type="button" class="text-muted-foreground hover:text-foreground inline-flex size-7 items-center justify-center rounded-control" aria-label="Remove condition" @click="emit('remove')">
       <X class="size-4" aria-hidden="true" />
     </button>
   </div>

@@ -15,7 +15,7 @@ const series = computed(() => [
   <figure class="space-y-2" role="img" :aria-label="summary">
     <ul class="text-muted-foreground flex gap-3 text-xs">
       <li v-for="item in series" :key="item.label" class="flex items-center gap-1.5">
-        <span class="size-2 rounded-full" :style="{ background: item.color }" aria-hidden="true" />{{ item.label }}
+        <span class="size-2 rounded-pill" :style="{ background: item.color }" aria-hidden="true" />{{ item.label }}
       </li>
     </ul>
     <div class="flex h-32 items-end gap-2">
@@ -24,7 +24,7 @@ const series = computed(() => [
           <span
             v-for="item in series"
             :key="item.label"
-            class="w-1/3 max-w-4 rounded-t-sm transition-[height] duration-(--duration-slow) ease-(--ease-out) motion-reduce:transition-none"
+            class="w-1/3 max-w-4 rounded-t-badge transition-[height] duration-(--duration-slow) ease-(--ease-out) motion-reduce:transition-none"
             :style="{ height: `${Math.max(2, ((item.values[index] ?? 0) / max) * 100)}%`, background: item.color }"
             :title="`${item.label}: ${(item.values[index] ?? 0).toLocaleString('en-US')}`"
           />

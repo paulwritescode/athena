@@ -22,7 +22,7 @@ onBeforeUnmount(() => { release?.(); release = null })
       <section
         data-context-panel
         :aria-label="props.title"
-        class="bg-card flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border shadow-(--context-card-shadow)"
+        class="bg-card flex min-h-0 flex-1 flex-col overflow-hidden rounded-card border "
       >
         <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain">
           <slot />

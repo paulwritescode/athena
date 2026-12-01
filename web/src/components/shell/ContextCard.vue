@@ -12,7 +12,7 @@ const open = defineModel<boolean>('open', { default: true })
     <header class="flex h-8 items-center gap-1 pr-1.5 pl-3">
       <button
         v-if="collapsible"
-        class="text-foreground/80 hover:text-foreground focus-visible:ring-ring -ml-1 flex h-6 items-center gap-1 rounded-md px-1 text-xs font-medium outline-none transition-colors focus-visible:ring-2"
+        class="text-foreground/80 hover:text-foreground focus-visible:outline-ring -ml-1 flex h-6 items-center gap-1 rounded-control px-1 text-xs font-medium outline-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid"
         :aria-expanded="open"
         @click="open = !open"
       >

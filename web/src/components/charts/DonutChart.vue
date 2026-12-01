@@ -57,7 +57,7 @@ const describe = (slice: Slice) => `${slice.label}, ${amount(slice)}, ${percent(
       <li v-for="(slice, index) in slices" :key="slice.key">
         <button
           type="button"
-          class="hover:bg-accent focus-visible:ring-ring flex w-full flex-wrap items-center gap-x-2 rounded-md px-1.5 py-1 text-left text-xs outline-none transition-colors focus-visible:ring-2"
+          class="hover:bg-accent focus-visible:outline-ring flex w-full flex-wrap items-center gap-x-2 rounded-control px-1.5 py-1 text-left text-xs outline-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid"
           data-donut-row
           @click="$emit('pick', slice.key)"
           @pointerenter="active = slice.key"
@@ -65,7 +65,7 @@ const describe = (slice: Slice) => `${slice.label}, ${amount(slice)}, ${percent(
           @focus="active = slice.key"
           @blur="active = null"
         >
-          <span class="size-2 shrink-0 rounded-full" :style="{ background: colours[index] }" aria-hidden="true" />
+          <span class="size-2 shrink-0 rounded-pill" :style="{ background: colours[index] }" aria-hidden="true" />
           <span class="min-w-20 flex-1 truncate" :title="slice.label">{{ slice.label }}</span>
           <span class="ml-auto flex shrink-0 items-baseline gap-2">
             <span class="whitespace-nowrap tabular-nums" data-donut-amount>{{ amount(slice) }}</span>

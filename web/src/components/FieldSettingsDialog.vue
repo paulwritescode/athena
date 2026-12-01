@@ -353,8 +353,8 @@ function onOpenChange(open: boolean) {
               <div class="flex items-center justify-between gap-2">
                 <Label :for="condMode[input.name] === 'text' ? input.id : undefined">{{ input.label }}</Label>
                 <div class="flex items-center gap-1" role="group" :aria-label="`${input.label} editor`">
-                  <button type="button" class="h-7 rounded-3xl border px-2.5 text-xs" :class="condMode[input.name] === 'builder' ? 'border-transparent bg-primary text-primary-foreground' : 'border-border text-muted-foreground'" :aria-pressed="condMode[input.name] === 'builder'" @click="switchConditionMode(input.name, 'builder')">Builder</button>
-                  <button type="button" class="h-7 rounded-3xl border px-2.5 text-xs" :class="condMode[input.name] === 'text' ? 'border-transparent bg-primary text-primary-foreground' : 'border-border text-muted-foreground'" :aria-pressed="condMode[input.name] === 'text'" @click="switchConditionMode(input.name, 'text')">Written</button>
+                  <button type="button" class="h-7 rounded-control border px-2.5 text-xs" :class="condMode[input.name] === 'builder' ? 'border-transparent bg-primary text-primary-foreground' : 'border-border text-muted-foreground'" :aria-pressed="condMode[input.name] === 'builder'" @click="switchConditionMode(input.name, 'builder')">Builder</button>
+                  <button type="button" class="h-7 rounded-control border px-2.5 text-xs" :class="condMode[input.name] === 'text' ? 'border-transparent bg-primary text-primary-foreground' : 'border-border text-muted-foreground'" :aria-pressed="condMode[input.name] === 'text'" @click="switchConditionMode(input.name, 'text')">Written</button>
                 </div>
               </div>
               <ConditionBuilder v-if="condMode[input.name] === 'builder'" :model-value="condTrees[input.name] ?? null" :fields="builderFields" compact @update:model-value="setTree(input.name, $event)" />

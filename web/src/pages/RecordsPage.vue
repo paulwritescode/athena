@@ -1924,7 +1924,7 @@ async function applySettle() {
           </div>
         </template>
       </DetailSheet>
-      <div v-if="remoteChange" class="bg-muted text-foreground mb-3 flex flex-wrap items-center gap-2 rounded-lg border px-3 py-2 text-xs" role="status" data-remote-change>
+      <div v-if="remoteChange" class="bg-muted text-foreground mb-3 flex flex-wrap items-center gap-2 rounded-control border px-3 py-2 text-xs" role="status" data-remote-change>
         <span class="min-w-0 flex-1">This record was changed by someone else. Your edits are still here.</span>
         <ActionButton kind="secondary" density="row" label="Reload" @press="reloadRemote" />
         <ActionButton kind="quiet" density="row" label="Keep mine" @press="keepMine" />

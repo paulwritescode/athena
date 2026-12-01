@@ -19,10 +19,10 @@ defineProps<{ crumbs: Crumb[] }>()
           <component
             :is="index < crumbs.length - 1 && crumb.onClick ? 'button' : 'span'"
             :type="index < crumbs.length - 1 && crumb.onClick ? 'button' : undefined"
-            class="flex min-w-0 items-center gap-1.5 rounded-md px-1.5 py-0.5 outline-none"
+            class="flex min-w-0 items-center gap-1.5 rounded-control px-1.5 py-0.5 outline-none"
             :class="index === crumbs.length - 1
               ? 'text-foreground font-medium'
-              : crumb.onClick ? 'text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring transition-colors focus-visible:ring-2' : 'text-muted-foreground'"
+              : crumb.onClick ? 'text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-ring transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid' : 'text-muted-foreground'"
             :aria-current="index === crumbs.length - 1 ? 'page' : undefined"
             @click="index < crumbs.length - 1 ? crumb.onClick?.() : undefined"
           >
