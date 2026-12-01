@@ -1,0 +1,13 @@
+{
+  "task_id": "task-desk-low-glare",
+  "task_description": "Low-glare light palette tokens, per-component squircle geometry with hairlines, zero heavy shadows, monochrome sidebar icons, hover affordance, tables with no inner vertical scroll; see plan.md",
+  "status": "pending",
+  "feature_order": [
+    "FEAT-001",
+    "FEAT-002",
+    "FEAT-003",
+    "FEAT-004",
+    "FEAT-005"
+  ],
+  "blocked_reason": null
+}

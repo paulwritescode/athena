@@ -1,0 +1,30 @@
+{
+  "id": "FEAT-001",
+  "type": "feat",
+  "description": "Record hover card: GetRecordSummary RPC, summary store in web/src/lookup.ts, RecordHoverCard used by every link renderer. Independent of FEAT-003 until its tests; FEAT-002 follows. Items 1-5 of plan.md.",
+  "status": "completed",
+  "steps": [
+    "Read plan.md Part 1 and resolutions 1-3 first.",
+    "Item 1: proto + record_summary.go + gate.go policy + tests; make generate.",
+    "Item 2: summary cache in web/src/lookup.ts with TTL, in-flight dedupe, abort, forgetLabels eviction; lookup.test.ts.",
+    "Item 3: recordSummary.ts model + test.",
+    "Item 4: RecordHoverCard.vue + test, openRecordKey provide in App.vue.",
+    "Item 5: wire into context column facts, table link cells, link field read view, activity lines, Home facts via the one component.",
+    "Commit locally: one Conventional Commit per item group, subject only, no commas."
+  ],
+  "acceptance_criteria": [
+    "GetRecordSummary needs the same Grant as reading the record, omits unreadable related types and fields, has a procedurePolicies entry",
+    "Second hover on the same record issues no request",
+    "One card open at a time, no nesting, open 300 ms close 150 ms, Escape closes, touch popover works",
+    "No platform code names an industry type",
+    "make generate leaves no diff"
+  ],
+  "verification": [
+    "make generate && git diff --exit-code gen web/src/gen",
+    "go build ./... && go vet ./...",
+    "go test ./internal/server",
+    "cd web && CI=true pnpm exec vue-tsc -b && CI=true pnpm exec vitest run"
+  ],
+  "blocked_reason": null,
+  "findings": "All verification commands ran green, but the Go summary test (internal/server/record_summary_test.go, TestRecordSummaryCountsRelatedTypesAndRespectsGrantsAndScope) SKIPPED: ATHENA_TEST_DATABASE_URL is unset in the session and sourcing the parent .env.local was blocked. Run it once with the DB URL (verify step): go test ./internal/server -run 'RecordSummary|EveryProcedureHasAPolicy' -v.\nShipped: GetRecordSummary (record_summary.go; related = types with a Link field or child parent_id to the type, max 4, readable only, row Scope applied, no view scope; by_status uses first stored readable Enum else docstate words; series = newest 12 months). lookup.ts getRecordSummary/peekRecordSummary (TTL 30 s, in-flight dedupe with waiter-counted abort, forgetLabels evicts type:* keys). recordSummary.ts model. RecordHoverCard.vue (+ RecordCardBody.vue child holding the content and the load; module-level openKey gives one card at a time; inject 'insideRecordCard' prevents nesting; coarse pointer renders info button + Popover). App.vue provides 'athena-record-types' (library.recordTypes) and 'openRecordKey' (openRecordType + recordRoute). Open label is 'Open hub' when the type is useViewScope().scopeTypeKey.\nWired into: context column facts (ContextFact.link, set in RecordsPage.contextFact), table Link cells (recordColumns), ChildRecords Link cells. NOT wired, no renderer exists: Home facts are counts (no record names), activity lines hold no record names, and the form LinkField is an editable picker (a disabled button swallows hover); FEAT-002 can wrap a read-only picker if wanted.\nNotes: reka HoverCard closes on trigger pointerleave only via its grace area, so tests close with blur or Escape. recordColumns.ts imports RecordHoverCard and recordSummary.ts imports recordColumns (a function-level import cycle, fine in tests and tsc). RecordHoverCard tests mount with createApp (no @vue/test-utils in the repo). Genericness guard (FEAT-003) must cover record_summary.go, RecordHoverCard.vue, RecordCardBody.vue, recordSummary.ts: none names an industry type."
+}

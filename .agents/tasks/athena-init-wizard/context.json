@@ -1,0 +1,30 @@
+{
+  "project_type": "Go server and CLI (cmd/athena) with embedded Vue Desk; MariaDB",
+  "language": "Go 1.26 (module athena-erp)",
+  "build_system": "go build ./cmd/athena or make build; do not touch web/ (other workflow)",
+  "test_framework": "go test; MariaDB tests need ATHENA_TEST_DATABASE_URL or ATHENA_TEST_USE_HOME=1",
+  "build_command": "go build ./... && go vet ./...",
+  "test_command": "go test ./cmd/athena ./internal/workspace ./internal/server (make test for all)",
+  "verification_instructions": "Read plan.md in this folder first (decisions and Digest). Run go vet and the tests of changed packages; e2e scripts need a throwaway admin login.",
+  "snapshot_or_generated_files": "none (no proto change)",
+  "environment_constraints": "Never write to ~/athena or the gravitus database; set HOME to a temp dir in tests; never push or tag; no real /etc/hosts in tests; no password in argv, logs or output",
+  "contribution_requirements": "AGENTS.md: docs and ADR (Proposed) in the same change; Conventional Commits, subject only, no commas, no colon beyond the type prefix; TestReadmeAgreesWithHelp and help tests must pass; vocabulary test forbids old terms",
+  "key_patterns": "cmd/athena commands registered in allCommands (main.go) with usage text and an Examples block; flags parsed with parse(); secrets via stdin or term.ReadPassword; config layering in internal/workspace/config.go; atomicWrite for secret files (0600)",
+  "relevant_files": [
+    "cmd/athena/main.go",
+    "cmd/athena/menu.go",
+    "cmd/athena/backup.go",
+    "cmd/athena/use.go",
+    "cmd/athena/target.go",
+    "internal/workspace/create.go",
+    "internal/workspace/workspace.go",
+    "internal/workspace/locate.go",
+    "internal/workspace/config.go",
+    "internal/auth/service.go",
+    "internal/server/gate.go",
+    "docs/decisions/adr-0042-project-root-and-configuration.md",
+    "scripts/e2e-install.sh"
+  ],
+  "directory_structure": "cmd/athena (CLI), internal/workspace (home, Workspace, config, lock), internal/server (ConnectRPC, gate), internal/auth, docs/decisions, docs/guides, scripts",
+  "plan": "/Users/iampaulking/projects/duchess/athena-erp/.agents/tasks/athena-init-wizard/plan.md"
+}

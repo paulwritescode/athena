@@ -1,0 +1,28 @@
+{
+  "id": "FEAT-004",
+  "type": "feat",
+  "description": "Batch 3b: realtime client (changeFeed with backoff, resume, polling fallback, pause when hidden, dedupe, debounce), page subscriptions with edit protection and row flash, tidy activity text with the 'Welcome allWelcome all' cause investigated test-first, ADR-0041. Depends on FEAT-003. Follows plan.md items 10-13.",
+  "status": "completed",
+  "steps": [
+    "web/src/api.ts add realtimeClient; create web/src/changeFeed.ts (stream, backoff 1 s to 30 s with jitter, resume from last seq, listChanges every 30 s after 3 failures, pause on hidden and catch up, close on sign-out, permission change and Workspace switch via sessionChannel, dedupe by type+id+revision, debounce 150 ms, publishLocal for own saves) and forgetSummaries() in lookup.ts; tests changeFeed.test.ts and lookup.test.ts.",
+    "Subscribe RecordsPage.vue (patch row from save response then reconcile by revision, refetch visible page, quick-count pills, totals, open record context; 120 ms row tint off under reduced motion; 'N new' without shifting the list; edit-in-progress keeps the user's field and shows 'changed by someone else' with Reload and Keep mine; conflicts keep the existing toast), HomePage.vue, RecordHubPage.vue, ChildRecords.vue, PaymentFacts.vue, hover summaries. Start and stop the feed per session in App.vue.",
+    "Activity text: write failing tests first (Go: UpdateRecord twice on a text field and assert audit new value equals sent value; vitest: form round trip). If they pass the cause is stored data and only presentation changes. Add web/src/components/records/activityText.ts: clip each side to about 40 chars with collapsed whitespace, 'edited Notes' when long, merge same-user same-field edits within 60 s, cap at 5 with See all, full diff on click wrapped with capped height. Use it in RecordsPage.vue activityLine and RecordContext.vue.",
+    "Docs: docs/decisions/adr-0041-*.md Proposed (audit-chain source and why not the outbox, ConnectRPC stream over SSE, local and loopback only until hosted use is accepted, no values in notices), note in ADR-0028, decision-log.md, docs/README.md, AGENTS.md durable events paragraph, README doctor line.",
+    "Harness Batch 3 section: edit through an in-page fetch to /athena.v1.RecordService/UpdateRecord and assert the table row, quick-count pills, context column and Home tile change within 1 s without reload, in both themes; assert the activity list is capped and no line is taller than the column. Commit."
+  ],
+  "acceptance_criteria": [
+    "Editing a record elsewhere updates row, pills, context column, hover summary and Home within 1 s with no reload.",
+    "A field being edited is never overwritten; the notice offers Reload and Keep mine.",
+    "Unchanged data is not refetched (test).",
+    "Activity text never prints a long value and is capped at 5 lines.",
+    "Channel closes on sign-out and Workspace switch."
+  ],
+  "verification": [
+    "pnpm --dir web exec vue-tsc -b",
+    "CI=true pnpm --dir web run test",
+    "set -a; . ./.env.local; set +a; export ATHENA_TEST_DATABASE_URL=\"${ATHENA_TEST_DATABASE_URL:-$ATHENA_DATABASE_URL}\"; go test ./internal/server ./cmd/athena ./internal/sample ./internal/posting ./internal/auth ./internal/appearance ./internal/realtime",
+    "Browser harness Batch 3 section; open the screenshots"
+  ],
+  "blocked_reason": null,
+  "findings": "Commit ab3bb6e on desk-scope-chip-realtime-tables. Ran: pnpm --dir web exec vue-tsc -b (clean); CI=true pnpm --dir web run test (112 files, 1031 passed); go test ./internal/server ./cmd/athena ./internal/sample ./internal/posting ./internal/auth ./internal/appearance ./internal/realtime with the DSN exported (all ok); browser harness B3_ONLY=1 .agents/bin/browser harness.js (exit 0, run directly not through .agents/bin/suite to avoid writing the main checkout's .agents/stylus files). Harness timings at 1440 light and dark: table row 384-428 ms, context column <5 ms, Home lead line 314-322 ms, wk_job quick counts 376-434 ms, 'N new' under 1 s; activity capped at 5 lines, long value shows 'edited Name', no line wider or taller than the column. Screenshots in shots-b3/ (opened: event-b3-activity-light/dark, shop-b3-new-light, shop-b3-pills-dark). Welcome-all cause: Go TestRecordUpdateStoresTheSentTextAndAuditsIt and web longTextRoundTrip.test.ts both pass on first run, so the repeat is stored data; the fix is presentation only (activityText.ts). Notes for later steps: (1) RecordsPage's type/fixedFilter watcher now keys on a string; it used to fire on every library.load() (array getter) and reset the list, which App.vue now calls on live created/deleted notices. (2) The event sample has no non-submittable type with a 2-6 choice Enum, so pills were only proven on the workshop fixture (wk_job). (3) Harness Batch 3 only ran at 1440 px; the full 375/768/1280/1440 matrix stays for the final step (18). Hover summaries are invalidated by forgetSummaries on every notice (unit-tested) but no harness check opens a hover card after a remote edit. (4) DataTable gained a rowClass prop; .row-changed tint in style.css is off under reduced motion. FEAT-005 deletes the stacked layout; the 'N new' button sits above the DataTable."
+}

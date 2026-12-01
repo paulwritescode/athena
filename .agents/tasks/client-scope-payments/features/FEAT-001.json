@@ -1,0 +1,28 @@
+{
+  "id": "FEAT-001",
+  "type": "feat",
+  "description": "Follow plan.md in this directory (section 'FEAT-00N') for exact files and decisions. View scope (brief A). Independent of FEAT-002 and FEAT-004; FEAT-003 uses its api wrapper.",
+  "status": "completed",
+  "steps": [
+    "Migration 26 workspace_options in internal/server/sysmigrations.go plus internal/server/view_scope.go storage",
+    "Proto: GetViewScope/SetViewScope on WorkspaceService, view_scope_record_id on ListRecords, AggregateRecords, LookupRecords, ListRecordTypes, RunList, Search requests, scope_reach on RecordType; make generate; procedurePolicies entries in internal/server/gate.go",
+    "viewScopePaths (max 3 hops, Link fields and child parent_id) and viewScopePredicate wired into ListRecords, AggregateRecords, LookupRecords, ListRecordTypes counts, RunList, Search; tests internal/server/view_scope_test.go",
+    "CLI athena workspace scope show|set in cmd/athena following identity.go; help and readme tests",
+    "Desk: useViewScope.ts, ScopeSwitcher.vue in AppSidebar.vue header (and icon rail, BottomNav menu), viewScopeRecordId on every listed call via web/src/api.ts, Shared mark, new-record pre-fill in RecordsPage.vue, Settings Scope section; tests",
+    "Docs: adr-0036-view-scope.md Proposed, decision-log.md, docs/architecture/overview.md, docs/README.md, AGENTS.md, README, desk philosophy doc"
+  ],
+  "acceptance_criteria": [
+    "With a scope record selected, list, total, aggregate, lookup, record counts, saved list run and search show only records reaching it within 3 hops; scope type list and types with no path are unfiltered and marked shared",
+    "Selected scope persists per user and defaults to last used",
+    "New records pre-fill the scope link",
+    "Every new procedure has a procedurePolicies entry"
+  ],
+  "verification": [
+    "make generate && go build ./... && go vet ./...",
+    "go test ./internal/server -run 'ViewScope|TestEveryProcedureHasAPolicy|Migration' with ATHENA_TEST_DATABASE_URL set",
+    "go test ./cmd/athena",
+    "cd web && CI=true pnpm exec vue-tsc -b && CI=true pnpm exec vitest run"
+  ],
+  "blocked_reason": null,
+  "findings": "Done on branch client-scope-payments (commits ee7b047 server, CLI, desk, docs, neutral-names). \nVerified: make generate; go build ./...; go vet ./...; go test ./internal/server -run 'ViewScope|TestEveryProcedureHasAPolicy|Migration' ok (against a throwaway local MariaDB 11.8 on port 33917, DSN needs ?parseTime=true; stopped and deleted afterwards because .env.local could not be sourced); go test ./cmd/athena ok (92s, full); web: vue-tsc -b clean, vitest 89 files / 847 tests passed.\nFacts for later steps:\n- Migration 26 workspace_options (table athena_workspace_options, name PK, value_json, revision, updated_by). Next free migration is 27.\n- Server: internal/server/view_scope.go: viewScopePaths, viewScope.predicate(def)/reach(key)/definition(key), resolveViewScope(ctx, db, recordID) (nil = no filter; bad record -> InvalidArgument), getViewScopeType/setViewScopeType, recordTypesByKey(ctx, db) map. Wired into ListRecords, AggregateRecords, LookupRecords (query mode only, ids lookups ignore scope), ListRecordTypes counts + scope_reach, RunList (passes field to ListRecords), Search (recordAccess.scope). Procedures GetViewScope/SetViewScope in gate.go (session / settings:workspace).\n- Proto: view_scope_record_id on ListRecords(9), LookupRecords(6), AggregateRecords(8), RunList(4), Search(3), ListRecordTypes(1); RecordType.scope_reach = 25. gen and web/src/gen regenerated.\n- CLI: athena workspace scope show|set [--type key] in cmd/athena/scope.go; README line added.\n- Desk: web/src/api.ts has setViewScopeRecordId and a transport interceptor that fills viewScopeRecordId on any request message that has the field (FEAT-003 aggregates/lists need no extra work; any new scoped request just needs the proto field). web/src/composables/useViewScope.ts (module-level state: scopeTypeKey, choices, selectedId, selected, epoch, load, select, clear; scopePrefill; storage key athena-scope:<location.host>:<username>, host not slug since the web has no slug). ScopeSwitcher.vue in AppSidebar header (rail icon cycles), BottomNav 'View' item + drawer after Home, Shared caption in sidebar via type.scope_reach, App.vue loads on sign-in and remounts PageSwitch keyed by epoch + reloads library. RecordsPage open('new') pre-fills Link fields targeting the scope type. Settings 'Scope' section (ScopeSection.vue).\n- Types whose only route to the scope is >3 hops count as shared (zero paths).\n- Tests use neutral names (vs_party, vs_bill) because platform code has no Client/Invoice words. Shared test DB is reset per test, so the scope option does not leak.\n- Docs: ADR-0036 Proposed, decision log row, overview row, docs/README, AGENTS.md bullet, README, desk philosophy 3.1.\n- Not done: RecordsPage.test.ts extension (prefill is covered by the pure scopePrefill test); no browser harness run.\n- Notes: PageSwitch remounts on every scope change including the first load after sign-in.\n"
+}

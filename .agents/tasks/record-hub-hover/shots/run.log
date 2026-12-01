@@ -1,0 +1,255 @@
+target=/Users/iampaulking/projects/duchess/athena-erp/.worktrees/record-hub-hover base=http://127.0.0.1:3052 db=test_athena_browser_3052 shots=/Users/iampaulking/projects/duchess/athena-erp/.agents/tasks/record-hub-hover/shots
+
+=== make build (exit 0) ===
+CI=true pnpm --dir web install --frozen-lockfile --store-dir /Users/iampaulking/projects/duchess/athena-erp/.worktrees/record-hub-hover/.cache/pnpm
+Already up to date
+Done in 293ms using pnpm v11.22.0
+CI=true pnpm --dir web run typecheck
+CI=true pnpm --dir web run build
+[36mvite v8.3.8 [32mbuilding client environment for production...[36m[39m
+transforming...
+✓ 3920 modules transformed.
+rendering chunks...
+computing gzip size...
+../internal/webui/dist/index.html                                              2.59 kB │ gzip:   0.75 kB
+../internal/webui/dist/assets/inter-vietnamese-wght-normal-CBcvBZtf.woff2     10.25 kB
+../internal/webui/dist/assets/inter-greek-ext-wght-normal-DlzME5K_.woff2      11.23 kB
+../internal/webui/dist/assets/inter-cyrillic-wght-normal-DqGufNeO.woff2       18.74 kB
+../internal/webui/dist/assets/inter-greek-wght-normal-CkhJZR-_.woff2          18.99 kB
+../internal/webui/dist/assets/inter-cyrillic-ext-wght-normal-BOeWTOD4.woff2   25.96 kB
+../internal/webui/dist/assets/inter-latin-wght-normal-Dx4kXJAl.woff2          48.25 kB
+../internal/webui/dist/assets/inter-latin-ext-wght-normal-DO1Apj_S.woff2      85.06 kB
+../internal/webui/dist/assets/athena-black-CDgoOnVV.png                      305.08 kB
+../internal/webui/dist/assets/athena-white-sMWjEF_T.png                      609.10 kB
+../internal/webui/dist/assets/IdentitySection-Ce4FUy5b.css                     0.15 kB │ gzip:   0.11 kB
+../internal/webui/dist/assets/SetupPage-D8RhKpAB.css                           0.88 kB │ gzip:   0.22 kB
+../internal/webui/dist/assets/index--ntfOhFS.css                             224.41 kB │ gzip:  36.31 kB
+../internal/webui/dist/assets/decimals-Dwkxo09Y.js                             0.33 kB │ gzip:   0.25 kB
+../internal/webui/dist/assets/useKbd-D5ogEQRo.js                               0.49 kB │ gzip:   0.34 kB
+../internal/webui/dist/assets/CountPage-DYcFD8xa.js                            0.50 kB │ gzip:   0.35 kB
+../internal/webui/dist/assets/WorkQueuePage-BGyr7NjN.js                        0.53 kB │ gzip:   0.38 kB
+../internal/webui/dist/assets/FormSection-B8mufLzz.js                          0.56 kB │ gzip:   0.34 kB
+../internal/webui/dist/assets/PageHeader-DYCKFUi4.js                           0.56 kB │ gzip:   0.36 kB
+../internal/webui/dist/assets/FieldShell-CJQ_pS3A.js                           0.89 kB │ gzip:   0.52 kB
+../internal/webui/dist/assets/Label-Cdv9FlKh.js                                1.05 kB │ gzip:   0.57 kB
+../internal/webui/dist/assets/PacksPage-nRogQMek.js                            1.11 kB │ gzip:   0.65 kB
+../internal/webui/dist/assets/CardHeader-abkf8IGL.js                           1.70 kB │ gzip:   0.65 kB
+../internal/webui/dist/assets/badge-B7mpPgYs.js                                1.72 kB │ gzip:   0.82 kB
+../internal/webui/dist/assets/numberFormat-PmpH2CJ3.js                         2.15 kB │ gzip:   1.15 kB
+../internal/webui/dist/assets/useGraceArea-CwFrHu3N.js                         2.48 kB │ gzip:   1.10 kB
+../internal/webui/dist/assets/groupLabels-CE_f0utV.js                          2.74 kB │ gzip:   1.00 kB
+../internal/webui/dist/assets/OverviewPage-kxu18mTU.js                         2.85 kB │ gzip:   1.23 kB
+../internal/webui/dist/assets/dialog-CGi_yHFF.js                               2.85 kB │ gzip:   1.21 kB
+../internal/webui/dist/assets/IdentitySection-C8hJPeBA.js                      5.70 kB │ gzip:   2.46 kB
+../internal/webui/dist/assets/WorkspaceImage-BzA7YMf_.js                       6.44 kB │ gzip:   2.98 kB
+../internal/webui/dist/assets/dist-DaGV2Kim.js                                 6.83 kB │ gzip:   3.08 kB
+../internal/webui/dist/assets/glossary-5v_U9ooA.js                             7.35 kB │ gzip:   2.71 kB
+../internal/webui/dist/assets/LabelsPage-lgb9PGu3.js                           7.50 kB │ gzip:   3.01 kB
+../internal/webui/dist/assets/tabs-Bh19hbuS.js                                 8.25 kB │ gzip:   2.65 kB
+../internal/webui/dist/assets/StockCheckPage-S1Sq4EX-.js                       8.38 kB │ gzip:   3.07 kB
+../internal/webui/dist/assets/conditions-CT1qTyS4.js                           8.79 kB │ gzip:   2.91 kB
+../internal/webui/dist/assets/utils-BHl_lWhm.js                                9.03 kB │ gzip:   3.62 kB
+../internal/webui/dist/assets/RecordTypesPage-BCAmC8-h.js                      9.05 kB │ gzip:   3.23 kB
+../internal/webui/dist/assets/ReportsPage-BL-fkY0l.js                         12.68 kB │ gzip:   4.57 kB
+../internal/webui/dist/assets/HomePage-BjPJMQHE.js                            12.91 kB │ gzip:   4.07 kB
+../internal/webui/dist/assets/useSavedLists-CrA74TMp.js                       16.56 kB │ gzip:   5.92 kB
+../internal/webui/dist/assets/JobsPage-CTLbMgPd.js                            17.76 kB │ gzip:   4.95 kB
+../internal/webui/dist/assets/FilesPage-C86RxT9H.js                           20.44 kB │ gzip:   7.05 kB
+../internal/webui/dist/assets/GalleryPage-B-gfakur.js                         22.26 kB │ gzip:   7.08 kB
+../internal/webui/dist/assets/SelectField-B9k-pop0.js                         23.42 kB │ gzip:   7.77 kB
+../internal/webui/dist/assets/NativeSelectOption-DEqcjDec.js                  25.64 kB │ gzip:   8.35 kB
+../internal/webui/dist/assets/SettingsPage-CzxFTXZk.js                        27.79 kB │ gzip:   8.48 kB
+../internal/webui/dist/assets/DropdownMenuTrigger-_YJjxWtH.js                 34.40 kB │ gzip:   8.84 kB
+../internal/webui/dist/assets/ActionButton-jzEqQjbP.js                        34.78 kB │ gzip:  14.22 kB
+../internal/webui/dist/assets/RulesPage-CwtDMvDj.js                           35.05 kB │ gzip:  10.86 kB
+../internal/webui/dist/assets/SetupPage-CyBk9gHz.js                           41.62 kB │ gzip:  12.06 kB
+../internal/webui/dist/assets/LedgerSetupPage-B2iKRR5l.js                     49.83 kB │ gzip:  10.04 kB
+../internal/webui/dist/assets/AccessPage-BBpz0m2a.js                          50.13 kB │ gzip:  14.30 kB
+../internal/webui/dist/assets/calendar-sHFxwNNI.js                            60.28 kB │ gzip:  17.75 kB
+../internal/webui/dist/assets/RecordTypeEditorPage-S0ySUXo6.js                76.62 kB │ gzip:  20.64 kB
+../internal/webui/dist/assets/icons-C-vPGiTO.js                               99.83 kB │ gzip:  37.19 kB
+../internal/webui/dist/assets/PopoverTrigger-BHqLK0sU.js                     110.78 kB │ gzip:  35.01 kB
+../internal/webui/dist/assets/dist-BMkF9KZe.js                               120.88 kB │ gzip:  48.91 kB
+../internal/webui/dist/assets/api-BfaQD7JK.js                                197.28 kB │ gzip:  55.74 kB
+../internal/webui/dist/assets/index-BbnfW6TX.js                              544.25 kB │ gzip: 154.81 kB
+
+[32m✓ built in 1.16s[39m
+mkdir -p bin
+go build -o bin/athena ./cmd/athena
+$ vue-tsc --noEmit -p tsconfig.app.json
+$ vite build
+[33m[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.[39m
+target=/Users/iampaulking/projects/duchess/athena-erp/.worktrees/record-hub-hover base=http://127.0.0.1:3052 db=test_athena_browser_3052 shots=/Users/iampaulking/projects/duchess/athena-erp/.agents/tasks/record-hub-hover/shots
+
+=== make build (exit 0) ===
+CI=true pnpm --dir web install --frozen-lockfile --store-dir /Users/iampaulking/projects/duchess/athena-erp/.worktrees/record-hub-hover/.cache/pnpm
+Already up to date
+Done in 280ms using pnpm v11.22.0
+CI=true pnpm --dir web run typecheck
+CI=true pnpm --dir web run build
+[36mvite v8.3.8 [32mbuilding client environment for production...[36m[39m
+transforming...
+✓ 3920 modules transformed.
+rendering chunks...
+computing gzip size...
+../internal/webui/dist/index.html                                              2.59 kB │ gzip:   0.75 kB
+../internal/webui/dist/assets/inter-vietnamese-wght-normal-CBcvBZtf.woff2     10.25 kB
+../internal/webui/dist/assets/inter-greek-ext-wght-normal-DlzME5K_.woff2      11.23 kB
+../internal/webui/dist/assets/inter-cyrillic-wght-normal-DqGufNeO.woff2       18.74 kB
+../internal/webui/dist/assets/inter-greek-wght-normal-CkhJZR-_.woff2          18.99 kB
+../internal/webui/dist/assets/inter-cyrillic-ext-wght-normal-BOeWTOD4.woff2   25.96 kB
+../internal/webui/dist/assets/inter-latin-wght-normal-Dx4kXJAl.woff2          48.25 kB
+../internal/webui/dist/assets/inter-latin-ext-wght-normal-DO1Apj_S.woff2      85.06 kB
+../internal/webui/dist/assets/athena-black-CDgoOnVV.png                      305.08 kB
+../internal/webui/dist/assets/athena-white-sMWjEF_T.png                      609.10 kB
+../internal/webui/dist/assets/IdentitySection-Ce4FUy5b.css                     0.15 kB │ gzip:   0.11 kB
+../internal/webui/dist/assets/SetupPage-D8RhKpAB.css                           0.88 kB │ gzip:   0.22 kB
+../internal/webui/dist/assets/index--ntfOhFS.css                             224.41 kB │ gzip:  36.31 kB
+../internal/webui/dist/assets/decimals-Dwkxo09Y.js                             0.33 kB │ gzip:   0.25 kB
+../internal/webui/dist/assets/useKbd-D5ogEQRo.js                               0.49 kB │ gzip:   0.34 kB
+../internal/webui/dist/assets/CountPage-DYcFD8xa.js                            0.50 kB │ gzip:   0.35 kB
+../internal/webui/dist/assets/WorkQueuePage-BGyr7NjN.js                        0.53 kB │ gzip:   0.38 kB
+../internal/webui/dist/assets/FormSection-B8mufLzz.js                          0.56 kB │ gzip:   0.34 kB
+../internal/webui/dist/assets/PageHeader-DYCKFUi4.js                           0.56 kB │ gzip:   0.36 kB
+../internal/webui/dist/assets/FieldShell-CJQ_pS3A.js                           0.89 kB │ gzip:   0.52 kB
+../internal/webui/dist/assets/Label-Cdv9FlKh.js                                1.05 kB │ gzip:   0.57 kB
+../internal/webui/dist/assets/PacksPage-nRogQMek.js                            1.11 kB │ gzip:   0.65 kB
+../internal/webui/dist/assets/CardHeader-abkf8IGL.js                           1.70 kB │ gzip:   0.65 kB
+../internal/webui/dist/assets/badge-B7mpPgYs.js                                1.72 kB │ gzip:   0.82 kB
+../internal/webui/dist/assets/numberFormat-PmpH2CJ3.js                         2.15 kB │ gzip:   1.15 kB
+../internal/webui/dist/assets/useGraceArea-CwFrHu3N.js                         2.48 kB │ gzip:   1.10 kB
+../internal/webui/dist/assets/groupLabels-CE_f0utV.js                          2.74 kB │ gzip:   1.00 kB
+../internal/webui/dist/assets/OverviewPage-kxu18mTU.js                         2.85 kB │ gzip:   1.23 kB
+../internal/webui/dist/assets/dialog-CGi_yHFF.js                               2.85 kB │ gzip:   1.21 kB
+../internal/webui/dist/assets/IdentitySection-C8hJPeBA.js                      5.70 kB │ gzip:   2.46 kB
+../internal/webui/dist/assets/WorkspaceImage-BzA7YMf_.js                       6.44 kB │ gzip:   2.98 kB
+../internal/webui/dist/assets/dist-DaGV2Kim.js                                 6.83 kB │ gzip:   3.08 kB
+../internal/webui/dist/assets/glossary-5v_U9ooA.js                             7.35 kB │ gzip:   2.71 kB
+../internal/webui/dist/assets/LabelsPage-lgb9PGu3.js                           7.50 kB │ gzip:   3.01 kB
+../internal/webui/dist/assets/tabs-Bh19hbuS.js                                 8.25 kB │ gzip:   2.65 kB
+../internal/webui/dist/assets/StockCheckPage-S1Sq4EX-.js                       8.38 kB │ gzip:   3.07 kB
+../internal/webui/dist/assets/conditions-CT1qTyS4.js                           8.79 kB │ gzip:   2.91 kB
+../internal/webui/dist/assets/utils-BHl_lWhm.js                                9.03 kB │ gzip:   3.62 kB
+../internal/webui/dist/assets/RecordTypesPage-BCAmC8-h.js                      9.05 kB │ gzip:   3.23 kB
+../internal/webui/dist/assets/ReportsPage-BL-fkY0l.js                         12.68 kB │ gzip:   4.57 kB
+../internal/webui/dist/assets/HomePage-BjPJMQHE.js                            12.91 kB │ gzip:   4.07 kB
+../internal/webui/dist/assets/useSavedLists-CrA74TMp.js                       16.56 kB │ gzip:   5.92 kB
+../internal/webui/dist/assets/JobsPage-CTLbMgPd.js                            17.76 kB │ gzip:   4.95 kB
+../internal/webui/dist/assets/FilesPage-C86RxT9H.js                           20.44 kB │ gzip:   7.05 kB
+../internal/webui/dist/assets/GalleryPage-B-gfakur.js                         22.26 kB │ gzip:   7.08 kB
+../internal/webui/dist/assets/SelectField-B9k-pop0.js                         23.42 kB │ gzip:   7.77 kB
+../internal/webui/dist/assets/NativeSelectOption-DEqcjDec.js                  25.64 kB │ gzip:   8.35 kB
+../internal/webui/dist/assets/SettingsPage-CzxFTXZk.js                        27.79 kB │ gzip:   8.48 kB
+../internal/webui/dist/assets/DropdownMenuTrigger-_YJjxWtH.js                 34.40 kB │ gzip:   8.84 kB
+../internal/webui/dist/assets/ActionButton-jzEqQjbP.js                        34.78 kB │ gzip:  14.22 kB
+../internal/webui/dist/assets/RulesPage-CwtDMvDj.js                           35.05 kB │ gzip:  10.86 kB
+../internal/webui/dist/assets/SetupPage-CyBk9gHz.js                           41.62 kB │ gzip:  12.06 kB
+../internal/webui/dist/assets/LedgerSetupPage-B2iKRR5l.js                     49.83 kB │ gzip:  10.04 kB
+../internal/webui/dist/assets/AccessPage-BBpz0m2a.js                          50.13 kB │ gzip:  14.30 kB
+../internal/webui/dist/assets/calendar-sHFxwNNI.js                            60.28 kB │ gzip:  17.75 kB
+../internal/webui/dist/assets/RecordTypeEditorPage-S0ySUXo6.js                76.62 kB │ gzip:  20.64 kB
+../internal/webui/dist/assets/icons-C-vPGiTO.js                               99.83 kB │ gzip:  37.19 kB
+../internal/webui/dist/assets/PopoverTrigger-BHqLK0sU.js                     110.78 kB │ gzip:  35.01 kB
+../internal/webui/dist/assets/dist-BMkF9KZe.js                               120.88 kB │ gzip:  48.91 kB
+../internal/webui/dist/assets/api-BfaQD7JK.js                                197.28 kB │ gzip:  55.74 kB
+../internal/webui/dist/assets/index-BbnfW6TX.js                              544.25 kB │ gzip: 154.81 kB
+
+[32m✓ built in 1.06s[39m
+mkdir -p bin
+go build -o bin/athena ./cmd/athena
+$ vue-tsc --noEmit -p tsconfig.app.json
+$ vite build
+[33m[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.[39m
+target=/Users/iampaulking/projects/duchess/athena-erp/.worktrees/record-hub-hover base=http://127.0.0.1:3052 db=test_athena_browser_3052 shots=/Users/iampaulking/projects/duchess/athena-erp/.agents/tasks/record-hub-hover/shots
+
+=== make build (exit 0) ===
+CI=true pnpm --dir web install --frozen-lockfile --store-dir /Users/iampaulking/projects/duchess/athena-erp/.worktrees/record-hub-hover/.cache/pnpm
+Already up to date
+Done in 264ms using pnpm v11.22.0
+CI=true pnpm --dir web run typecheck
+CI=true pnpm --dir web run build
+[36mvite v8.3.8 [32mbuilding client environment for production...[36m[39m
+transforming...
+✓ 3920 modules transformed.
+rendering chunks...
+computing gzip size...
+../internal/webui/dist/index.html                                              2.59 kB │ gzip:   0.75 kB
+../internal/webui/dist/assets/inter-vietnamese-wght-normal-CBcvBZtf.woff2     10.25 kB
+../internal/webui/dist/assets/inter-greek-ext-wght-normal-DlzME5K_.woff2      11.23 kB
+../internal/webui/dist/assets/inter-cyrillic-wght-normal-DqGufNeO.woff2       18.74 kB
+../internal/webui/dist/assets/inter-greek-wght-normal-CkhJZR-_.woff2          18.99 kB
+../internal/webui/dist/assets/inter-cyrillic-ext-wght-normal-BOeWTOD4.woff2   25.96 kB
+../internal/webui/dist/assets/inter-latin-wght-normal-Dx4kXJAl.woff2          48.25 kB
+../internal/webui/dist/assets/inter-latin-ext-wght-normal-DO1Apj_S.woff2      85.06 kB
+../internal/webui/dist/assets/athena-black-CDgoOnVV.png                      305.08 kB
+../internal/webui/dist/assets/athena-white-sMWjEF_T.png                      609.10 kB
+../internal/webui/dist/assets/IdentitySection-Ce4FUy5b.css                     0.15 kB │ gzip:   0.11 kB
+../internal/webui/dist/assets/SetupPage-D8RhKpAB.css                           0.88 kB │ gzip:   0.22 kB
+../internal/webui/dist/assets/index--ntfOhFS.css                             224.41 kB │ gzip:  36.31 kB
+../internal/webui/dist/assets/decimals-Dwkxo09Y.js                             0.33 kB │ gzip:   0.25 kB
+../internal/webui/dist/assets/useKbd-D5ogEQRo.js                               0.49 kB │ gzip:   0.34 kB
+../internal/webui/dist/assets/CountPage-BYpjyQZV.js                            0.50 kB │ gzip:   0.35 kB
+../internal/webui/dist/assets/WorkQueuePage-B3kC9Ck1.js                        0.53 kB │ gzip:   0.38 kB
+../internal/webui/dist/assets/FormSection-B8mufLzz.js                          0.56 kB │ gzip:   0.34 kB
+../internal/webui/dist/assets/PageHeader-DYCKFUi4.js                           0.56 kB │ gzip:   0.36 kB
+../internal/webui/dist/assets/FieldShell-CJQ_pS3A.js                           0.89 kB │ gzip:   0.52 kB
+../internal/webui/dist/assets/Label-Cdv9FlKh.js                                1.05 kB │ gzip:   0.57 kB
+../internal/webui/dist/assets/PacksPage-CG1RAmFM.js                            1.11 kB │ gzip:   0.64 kB
+../internal/webui/dist/assets/CardHeader-abkf8IGL.js                           1.70 kB │ gzip:   0.65 kB
+../internal/webui/dist/assets/badge-B7mpPgYs.js                                1.72 kB │ gzip:   0.82 kB
+../internal/webui/dist/assets/numberFormat-PmpH2CJ3.js                         2.15 kB │ gzip:   1.15 kB
+../internal/webui/dist/assets/useGraceArea-CwFrHu3N.js                         2.48 kB │ gzip:   1.10 kB
+../internal/webui/dist/assets/groupLabels-CE_f0utV.js                          2.74 kB │ gzip:   1.00 kB
+../internal/webui/dist/assets/OverviewPage-Df_yXM6Z.js                         2.85 kB │ gzip:   1.23 kB
+../internal/webui/dist/assets/dialog-CGi_yHFF.js                               2.85 kB │ gzip:   1.21 kB
+../internal/webui/dist/assets/IdentitySection-C2nLHtYT.js                      5.70 kB │ gzip:   2.46 kB
+../internal/webui/dist/assets/WorkspaceImage-BzA7YMf_.js                       6.44 kB │ gzip:   2.98 kB
+../internal/webui/dist/assets/dist-DaGV2Kim.js                                 6.83 kB │ gzip:   3.08 kB
+../internal/webui/dist/assets/glossary-5v_U9ooA.js                             7.35 kB │ gzip:   2.71 kB
+../internal/webui/dist/assets/LabelsPage-peC9ReU2.js                           7.50 kB │ gzip:   3.01 kB
+../internal/webui/dist/assets/tabs-Bh19hbuS.js                                 8.25 kB │ gzip:   2.65 kB
+../internal/webui/dist/assets/StockCheckPage-OlcriglR.js                       8.38 kB │ gzip:   3.07 kB
+../internal/webui/dist/assets/conditions-CT1qTyS4.js                           8.79 kB │ gzip:   2.91 kB
+../internal/webui/dist/assets/utils-BHl_lWhm.js                                9.03 kB │ gzip:   3.62 kB
+../internal/webui/dist/assets/RecordTypesPage-B7Tu-m_n.js                      9.05 kB │ gzip:   3.23 kB
+../internal/webui/dist/assets/ReportsPage-DtXSoF6c.js                         12.68 kB │ gzip:   4.57 kB
+../internal/webui/dist/assets/HomePage-COKlBtWQ.js                            12.91 kB │ gzip:   4.08 kB
+../internal/webui/dist/assets/useSavedLists-CrA74TMp.js                       16.56 kB │ gzip:   5.92 kB
+../internal/webui/dist/assets/JobsPage-Cbeg-BCC.js                            17.76 kB │ gzip:   4.95 kB
+../internal/webui/dist/assets/FilesPage-CS2PV22b.js                           20.44 kB │ gzip:   7.05 kB
+../internal/webui/dist/assets/GalleryPage-B9zronzp.js                         22.26 kB │ gzip:   7.08 kB
+../internal/webui/dist/assets/SelectField-B9k-pop0.js                         23.42 kB │ gzip:   7.77 kB
+../internal/webui/dist/assets/NativeSelectOption-DEqcjDec.js                  25.64 kB │ gzip:   8.35 kB
+../internal/webui/dist/assets/SettingsPage-BtX_Eje0.js                        27.79 kB │ gzip:   8.48 kB
+../internal/webui/dist/assets/DropdownMenuTrigger-_YJjxWtH.js                 34.40 kB │ gzip:   8.84 kB
+../internal/webui/dist/assets/ActionButton-jzEqQjbP.js                        34.78 kB │ gzip:  14.22 kB
+../internal/webui/dist/assets/RulesPage-DCVcP0kD.js                           35.05 kB │ gzip:  10.86 kB
+../internal/webui/dist/assets/SetupPage-DnVaWF8H.js                           41.62 kB │ gzip:  12.06 kB
+../internal/webui/dist/assets/LedgerSetupPage-DmRmMyeS.js                     49.83 kB │ gzip:  10.04 kB
+../internal/webui/dist/assets/AccessPage-CONJOSxb.js                          50.13 kB │ gzip:  14.31 kB
+../internal/webui/dist/assets/calendar-sHFxwNNI.js                            60.28 kB │ gzip:  17.75 kB
+../internal/webui/dist/assets/RecordTypeEditorPage-D2WXUn1H.js                76.62 kB │ gzip:  20.64 kB
+../internal/webui/dist/assets/icons-C-vPGiTO.js                               99.83 kB │ gzip:  37.19 kB
+../internal/webui/dist/assets/PopoverTrigger-BHqLK0sU.js                     110.78 kB │ gzip:  35.01 kB
+../internal/webui/dist/assets/dist-BMkF9KZe.js                               120.88 kB │ gzip:  48.91 kB
+../internal/webui/dist/assets/api-BfaQD7JK.js                                197.28 kB │ gzip:  55.74 kB
+../internal/webui/dist/assets/index-CANnO513.js                              544.28 kB │ gzip: 154.83 kB
+
+[32m✓ built in 1.24s[39m
+mkdir -p bin
+go build -o bin/athena ./cmd/athena
+$ vue-tsc --noEmit -p tsconfig.app.json
+$ vite build
+[33m[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.[39m

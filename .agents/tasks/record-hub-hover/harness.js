@@ -149,6 +149,7 @@ module.exports = async (h) => {
     await waitFor(`document.querySelector('[data-record-card]').getAttribute('data-phase') !== 'loading'`, 'hover card loaded', 15000);
     const card = await evaluate(`document.querySelector('[data-record-card]').innerText`);
     assert(text === undefined || card.includes(text), `the hover card lacks ${text}: ${card.slice(0, 120)}`);
+    assert((await evaluate(`document.querySelectorAll('[data-record-card]').length`)) === 1, 'one hover card shows for one hover');
     assert(!/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-/.test(card), 'an id shows in the hover card');
     await shot(`${ws.tag}-hover-${ws.theme}`);
     await evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`);

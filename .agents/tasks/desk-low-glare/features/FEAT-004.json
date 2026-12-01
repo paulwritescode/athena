@@ -1,0 +1,22 @@
+{
+  "id": "FEAT-004",
+  "type": "feat",
+  "description": "Fold in the two carried-over briefs: monochrome sidebar icons (.agents/tasks/desk-batches/sidebar-mono-icons.md) and the record hover card affordance (.agents/tasks/desk-batches/hover-affordance.md). Depends on FEAT-001 and FEAT-003.",
+  "status": "completed",
+  "steps": [
+    "Give recordTypeVisuals.ts (locate by symbol search) a tinted versus plain rendering option; sidebar (primary, hub secondary, rail, recent list, BottomNav and its group drawer) renders plain with text-ink-muted via the semantic token (add --color-ink-muted in @theme inline), hover and active full foreground; active row keeps fill (surface-active) and weight. Colour stays in the context column, hover card, table link cells, Home tiles, Labels, reports.",
+    "RecordHoverCard.vue trigger (one place): cursor-pointer on the whole cell, dotted underline at rest (1px, offset 2px, semantic token), solid underline plus bg-hover tint on hover (120 ms, no transition under reduced motion), focus-visible ring, small info icon with a 44 px tap area for touch; a no-access trigger keeps the default cursor and no underline with the reason in its tooltip.",
+    "Update tests asserting tint classes in sidebar components (HubSidebar.test.ts, hubSidebars.test.ts, icons.test.ts) and add RecordHoverCard tests for pointer cursor, underline token and the no-access case."
+  ],
+  "acceptance_criteria": [
+    "sidebar icons carry no tint class in either theme",
+    "hover card triggers show pointer, dotted underline, solid on hover, info icon on touch",
+    "vue-tsc -b and vitest pass"
+  ],
+  "verification": [
+    "cd /Users/iampaulking/projects/duchess/athena-erp/.worktrees/desk-low-glare/web && pnpm exec vue-tsc -b",
+    "cd /Users/iampaulking/projects/duchess/athena-erp/.worktrees/desk-low-glare/web && pnpm test"
+  ],
+  "blocked_reason": null,
+  "findings": "Sidebar icons (AppSidebar, HubSidebar, BottomNav drawer, recent list via ui/sidebar SidebarMenuButton) are plain text-ink-muted; --icon-tint and groupTint removed. --color-ink-muted maps to var(--muted-foreground) in style.css @theme inline (equals --ink-muted in light; dark keeps its own muted value). recordTypeVisuals/registry tint helpers untouched: colour stays in context column, hover card, tables, Home, CommandPalette, RecordTypesPage. RecordHoverCard trigger has cursor-pointer, dotted underline (decoration-ink-muted), solid + hover:bg-hover on hover, focus ring, 44px tap area on the touch info button. The no-record branch (no recordId or inside a card) renders a plain span: default cursor, no underline. No separate no-access prop exists, so no tooltip reason was added. Tests: hubSidebars no-tint assertion and two RecordHoverCard tests. vue-tsc clean, vitest 1075 passed. Docs (design system sidebar icon and hover wording) left for FEAT-005. The .agents feature file is outside the worktree, not committed."
+}

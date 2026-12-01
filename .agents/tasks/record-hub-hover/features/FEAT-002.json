@@ -1,0 +1,30 @@
+{
+  "id": "FEAT-002",
+  "type": "feat",
+  "description": "Record hub: /view/<type>/<id>/<related> route, hub scope enter/leave, hub model, secondary sidebar with primary collapse and no duplicates, hub page with summary strip and in-context creation, Settings scope toggle. No new RPC (plan resolution 3). Depends on FEAT-001 (card Open and summary). Items 6-10 of plan.md.",
+  "status": "completed",
+  "steps": [
+    "Read plan.md Part 2 and resolutions 1, 4-8 first.",
+    "Item 6: route and useViewScope enterHub/leaveHub/loaded, App.vue wiring.",
+    "Item 7: hubModel.ts pure functions + tests.",
+    "Item 8: HubSidebar.vue, AppSidebar filtering, BottomNav group row, rail collapse and restore.",
+    "Item 9: RecordHubPage.vue, PageSwitch, RecordsPage optional pre-fill and fixed filter, strip from AggregateRecords and paymentPlan, effect toast and activity line.",
+    "Item 10: Settings scope toggle.",
+    "Read internal/server/records_aggregate.go before writing the strip to decide the submitted-only filter.",
+    "Commit locally, subject only, no commas."
+  ],
+  "acceptance_criteria": [
+    "Opening /view/<scopeType>/<id> shows the hub with the secondary sidebar, primary collapsed to the rail, no entry in both sidebars",
+    "Leaving restores the previous scope pick, sidebar state and full primary sidebar",
+    "URL /view/<type>/<id>/<related> bookmarks and Back works",
+    "New from a related table pre-fills the scope and parent links, record appears once in hub table and in its own list",
+    "After a record action the strip updates and the toast reads Paid X. Y remaining. from field labels",
+    "Hubs on non-scope types show tabs, no sidebar"
+  ],
+  "verification": [
+    "cd web && CI=true pnpm exec vue-tsc -b && CI=true pnpm exec vitest run",
+    "go build ./... && go test ./internal/server"
+  ],
+  "blocked_reason": null,
+  "findings": "Verified: vue-tsc -b clean; vitest all pass (99 files); go build ./... ok; go test ./internal/server ok (DB tests skip without ATHENA_TEST_DATABASE_URL). No new RPC. Not browser-tested: the verify step/harness must check the hub, sidebars, 375/768/1280/1440 light+dark.\nShipped: routePaths related segment (/view/<type>/<id>/<related>; useDeskRoute.relatedRoute); useViewScope loaded/hubActive/hubId/hubMove/enterHub/leaveHub (hub never stores the pick; explicit switcher pick in a hub sets hubMove, App moves the route or leaves for All); components/hub/hubModel.ts (relatedTypes, hubTypeNames, linksTo, linkedTargets, scopeCandidates, tabTypes, creatableLinks, linkFilter, summaryStrip, recordStrip, countOverdue, planType, effectSentence, sumPoints); components/shell/HubSidebar.vue (desktop inline with SidebarEdge, tablet overlay at left-12, Up/Down/Escape); AppSidebar gets filtered types and lists from App (primaryViewTypes/primaryLists), primary collapses to the rail on hub open and restores sidebarOverride on leave; BottomNav hubTypes/hubActiveType/hubType; pages/RecordHubPage.vue chosen in PageSwitch (kind 'scope' for scope type, 'tabs' for types others link to); RecordsPage new props fixedFilter, prefill, newDisabledReason and emit 'written' from afterWrite; ScopeSection lists only linked-to types plus current.\nStrip: AggregateRecords counts drafts and cancelled, so the hub passes doc.docstate == 1 when the plan type is submittable. Overdue counted from one ListRecords page of 200 only when complete.\nDeviations to know: no chooser or localStorage memory for several link fields (scope hubs fill all scope links via scopePrefill; tab hubs use the first link field; tab list filter ORs all link fields); no overview chart or activity feed (only the strip and a 'Just now' effect line); related rows open in a local form inside the hub, not bookmarkable; child types without a Link field get no tab; saved lists of hub types are hidden from the primary sidebar and not shown in the hub sidebar; effect toast is in addition to RecordActions' own toast. Genericness guard (FEAT-003) must cover hubModel.ts, HubSidebar.vue, RecordHubPage.vue (no industry words; hubModel test fixtures use neutral names). Docs for ADR-0039 etc. still FEAT-003."
+}

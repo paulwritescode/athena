@@ -1,0 +1,22 @@
+{
+  "id": "FEAT-004",
+  "type": "docs",
+  "description": "Docs, ADR and changelog in the same change. Depends on FEAT-003.",
+  "status": "completed",
+  "steps": [
+    "New docs/decisions/adr-0043-bench-layout-workspace-login-and-wizard.md from adr-template.md, Status Proposed: bench layout, dedicated login, stored password, separate administrator password (amends ADR-0018 through this ADR only; do not edit the ADR-0018 body), athena new reuse, local host names, no channels. Link ADR-0042 and ADR-0004.",
+    "docs/decisions/decision-log.md: ADR-0043 row Proposed and an amendment note on the ADR-0018 row; add open questions Q-MOD, Q-LINUX, Q-HOST, Q-ADMIN, Q-SAVE, Q-LOGS; docs/README.md entries.",
+    "AGENTS.md runtime bullet and the ADR-0018 mention; README quick start; docs/guides/getting-started.md (from-source install per OS with Planned one-liners, the wizard, hosts, one line that release channels are a later decision); docs/guides/cli-and-ai.md (flags, stdin order, safe classes, never --yes for drop); CHANGELOG Unreleased.",
+    "Keep wording to Proposed; do not claim production readiness."
+  ],
+  "acceptance_criteria": [
+    "Docs describe only what the code does and mark proposals Proposed",
+    "README and help agree"
+  ],
+  "verification": [
+    "go test ./cmd/athena -run 'Readme|Help|Completion'",
+    "go test ./internal/server -run Terms"
+  ],
+  "blocked_reason": null,
+  "findings": "Done in commit ec1ed91 (docs only). Added ADR-0043 (Proposed), decision log row plus ADR-0018 amendment note, open questions Q-MOD Q-LINUX Q-HOST Q-ADMIN Q-SAVE Q-LOGS (FEAT-005 must NOT add Q-MOD again, only link its plan), docs/README entry, AGENTS.md runtime and ADR-0018 mentions, README quick start and init row, getting-started quick path section, cli-and-ai flags and safe classes, CHANGELOG. Verified before commit: go test ./cmd/athena -run 'Readme|Help|Completion' ok; the Terms test is named TestOldVocabularyIsGoneOutsideLegacyFiles (-run Terms matches nothing) and passes. No database checks needed. Note: main has a different ADR-0043 (low-glare palette, other workflow); on merge the wizard ADR number and its links will clash and one must be renumbered. README clone URL github.com/paulwritescode/athena-erp is from the plan, unverified. Older getting-started sections 5 and 6 still describe the --user form."
+}

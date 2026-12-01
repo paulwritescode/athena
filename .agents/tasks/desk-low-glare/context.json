@@ -1,0 +1,33 @@
+{
+  "project_type": "Go server with embedded Vue 3 + TypeScript + Vite desk in web/ (shadcn-vue, Tailwind v4)",
+  "language": "TypeScript (web), Go",
+  "build_system": "pnpm only (CI=true pnpm install), Vite; typecheck with vue-tsc -b",
+  "test_framework": "vitest (web/src/**/*.test.ts); browser harness .agents/bin/browser via .agents/bin/suite",
+  "build_command": "cd /Users/iampaulking/projects/duchess/athena-erp/.worktrees/desk-low-glare/web && pnpm exec vue-tsc -b",
+  "test_command": "cd /Users/iampaulking/projects/duchess/athena-erp/.worktrees/desk-low-glare/web && pnpm test",
+  "verification_instructions": "vue-tsc -b clean, pnpm test passes, then the browser harness on the event sample and the workshop fixture in light and dark at 375/768/1280/1440 with screenshots opened. Read plan.md in this folder for the contrast report and the design resolutions.",
+  "snapshot_or_generated_files": null,
+  "environment_constraints": "Work only in /Users/iampaulking/projects/duchess/athena-erp/.worktrees/desk-low-glare (relative paths land in the parent workspace). Never push. Do not touch the main checkout's uncommitted files. Unlayered button{font:inherit} beats Tailwind font size on buttons: put text classes on inner spans. Tailwind needs literal class names. CLI redesign runs in .worktrees/cli-redesign; on docs conflict keep both.",
+  "contribution_requirements": "AGENTS.md and .kiro/steering/athena-design.md: semantic tokens only in components, Sonner toasts, hairlines not shadows, update docs and CHANGELOG, decision Proposed with ADR. Conventional Commits, subject only, no commas, no colons beyond the type prefix.",
+  "key_patterns": "theme.css owns tokens; style.css has @theme radius/shadow mapping and the corner-shape @supports block; tokens.test.ts is the structural colour guard using @vue/compiler-sfc; appearance.test.ts pins .preview-light to light tokens; presets set data-accent and only --primary*, --sidebar-primary*, --ring, --chart-*.",
+  "relevant_files": [
+    "web/src/theme.css",
+    "web/src/style.css",
+    "web/src/appearance.ts",
+    "web/src/appearance.test.ts",
+    "web/src/tokens.test.ts",
+    "web/src/components/ui/**",
+    "web/src/components/DataTable.vue",
+    "web/src/components/records/RecordContext.vue",
+    "web/src/components/records/RecordHoverCard.vue",
+    "web/src/components/shell/AppSidebar.vue",
+    "web/src/components/shell/HubSidebar.vue",
+    "web/src/components/shell/BottomNav.vue",
+    "web/src/pages/LabelsPage.vue",
+    "docs/design/*.md",
+    ".kiro/steering/athena-design.md",
+    "docs/decisions/decision-log.md",
+    "CHANGELOG.md"
+  ],
+  "directory_structure": "web/src (theme.css, style.css, components/{ui,shell,records,hub,settings}, pages), docs/design, docs/decisions, .agents/bin/browser harness, .agents/tasks/desk-low-glare (plan, features)"
+}

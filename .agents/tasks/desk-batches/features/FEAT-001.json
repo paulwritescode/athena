@@ -1,0 +1,29 @@
+{
+  "id": "FEAT-001",
+  "type": "feat",
+  "description": "Batch 1: the scope control moves from the sidebar and bottom nav to a labelled header chip left of the bell (40 px Viewing strip on phones), with a page filter chip, recent 3, Ctrl/Cmd+Shift+K, ADR-0040 amending ADR-0036 and ADR-0039. Independent of FEAT-002 and later features but built first. Follows plan.md items 1-4.",
+  "status": "completed",
+  "steps": [
+    "Add --control-edge to web/src/theme.css (light and dark, 3:1 on the header) and recent (3 ids per user) to web/src/composables/useViewScope.ts with tests in useViewScope.test.ts.",
+    "Create web/src/components/shell/ScopeChip.vue (header pill, Popover+Command, recent 3, All, lock cue in a hub, phone strip and BottomDrawer sheet) and ScopeFilterChip.vue; delete ScopeSwitcher.vue. Text classes on inner spans.",
+    "DeskTopBar.vue: chip before NotificationsPopover at >=640 px, strip under the header below 640 px; update DeskTopBar.test.ts.",
+    "AppSidebar.vue: remove import (line 14), <ScopeSwitcher> (line 209) and the 'Shared' hint (line 121); mute shared counts with aria-label. BottomNav.vue: remove scope destination, scopeOpen, pickScope and the drawer. Keep hubMove working from the chip (useHubShell.ts, App.vue): another record opens its hub, All goes to the scope type list.",
+    "Add ScopeFilterChip with 'Not narrowed by {label}: showing all N' to RecordsPage.vue, HomePage.vue and ReportsPage.vue headers; add palette commands and Ctrl/Cmd+Shift+K (CommandPalette.vue, App.vue, shortcuts.ts); add phrases to web/src/copy/glossary.ts; no 'Scope' word in View mode.",
+    "Docs: new docs/decisions/adr-0040-*.md (Proposed) from adr-template.md; amend ADR-0036 and ADR-0039; docs/design/athena-desk-philosophy.md, athena-design-system.md section 15, decision-log.md, docs/README.md, AGENTS.md View scope paragraph, README.md.",
+    "Start the harness: copy .agents/tasks/record-hub-hover/harness.js from the worktree to /Users/iampaulking/projects/duchess/athena-erp/.agents/tasks/desk-batches/harness.js and add a Batch 1 section (chip visible in dark with 3:1 contrast, page filter chip, hub lock cue, 375/768/1280/1440 both themes). Commit code and docs with Conventional Commit subjects."
+  ],
+  "acceptance_criteria": [
+    "The scope control exists only in the header chip (and phone strip); no ScopeSwitcher references remain.",
+    "Closed chip reads '{Label}: All'; View mode never says 'Scope'.",
+    "Popover is keyboard operable and lists recent 3.",
+    "Hub keeps the chip with a lock cue and ADR-0040 is Proposed.",
+    "genericNames.test.ts stays green."
+  ],
+  "verification": [
+    "pnpm --dir web exec vue-tsc -b",
+    "CI=true pnpm --dir web run test",
+    "Browser harness Batch 1 section (.agents/bin/suite -- .agents/bin/browser /Users/iampaulking/projects/duchess/athena-erp/.agents/tasks/desk-batches/harness.js --shots /Users/iampaulking/projects/duchess/athena-erp/.agents/tasks/desk-batches/shots); open the screenshots"
+  ],
+  "blocked_reason": null,
+  "findings": "Commits 18cebca (web) and fc8ab97 (docs) on desk-scope-chip-realtime-tables. Ran: pnpm --dir web exec vue-tsc -b (clean); CI=true pnpm --dir web run test (107 files, 1002 passed; setupPage.test.ts timed out once under load and passed on rerun); go test ./internal/server -run TestOldVocabularyIsGoneOutsideLegacyFiles (ok); browser harness .agents/bin/suite -- .agents/bin/browser desk-batches/harness.js --shots desk-batches/shots (BROWSER PASS, PAGE_ERRORS 0, event sample and workshop fixture). Chip outline contrast measured on the header: 3.98:1 light, 4.72:1 dark. Screenshots opened: closed chip light/dark 375/768/1440, popover with Recent, page chips (Showing X only and Not narrowed by X: showing all N), hub lock cue dark 1280 and 375, phone strip and sheet. After the harness run the chip words changed from 'All client' to 'All clients' (pluralScope from dataTableSearch.ts); vitest covers it, the harness was not rerun for that word change. For later steps: harness.js now lives at desk-batches/harness.js with a batch1(ws, scopeType, recordId, listType, sharedType) section; page loads there are paced 2.5 s because the per-session writes_per_minute limit (60) counts page heartbeats and returned 429s; closeWorkspace navigates to about:blank before killing the server (otherwise ERR_CONNECTION_REFUSED page errors). useViewScope now exposes recent, recentChoices, typeLabel (set in App.vue from the library) and pickerOpen (palette, Ctrl/Cmd+Shift+K and ScopeFilterChip open it). Selectors: [data-scope-chip] (>=640), [data-scope-strip] (<640), [data-scope-filter]. Not changed: HubSidebar back label still says 'All client' (App.vue scopeTypeLabel.toLowerCase(), pre-existing). On the scope type's own list the page chip reads 'Not narrowed by X: showing all N' because that type is unfiltered (scope_reach self). Phone record lists still show blank On hand/Available labels (FEAT-005)."
+}

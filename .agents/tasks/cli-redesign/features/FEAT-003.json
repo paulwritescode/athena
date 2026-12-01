@@ -1,0 +1,29 @@
+{
+  "id": "FEAT-003",
+  "type": "feat",
+  "description": "Slices 3 and 4: bare migrate and migrate --all, run reads server.addr, athena stop through the lock pid, serve and ATHENA_DATABASE_URL deprecation warnings, testdb server-login fallback, Makefile run/stop/restart removed with a pointer message, .env.example and .gitignore, delete scripts/stop-athena.sh, e2e script DSN lookup, doctor checks. Plan items 4 and 5. Depends on FEAT-002.",
+  "status": "completed",
+  "steps": [
+    "Read /Users/iampaulking/projects/duchess/athena-erp/.agents/tasks/cli-redesign/plan.md (hard constraints, decisions, the matching Ordered plan items and the Digest) FIRST; it decides every design choice. Then:",
+    "Edit cmd/athena/migrate.go (bare means up, --all stops at first failure, migrationTarget deprecation and ignore warnings), cmd/athena/main.go (run uses server.addr, serve warning, registry), add cmd/athena/stop.go.",
+    "Edit internal/testdb/testdb.go with the init() fallback via workspace.TestServerURL() (leaf package if an import cycle appears) and the new skip message.",
+    "Edit Makefile: remove run, stop, restart behavior (keep targets that print the pointer and exit 1), remove .env.local sourcing and the ATHENA_DATABASE_URL check from test, update telemetry message; rewrite .env.example; add /workspaces/ to .gitignore; git rm scripts/stop-athena.sh; update scripts/e2e-cli.sh and e2e-install.sh DSN lookup.",
+    "Write tests listed in plan item 4; update docs/guides/operations-reference.md; commit 'feat(cli): add bare migrate and stop and remove make run'.",
+    "Plan item 5: add the doctor checks to cmd/athena/doctor.go with tests; commit 'feat(cli): extend doctor with home and permission checks'."
+  ],
+  "acceptance_criteria": [
+    "athena migrate equals migrate up; migrate --all stops at the first failing Workspace and exits non-zero",
+    "athena stop ends a server through the lock pid and says it is not running otherwise",
+    "make run, make stop and make restart print a one-line pointer and exit 1; make -n test has no .env.local or ATHENA_DATABASE_URL",
+    "deprecation warnings appear for serve and for ATHENA_DATABASE_URL, which is ignored when a Workspace resolves",
+    "doctor reports mode, legacy-name, gitignore and ID checks without printing a secret"
+  ],
+  "verification": [
+    "go vet ./... && go build ./...",
+    "go test ./internal/workspace ./cmd/athena",
+    "make -n run; make -n test",
+    "make test (or confirm the skip message when no server login)"
+  ],
+  "blocked_reason": null,
+  "findings": "Commits: 9dbfbd2 feat(cli) add bare migrate and stop and remove make run; next commit feat(cli) extend doctor with home and permission checks (see git log).\nVerified: go vet ./... and go build ./... ok; make test exit 0 (all Go packages plus Vitest) with the DB tests running through the home server login; go test ./internal/server -run OldVocabulary ok; make -n run prints the pointer, make -n test has no .env.local or ATHENA_DATABASE_URL; GOOS=windows build errors only in lock.go.\nFor later steps:\n- internal/testdb init() sets ATHENA_TEST_DATABASE_URL from workspace.TestServerURL() (read-only Locate from cwd with the real HOME, then ServerURLFor; adds parseTime=true). On this machine that is the ~/athena server, so every DB test now RUNS (make test takes ~25 min wall, internal/auth alone 12 min). Tests create only test_athena_* (and fixed test_f5_* style) databases; nothing writes ~/athena. I dropped three leftover test_* databases made by my own killed runs (test_f5_sample_002 and two test_athena_athena_*). Foreign leftovers test_b2a_tables, test_b9b_review, test_athena_57644e4a384a4aff were left alone.\n- cmd/athena TestMain: when ATHENA_LOCK_HELPER=1 it runs m.Run first, before swapping HOME, so a re-exec child shares the parent's lock path (stop_test.go TestStopHolderProcess).\n- migrate: bare or leading-flag args mean up; --all (up only) lists with workspace.ListWorkspaces, uses migrationTarget(slug) per Workspace, prints '<slug>:' then lines, returns '<slug>: <err>' at the first failure; --json gives [{workspace,migrations}]. migrationTarget prints both ATHENA_DATABASE_URL warnings on os.Stderr.\n- run: --addr default is empty; configuredAddr(p) reads server.addr through LoadConfig (ATHENA_ADDR, env files, YAML, clone .env), default 127.0.0.1:3000. doctor --addr still defaults to 127.0.0.1:3000 (not config-aware).\n- stop: stopCommand with injectable stopTimeout and stopPoll vars; help uses the out writer (isHelpArg).\n- doctor: 12 checks (mariadb migrations realtime disk port frontend home env-files gitignore identity lock env-vars). New export server.WorkspaceIdentity. doctor_home_test.go uses useFixture (unreachable DB, so the command exits non-zero there; tests read report lines).\n- Makefile: run/stop/restart print 'make X was removed; use ...' and exit 1; the run pointer mentions 'athena build' which slice 6a adds. README commands table and Make targets rows and operations-reference 'Run from the repository root' section were updated. Still for slice 7: getting-started, cli-and-ai, AGENTS.md runtime and tests bullets, CHANGELOG, decision-log, architecture docs, web ATHENA_DATABASE_URL strings.\n- Scripts: e2e-cli.sh and e2e-install.sh now read ATHENA_SERVER_URL (never printed) from $REAL_HOME/athena/.env.local or $ROOT/workspaces/.env.local when ATHENA_TEST_DATABASE_URL is unset (REAL_HOME captured before HOME is replaced). They still call 'init <dir>' and check .env.local/ATHENA_SERVER_URL in e2e-install; slice 8 must update them to the new init and .env layout. e2e scripts were not run in this FEAT."
+}

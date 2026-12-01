@@ -1,0 +1,20 @@
+{
+  "id": "FEAT-005",
+  "type": "docs",
+  "description": "Module rename plan, written only, never performed. Depends on FEAT-004.",
+  "status": "completed",
+  "steps": [
+    "Copy /Users/iampaulking/projects/duchess/athena-erp/.agents/tasks/athena-init-wizard/module-rename-plan.md to docs/architecture/module-rename-plan.md, add it to docs/README.md and the decision log as open question Q-MOD.",
+    "Do not edit go.mod, any import, any proto or gen/."
+  ],
+  "acceptance_criteria": [
+    "Only docs files changed in this feature",
+    "go.mod still says module athena-erp"
+  ],
+  "verification": [
+    "go build ./...",
+    "git diff --stat HEAD~1 shows only docs files"
+  ],
+  "blocked_reason": null,
+  "findings": "Plan copied to docs/architecture/module-rename-plan.md, linked in docs/README.md; Q-MOD already existed in the decision log and now links the plan. go.mod unchanged. go build ./... passed. No database checks needed."
+}

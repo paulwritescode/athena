@@ -1,0 +1,13 @@
+{
+  "task_id": "task-athena-init-wizard",
+  "task_description": "athena init wizard: bench layout, per-Workspace database login, administrator password, local host names, docs, module rename plan (written only)",
+  "status": "completed",
+  "feature_order": [
+    "FEAT-001",
+    "FEAT-002",
+    "FEAT-003",
+    "FEAT-004",
+    "FEAT-005"
+  ],
+  "blocked_reason": null
+}

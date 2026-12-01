@@ -1,0 +1,28 @@
+{
+  "id": "FEAT-002",
+  "type": "feat",
+  "description": "Slice 2: layered configuration (closed key catalog, source tracking, masking), athena config list|get|set|unset|migrate, athena init writes ./workspaces with a 0600 .env (ATHENA_DB_PASSWORD) and YAML host/port/user, --password-stdin, shared ServerURL builder for new/run/migrate/doctor, secrets.dir default <workspace>/secrets. Plan item 3. Depends on FEAT-001.",
+  "status": "completed",
+  "steps": [
+    "Read /Users/iampaulking/projects/duchess/athena-erp/.agents/tasks/cli-redesign/plan.md (hard constraints, decisions, the matching Ordered plan items and the Digest) FIRST; it decides every design choice. Then:",
+    "Add internal/workspace/config.go: catalog, loader returning value+source with the report 4.5 precedence, ServerURL builder (MariaDB parts, legacy ATHENA_SERVER_URL wins at its level), LoadEnv reading .env.local then .env.",
+    "Extend Home and Manifest with optional server.addr and database.host|port|user; rewrite InitHome to an options struct (remove the old form and fix callers and tests); update initCommand (default ./workspaces, --password-stdin) and make newCommand and resolveWorkspace use ServerURL.",
+    "Add cmd/athena/config.go with list [--sources] [--json], get [--reveal], set [--global] (secrets from stdin or prompt only, refuse as argument), unset, migrate [--dry-run]; register with usage and examples.",
+    "Apply secrets.dir default <workspace>/secrets in secrets.go, inbox.go, rsvp.go and internal/server/public.go; update the help wording; warn via send_message if a code check enforces 'outside the Workspace'.",
+    "Write internal/workspace/config_test.go and cmd/athena/config_test.go as listed in plan item 3; update docs/guides/cli-and-ai.md safe-command classes and README; commit 'feat(cli): layer configuration and add athena config'."
+  ],
+  "acceptance_criteria": [
+    "Precedence matrix test passes for every level and a legacy ATHENA_SERVER_URL-only home resolves exactly as before",
+    "config list and config list --json contain no fixture secret; set of a secret from stdin writes mode 0600; a secret as an argument is refused",
+    "YAML comments survive config set",
+    "init writes a 0600 .env and no password in YAML; config migrate --dry-run writes nothing",
+    "help and README tests pass"
+  ],
+  "verification": [
+    "go vet ./... && go build ./...",
+    "go test ./internal/workspace ./cmd/athena",
+    "go test ./internal/server -run Terms"
+  ],
+  "blocked_reason": null,
+  "findings": "Commit: feat(cli) layer configuration and add athena config (see git log).\nVerified: go vet, go build, go test ./internal/workspace ./cmd/athena ok; go test ./internal/server -run OldVocabulary ok; GOOS=windows build errors only in lock.go. MariaDB tests skipped (ATHENA_TEST_DATABASE_URL unset). No env file read.\nFor later steps:\n- workspace API: LoadConfig(ConfigOptions{Home,Workspace,Flags,Env}), Config.Get/List/LegacyServerURL/ServerURL(driver), ServerURLFor(driver,home,wsRoot), SetKey/UnsetKey(SetTarget), NewSetTarget, ValidateValue, ReadEnvFile, QuoteEnv, InitHome(InitOptions), Level consts, Catalog. Flags map is keyed by catalog name (run --addr should pass KeyServerAddr in slice 3; run does not read server.addr yet).\n- Precedence: a database part overrides a legacy ATHENA_SERVER_URL only when its layer ranks above the URL's layer (defaults never override); URL-only homes return the URL string untouched. Root clone .env supplies only server.addr, files.dir, telemetry.endpoint.\n- cmd: config.go (configCommandIO with injectable tty and stdin), resolveKeyDir(slug, flag) used by secrets rotate, inbox ingest and rsvp link; findConfigTarget(slug, readOnly, homeOnly, quiet). runCommand copies secrets.dir into ATHENA_SECRETS_DIR for the server; internal/server/public.go defaults to <Workspace.Root>/secrets. No code check enforced 'outside the Workspace' (help text only), so no warning was needed.\n- migrationTarget still reads ATHENA_DATABASE_URL (slice 3 adds the deprecation). doctor and migrate use it through resolveWorkspace, so they use the layered ServerURL. status uses ServerURLFor too.\n- Tests: newTestHome writes a legacy .env.local for postgres; initHomeFromDSN(t,dir,dsn) in shared_test.go replaces the old InitHome(dir,dsn) calls. cmd config_test uses isolateHome.\n- Not done: init itself is untested end to end (it pings a real server); the init file output is covered by TestInitHomeKeepsThePasswordOutOfYAML. Docs not yet updated: getting-started, operations-reference, AGENTS.md tests line, CHANGELOG, decision-log (later slices). README and cli-and-ai updated. Workspace .env.example/README templates reworded.\n- Note: -run Terms matches nothing; use -run OldVocabulary."
+}

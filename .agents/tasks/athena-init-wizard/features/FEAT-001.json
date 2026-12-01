@@ -1,0 +1,25 @@
+{
+  "id": "FEAT-001",
+  "type": "feat",
+  "description": "Bench layout and database provisioning core in internal/workspace. Decisions are in plan.md (Decisions 4 and Other decisions).",
+  "status": "completed",
+  "steps": [
+    "Add Home.Layout and WorkspacesDir(home) in workspace.go; route ListWorkspaces, ResolveInHome, Create, workspaceFolder and MarkCurrentIfFirst through it; older homes unchanged.",
+    "Add InitBench (creates workspaces/ packs/ extensions/ secrets/ backups/ logs/ with short READMEs, athena-home.yaml with layout: bench, .env 0600, .gitignore) beside InitHome.",
+    "Add ServerConfig.Host and catalog keys server.host, provision.user, provision.password (secret) in config.go with ValidateValue.",
+    "New provision.go: LoginName(slug) (a_<slug>, 32 char cap with hash suffix), NewPassword (crypto/rand), Provision (CREATE USER without IF NOT EXISTS, GRANT ALL on the escaped database only, loopback hosts), DropLogin (refuses a name that is not LoginName(slug)).",
+    "Change Create so the admin connection creates the database and writes athena_workspace, and the Workspace login and password go to staging .env and athena.yaml database.user before the staging folder moves into place; a retry reuses the staging password.",
+    "Tests in provision_test.go, workspace_test.go, config_test.go, locate_test.go: name derivation and collisions, grant string escapes underscore, no *.*, older layout still resolves, symlinked workspaces dir, retry."
+  ],
+  "acceptance_criteria": [
+    "go test ./internal/workspace passes",
+    "A bench home lists and resolves Workspaces in workspaces/<slug>; an older home resolves as before",
+    "No test touches ~/athena"
+  ],
+  "verification": [
+    "go vet ./...",
+    "go test ./internal/workspace ./cmd/athena"
+  ],
+  "blocked_reason": null,
+  "findings": "Done. MariaDB tests were skipped: no admin login (root over socket is denied, ATHENA_TEST_DATABASE_URL unset); TestCreateProvisioned skips without it and was not run against a server. Provision/DropLogin statements are tested with a recording sql driver. API for FEAT-002: workspace.InitBench(InitOptions); workspace.CreateProvisioned(ctx, home, name, adminURL, coreVersion, ProvisionOptions{UserHost, BeforeMove(ctx, workspaceServerURL, manifest)}) - BeforeMove is where FEAT-002 runs store.Up and EnsureRoot with the Workspace login before the folder moves; Create is unchanged (legacy/--use-home-login). workspace.LoginName(slug), NewPassword(), UserHosts(serverHost, override), Provision(ctx, adminDB, slug, hosts, password, retry), DropLogin(ctx, adminDB, slug, user, hosts), WorkspacesDir(home), LayoutBench, ServerConfig.Host, keys KeyServerHost/KeyProvisionUser/KeyProvisionPass (ATHENA_HOST, ATHENA_PROVISION_USER, ATHENA_PROVISION_PASSWORD). Deviations: login name over 32 chars keeps 21 slug chars + _ + 8 hex (plan said 23, which gives 34); Provision builds CREATE USER text itself and only accepts the [A-Za-z0-9_-]{16,128} password alphabet; passwords are redacted from errors. InitBench writes .env as a comment only (no server password) and .gitignore also lists secrets/ backups/ logs/. Home has no provision struct; provision.user is read through the config catalog. Not done here (FEAT-002): bench default backup dir <home>/backups/<slug>, dropConfirmWord. ResolveInHome walk loop now also stops at the filesystem root."
+}

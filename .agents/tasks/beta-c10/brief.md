@@ -10,7 +10,7 @@ Acceptance→slice mapping (every G15 line covered):
 - 15.2 provider inbox (HMAC key window, dedupe, evidence, Operation_ID mapping, secrets for keys) → slice 2.
 - 15.3 Property 26 (provider event verification) → slice 3.
 - 15.4 attachments/search/comments/import (+ store Search dialect, abandoned-upload job) → slice 4. Attachments reuse B9 Image storage per the beta C10 line (not files/path.go blob rules unless B9 sits on them — verify and say which).
-- 15.5 integrations.proto + server + gate + CLI inbox/attachments + RecordsPage attachments/comments → slice 5. GATE: do NOT touch RecordsPage.vue until master says GO (another lane works nearby Desk code; backend + CLI first).
+- 15.5 integrations.proto + server + gate + CLI inbox/attachments + RecordsPage attachments/comments → slice 5. GATE: do NOT touch RecordsPage.vue until master says GO (another lane works nearby Desk code; backend + CLI first). CHECKLIST: when the inbox/attachments/search/import/export commands land, revert the README planned-prose line (F7 reword, 2026-11-24 ruling) back to command syntax so the F7 README-agreement test keeps passing.
 - 15.6 docs → slice 6 with the checkpoint (generate stable, full suite, typecheck/build, browser pass of inbox/attachments in both themes).
 
 Slices, each merging on its own (report after each with say master "C10 SLICE n: PASS or BLOCKED <one line>"; one worker, sequential; rebase on main before reporting PASS):

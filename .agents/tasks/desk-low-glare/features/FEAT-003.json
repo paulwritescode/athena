@@ -1,0 +1,26 @@
+{
+  "id": "FEAT-003",
+  "type": "refactor",
+  "description": "Geometry and shadow sweep plus the guard test. Every component uses the radius tokens, hairline borders, flat resting surfaces, and shadows only on floating layers. Depends on FEAT-001.",
+  "status": "completed",
+  "steps": [
+    "Replace every rounded-sm|md|lg|xl|2xl|3xl|4xl|rounded-[var(--radius...)] and rounded-[calc(...)] with rounded-card, rounded-control, rounded-badge, rounded-checkbox or rounded-pill using the mapping in plan.md resolution 4, across web/src/components/ui/** (button, input, textarea, select, native-select, dropdown-menu, context-menu, popover, hover-card, tooltip, dialog, alert-dialog, sheet, drawer, card, badge, checkbox, tabs, switch, table, sidebar, command, input-group, toggle, toggle-group, calendar, pagination, progress, skeleton, sonner), app components, shell and pages (find with search, quoted globs).",
+    "Rewrite every border-radius: var(--radius-*) in web/src/style.css to the radius tokens, delete the temporary aliases from FEAT-001, delete --radius and --corner-g2/g3; checkbox leaves the corner-shape: round list; sidebar-inset, dialog, sheet, drawer content use --radius-card.",
+    "Remove every shadow-sm|md|lg|xl and arbitrary shadow utility and box-shadow in web/src and in shadcn components except floating layers, which use shadow-popover; sheet, drawer and dialog content keep shadow-popover; inputs, buttons, cards, tabs, switches use hairline only. Replace focus glows with outline rings. Replace shadow-[inset_2px_0_0_var(--primary)] and the sidebar ring shadows with border or outline.",
+    "Secondary and outline buttons: surface-primary with hairline; inputs and selects: surface-subtle fill on white cards, hover/focus border-strong; table headers, toolbars, summary footers: surface-subtle; placeholders use placeholder:text-placeholder; pill controls use rounded-pill.",
+    "Extend web/src/tokens.test.ts with the guard: fails on box-shadow or shadow-* other than --shadow-popover and --shadow-none in .vue, .ts and .css (excluding theme.css token definitions), on hex or rgb colours in components (existing check), and on rounded-* classes or border-radius values outside the radius tokens (allow 0, 50%, inherit, rounded-none, rounded-full is replaced by rounded-pill). Add fixtures that prove each rule trips."
+  ],
+  "acceptance_criteria": [
+    "no old radius scale remains",
+    "no box-shadow other than --shadow-popover or --shadow-none",
+    "checkboxes are squircles",
+    "guard test passes and fails on fixtures",
+    "vue-tsc -b and vitest pass"
+  ],
+  "verification": [
+    "cd /Users/iampaulking/projects/duchess/athena-erp/.worktrees/desk-low-glare/web && pnpm exec vue-tsc -b",
+    "cd /Users/iampaulking/projects/duchess/athena-erp/.worktrees/desk-low-glare/web && pnpm test"
+  ],
+  "blocked_reason": null,
+  "findings": "Swept web/src: rounded-* now only card|control|badge|checkbox|pill|none|[inherit]; temporary radius aliases, --radius and --app-shadow deleted; style.css border-radius uses radius tokens. Shadows: shadow-popover only on floating layers (dialog, alert-dialog, sheet, drawer, popover, hover-card, menus, select, BottomNav, HubSidebar, DataTable bulk bar); card/button/input/switch/tabs flat; ring-1 cards became border border-border; focus rings and aria-invalid rings became outline-2 outline-offset-2 outline-solid (outline-ring or outline-destructive); avatar rings became outlines; pinned-column and mode-switch shadows removed (outline hairline on selected mode). Inputs/textarea/selects: bg-secondary + border-border, hover/focus border-border-strong (new @theme --color-border-strong); outline/secondary buttons bg-card; placeholder:text-placeholder; sticky thead th uses var(--secondary). Checkbox is rounded-checkbox and never in the corner-shape round list. Guard: tokens.test.ts 'geometry and elevation guard' (checkGeometry, text scan of .vue/.ts/.css, theme.css exempt for shadows; bare 'rounded' not checked; flags ring utilities too) with fail and pass fixtures. Notes for later steps: dark --context-card-shadow already shadow-none. Pre-existing oddity in style.css: .record-choice.chosen{background:var(--border)eef}. setupPage.test.ts is timing-flaky under full-suite load (passes alone). vue-tsc clean and vitest 1071 passed. Not browser-checked: visual pass is FEAT-005."
+}
