@@ -51,6 +51,6 @@ All notable changes to Athena are recorded here. The format follows [Keep a Chan
 ### Deprecated
 - `athena serve`, `ATHENA_DATABASE_URL` (removed in two releases) and the `.env.local` server login (`athena config migrate` converts it).
 ### Fixed
-- `athena drop` refuses a database whose Workspace ID differs from `athena.yaml` and asks for the server host when the manifest points at another server; `athena restore` refuses dump files with USE, CONNECT, SOURCE or CREATE, DROP or ALTER DATABASE statements; the e2e scripts keep the database password out of argv and child environments.
+- `athena drop` refuses a database whose Workspace ID differs from `athena.yaml` and asks for the server address (host:port) when the manifest points at another server; `athena restore` refuses dump files with USE, CONNECT, SOURCE, a DELIMITER other than ; or ;; or CREATE, DROP or ALTER DATABASE statements; the e2e scripts keep the database password out of argv and child environments.
 - Emails without a domain dot are rejected on the server.
 - A stopped database no longer shows "Server unreachable" on the sign-in page.

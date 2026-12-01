@@ -36,6 +36,8 @@ func TestScanDumpRefusesDatabaseSwitching(t *testing.T) {
 		"conditional comment": "/*!50000 USE other_db */;\n",
 		"client use command":  "\\u other_db\n",
 		"client shell":        "\\! rm -rf /\n",
+		"use after delimiter": "DELIMITER //\nUSE other_db//\n",
+		"bare delimiter":      "DELIMITER\nUSE other_db;\n",
 		"unterminated string": "INSERT INTO t VALUES ('abc;\n",
 		"unterminated block":  "/* never closed\n",
 	} {

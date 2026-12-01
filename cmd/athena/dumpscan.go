@@ -39,6 +39,21 @@ func scanDumpForSwitching(r io.Reader) error {
 	refuse := func(what string) error {
 		return fmt.Errorf("line %d holds %s, which would act outside the workspace database", line, what)
 	}
+	// delimActive is set while reading the rest of a DELIMITER line; only
+	// ; and ;; are accepted, because any other terminator hides the next
+	// statement's first word from this scan.
+	delimActive := false
+	var delimArg []byte
+	finishDelim := func() error {
+		delimActive = false
+		a := string(delimArg)
+		delimArg = delimArg[:0]
+		first, prev, prev2 = "", "", ""
+		if a != ";" && a != ";;" {
+			return refuse("a DELIMITER other than ; or ;;")
+		}
+		return nil
+	}
 	endWord := func() error {
 		if len(word) == 0 {
 			return nil
@@ -50,6 +65,9 @@ func scanDumpForSwitching(r io.Reader) error {
 			switch w {
 			case "USE", "CONNECT", "SOURCE":
 				return refuse("a " + w + " statement")
+			case "DELIMITER":
+				delimActive = true
+				return nil
 			}
 		}
 		if w == "DATABASE" || w == "SCHEMA" {
@@ -73,7 +91,13 @@ func scanDumpForSwitching(r io.Reader) error {
 				if state == single || state == double || state == backtick || state == blockComment {
 					return errors.New("the file ends inside a quoted string or comment; refusing")
 				}
-				return endWord()
+				if err := endWord(); err != nil {
+					return err
+				}
+				if delimActive {
+					return finishDelim()
+				}
+				return nil
 			}
 			return err
 		}
@@ -107,11 +131,27 @@ func scanDumpForSwitching(r io.Reader) error {
 			}
 		default:
 			if isWordByte(c) {
+				if delimActive {
+					delimArg = append(delimArg, c)
+					continue
+				}
 				word = append(word, c)
 				continue
 			}
 			if err := endWord(); err != nil {
 				return err
+			}
+			if delimActive {
+				switch c {
+				case '\n':
+					if err := finishDelim(); err != nil {
+						return err
+					}
+				case ' ', '\t', '\r':
+				default:
+					delimArg = append(delimArg, c)
+				}
+				continue
 			}
 			switch c {
 			case '\'':
