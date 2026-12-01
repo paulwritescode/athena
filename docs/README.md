@@ -15,7 +15,7 @@ This directory describes the product and the system as it exists and as decision
 - [Bruno API checks](testing/bruno.md) — black-box ConnectRPC smoke tests, local execution and CLI usage.
 - [Getting started](guides/getting-started.md) — requirements, install on macOS, Linux and Windows (WSL2), MariaDB setup, first home and Workspace, the root `administrator` password, backups, troubleshooting.
 - [The command line, and driving Athena with an AI agent](guides/cli-and-ai.md) — commands by task, a prompt template, example prompts, what an agent must never do and how to verify its work.
-- [Operations and CLI reference notes](guides/operations-reference.md) — `make run`, telemetry, tests, limits and long CLI notes moved out of the README.
+- [Operations and CLI reference notes](guides/operations-reference.md) — running from the repository root, telemetry, tests, limits and long CLI notes moved out of the README.
 - [Circle Space sample Workspace](guides/circle-space-sample.md) — F5: `athena new --sample event-management`, what it seeds, its Rules and lists, and how each report is read.
 - [Decision log](decisions/decision-log.md) — accepted decisions, proposals, unresolved choices, and rejected assumptions.
 - [ADR-0002: MariaDB first](decisions/adr-0002-mariadb-first.md) — initial database selection and current persistence limits.

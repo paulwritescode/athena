@@ -24,7 +24,7 @@ to a network. Much of Athena is Proposed, not production-ready; see the
 | MariaDB | 11.8 is the tested version | the database | MariaDB is the only tested engine. Other versions are untested. PostgreSQL is implemented but untested; do not use it. |
 | Node.js | 20.19 or newer (`web/package.json` `engines`) | build the desk (not needed to run) | |
 | pnpm | 11.22.0 exactly (`packageManager` in `web/package.json`) | frontend packages | npm and Yarn are not supported. |
-| Make | GNU Make | `make build`, `make run`, `make test` | |
+| Make | GNU Make | `make build` and `make test`. Everything else is an `athena` command. | |
 | Buf | current | only `make generate` after a `proto/` change | Not needed to build or run. |
 
 Operating systems: macOS and Linux build and run (`go build` was run for
@@ -136,8 +136,8 @@ The first time a Workspace starts (`athena run` or `athena serve`) and
 the account does not exist, Athena creates it and sets its password to
 **the password of the database login the server connects with**. That is
 the password you typed for `athena init --user ...` (stored in the home
-`.env.local` as `ATHENA_SERVER_URL`), or the password inside
-`ATHENA_DATABASE_URL` when you use `make run`. It is the MariaDB root
+`.env` as `ATHENA_DB_PASSWORD`; homes made by an older Athena keep it in
+`.env.local` as `ATHENA_SERVER_URL`). It is the MariaDB root
 password only if you ran `init` as `root`. Exact rules, from
 `internal/auth/service.go`:
 
@@ -160,30 +160,44 @@ password only if you ran `init` as `root`. Exact rules, from
   (`athena user set administrator --disable` is refused; verified).
 - Several Workspaces in one home share one login, so each starts with
   the same root password until it is changed.
-- Never commit it. The password sits in `.env.local` (the home) and in
+- Never commit it. The password sits in `.env` (the home) and in
   your shell history if you type it inline. `athena init` writes
-  `.env.local` owner-only and adds a `.gitignore` for it. Prefer the
+  `.env` owner-only and adds a `.gitignore` for it. Prefer the
   `ATHENA_SERVER_PASSWORD` prompt or a variable set from a password
   manager over typing it into a command.
 
 Verified against the throwaway server: signing in with the login
 password returned HTTP 200 and a wrong password returned 401.
 
-### Connection URL and `.env.local`
+### Settings and the `.env` file
 
-`athena init` builds the connection for you. You only write a URL by
-hand when you use the development path (`make run`). The format is the
-Go MySQL driver DSN:
+`athena init` saves the login for you: host, port and user go in
+`athena-home.yaml`, and the password goes in a private `.env` next to it
+(mode 0600, ignored by Git). You never write a connection URL. Show and
+change every setting with `athena config`:
 
-```text
-athena:<password>@tcp(127.0.0.1:3306)/athena_erp?parseTime=true
+```sh
+athena config list --sources          # each value and the layer it came from; secrets show as ********
+athena config get server.addr
+athena config set server.addr 127.0.0.1:3001
+athena config set database.password < password.txt   # a secret comes from standard input or a prompt, never an argument
 ```
 
-For `make run`, copy `.env.example` to `.env.local` in the repository
-root and edit `ATHENA_DATABASE_URL`. `make run` loads it automatically.
-`.env.local` is ignored by Git; never commit it, and never paste it into
-an issue, a chat or an AI prompt. The repository holds `.env.example`
-with a placeholder only.
+The settings are `server.addr`, `database.host`, `database.port`,
+`database.user`, `database.password`, `files.dir`, `secrets.dir` and
+`telemetry.endpoint`. A value is taken from the first place that has it:
+a flag, the process environment (`ATHENA_ADDR`, `ATHENA_DB_HOST`,
+`ATHENA_DB_PORT`, `ATHENA_DB_USER`, `ATHENA_DB_PASSWORD`,
+`ATHENA_FILES_DIR`, `ATHENA_SECRETS_DIR`, `OTEL_EXPORTER_OTLP_ENDPOINT`),
+the Workspace `.env.local`, `.env` and `athena.yaml`, then the home's
+`.env.local`, `.env` and `athena-home.yaml`, then a `.env` in the
+repository root (only `ATHENA_ADDR`, `ATHENA_FILES_DIR` and `OTEL_*`),
+then the defaults. `.env.example` in the repository root lists the names.
+
+Never commit a `.env` file and never paste one into an issue, a chat or
+an AI prompt. A home from an older Athena keeps `ATHENA_SERVER_URL` in
+`.env.local`; it still works, and `athena config migrate` moves it to
+`.env` and the YAML after a typed confirmation (ADR-0042, Proposed).
 
 ## 4. Build the program
 
@@ -202,29 +216,44 @@ Check it answers:
 ```
 
 Put `bin/athena` on your `PATH`, or keep using the `./bin/athena` path
-in the commands below.
+in the commands below. After this first build, `athena build` rebuilds
+the desk and the binary from anywhere inside the clone (`athena build
+web` and `athena build binary` do one half).
 
 ## 5. Create a home
 
-A home is a directory that keeps the database server login. Create it
-once:
+A home is a directory that keeps the database server login and the
+Workspaces. From the repository root, create it once:
 
 ```sh
-athena init ~/athena --user <mariadb-user>
+athena init --user <mariadb-user>
 ```
 
-The password is read from `ATHENA_SERVER_PASSWORD` or asked for
-interactively:
+With no directory, `init` makes `./workspaces` (the repository ignores
+it). `athena init ~/athena` or any other directory still works, and
+`--home` is accepted in place of the directory. The password is read
+from a prompt, from `ATHENA_SERVER_PASSWORD`, or from one line on
+standard input:
 
 ```sh
-ATHENA_SERVER_PASSWORD='...' athena init ~/athena --host 127.0.0.1 --port 3306 --user <mariadb-user>
+printf '%s\n' "$DB_PASSWORD" | athena init --host 127.0.0.1 --port 3306 --user <mariadb-user> --password-stdin
 ```
 
 `init` checks the login against the server before writing anything. On
-success it prints `Home ready at ...` and writes `athena-home.yaml`,
-an owner-only `.env.local` holding `ATHENA_SERVER_URL`, and a
-`.gitignore` for it. Keep `.env.local` private; it is the keys to
-every workspace database in the home.
+success it prints `Home ready at ...` and writes `athena-home.yaml`
+(host, port and user), an owner-only `.env` holding `ATHENA_DB_PASSWORD`,
+and a `.gitignore` that lists `.env`, `.env.local`, `.current` and
+`.trash/`. Keep `.env` private; it is the keys to every workspace
+database in the home.
+
+After that, every `athena` command finds the home by itself: it checks
+`--home`, `ATHENA_HOME`, then walks up from the current folder (a
+`workspaces/` folder counts, so the repository root, a subfolder and
+`bin/` all work), then falls back to `~/athena`. Ask which one it chose:
+
+```sh
+athena status
+```
 
 If the server cannot be reached, `init` says so and writes nothing
 (the binary prefixes every error with the date and time; the guide
@@ -235,7 +264,8 @@ athena: cannot connect to MariaDB at 127.0.0.1:3306 as <user>: dial tcp ...: con
 ```
 
 Running `init` twice in the same directory is refused with
-`<dir> already contains a home`.
+`<dir> already contains a home`. Outside any home, other commands say
+`no Athena home found from <dir>. Run "athena init" here to create ./workspaces, or set ATHENA_HOME, or pass --home.`
 
 ## 6. Create a workspace
 
@@ -244,7 +274,7 @@ the database, and the login slug, in lowercase with underscores; it
 never changes afterwards:
 
 ```sh
-cd ~/athena
+cd ~/athena        # or stay in the repository root: athena new finds ./workspaces
 athena new "Acme Trading"
 ```
 
@@ -255,9 +285,14 @@ name:
 Created Acme Trading in /Users/you/athena/acme_trading
 Database: acme_trading
 Git repository initialized on main. Commit and add a remote when ready.
+It is the first workspace here, so it is now the current one (athena use <slug> changes that).
 Run it with:
   cd /Users/you/athena/acme_trading && athena run
 ```
+
+The first Workspace in a home becomes the current one (`<home>/.current`).
+Later ones never switch it; `athena use <slug>` does, and `athena list`
+marks the current one with `*`.
 
 To start from an empty Workspace, run the command above. To start with a
 working example company instead, add `--sample event-management`
@@ -292,7 +327,7 @@ Plain-language errors and their fixes:
 
 | What you see | What it means |
 |---|---|
-| `no Athena home found here or in any parent directory; run athena init first` | Run `new` from inside a home. |
+| `no Athena home found from <dir>. Run "athena init" here ...` | No home above this folder. Run `athena init` in the repository root, or set `ATHENA_HOME` or `--home`. |
 | `<dir> already exists; choose another name` | A workspace with that slug exists; pick another name. |
 | `workspace slug "test" is reserved (from name "Test")` | That slug is a system name; pick another name. |
 | `workspace slug "9_lives" must start with a letter and use up to 48 lowercase letters, digits or underscores (from name "9 lives")` | Start the name with a letter. |
@@ -303,22 +338,26 @@ slug, folder and database stay as created.
 
 ## 7. Run the workspace
 
-From the workspace directory:
+From the repository root, with no flags:
 
 ```sh
-cd ~/athena/acme_trading
 athena run
 ```
 
-Or from the home with the slug:
+It runs the current Workspace (see `athena status`). Pick another with
+`--workspace acme_trading` (or `-w`), by running from inside its folder,
+or with `athena use acme_trading`. Stop it from any folder:
 
 ```sh
-cd ~/athena
-athena run --workspace acme_trading
+athena stop
 ```
 
+`athena run` and `athena stop` replace the removed `make run`, `make
+stop` and `make restart`; restart with `athena stop && athena run`.
+
 The server listens on `http://127.0.0.1:3000` by default
-(`--addr 127.0.0.1:3001` moves it) and stays on loopback: sign-in is
+(`--addr 127.0.0.1:3001` moves it for one run, `athena config set
+server.addr 127.0.0.1:3001` for good) and stays on loopback: sign-in is
 local only, with no TLS, and the server must not face an untrusted
 network. The first start applies the system migrations and creates the
 workspace root account (step 8), then prints
@@ -326,9 +365,8 @@ workspace root account (step 8), then prints
 
 `run` takes no positional arguments: `athena run acme_trading` is
 refused with `unexpected argument "acme_trading"` — pass
-`--workspace acme_trading` instead. Running from the home without the
-flag is refused with `this is the home, not a workspace; run from a
-workspace directory or pass --workspace <slug>`.
+`--workspace acme_trading` instead. When several Workspaces exist and
+none is chosen, `athena` lists them and asks you to pick one.
 
 Only one Athena server runs per user. A second `run` (or `serve`)
 reports the running workspace and exits:
@@ -401,21 +439,27 @@ accounts, posting rules) that the Ledger setup page completes.
 
 ## 11. Back up
 
-Nothing takes a database dump automatically. Dump a Workspace database by
-hand, before upgrades, `athena sample update`, and anything destructive:
+Nothing takes a database dump automatically. Dump a Workspace database with
+one command, before upgrades, `athena sample update`, and anything destructive:
 
 ```sh
-mariadb-dump -h 127.0.0.1 -P 3306 -u athena -p --single-transaction --routines --events acme_trading > acme_trading-$(date +%F).sql
+athena backup                              # <workspace>/backups/<slug>-<UTC time>.sql.gz and a copy of athena.yaml
+athena backup --with-files --out ~/safe    # also saves storage/uploads, into another folder
 ```
 
-`-p` asks for the password so it stays out of your shell history. The
-dump contains your business data: keep it outside the repository and do
-not commit it. Restore into an empty database with `mariadb ... acme_trading < file.sql`
-(**unverified**; the dump command ran against the throwaway database and
-produced a file, the restore was not run). The Workspace folder is a Git
+It needs `mariadb-dump` (or `mysqldump`) on the `PATH` and passes the login
+through a temporary private option file, never through the command line.
+The dump contains your business data: keep it outside the repository and do
+not commit it. `athena restore` loads a backup into an existing Workspace
+folder (typed confirmation, a terminal, and only into an empty database; the
+dump's Workspace id must match `athena.yaml`), and `athena drop <slug>`
+takes a backup, then drops the database and moves the folder to
+`<home>/.trash`. `athena backup` was run against a throwaway Workspace for
+this guide; `restore` and `drop` need a terminal and were exercised by their
+tests only (not verified by hand). The Workspace folder is a Git
 repository for its configuration; uploads under `storage/uploads/` are
 ignored by Git and need their own copy. Decision Z6 targets a nightly
-`mariadb-dump`; Athena does not schedule it.
+dump; Athena does not schedule it.
 
 ## 12. Check your setup
 
@@ -448,13 +492,14 @@ lists the migrations.
 |---|---|
 | `cannot connect to MariaDB at 127.0.0.1:3306 as athena: ... connection refused` | MariaDB is not running or listens elsewhere. Start the service, check the port with `--port`. Verified message. |
 | `Access denied for user` | Wrong login or password, or the user exists only for `localhost` while Athena connects to `127.0.0.1`. Create both users as in section 3. |
-| `Unknown database '...'` | The Workspace database was dropped or you are pointed at the wrong server or home. Run `athena doctor --workspace <slug>`; with `make run`, create the database named in `ATHENA_DATABASE_URL` or use `athena new` instead. |
+| `Unknown database '...'` | The Workspace database was dropped or you are pointed at the wrong server or home. Run `athena doctor` and `athena status`; `athena config list --sources` shows the host and user in use. Use `athena new` for a new Workspace. |
 | `workspace "x" not found in <home>` | The slug is wrong. Slugs are lowercase with underscores; list the folders in the home. Verified message. |
-| `Athena is already running <Name> (<slug>) at http://127.0.0.1:3000 (pid N); stop it first` | One server per user. Stop it (`make stop`, or end the process) first. Verified message. |
-| Port in use | Another program holds 3000. Use `--addr 127.0.0.1:3001` or `make run ADDR=127.0.0.1:3001`. `make stop` stops only an `athena` process. |
+| `Athena is already running <Name> (<slug>) at http://127.0.0.1:3000 (pid N); stop it first` | One server per user. Stop it with `athena stop` first. Verified message. |
+| Port in use | Another program holds 3000. Use `athena run --addr 127.0.0.1:3001` or `athena config set server.addr 127.0.0.1:3001`. `athena stop` stops only the `athena` server that holds the lock. |
 | `pnpm install` fails with a store or version mismatch | Use exactly pnpm 11.22.0 (`corepack enable`). `make` keeps its store in `.cache/pnpm`; delete `.cache` and `web/node_modules` and run `make web-deps`. **Unverified**. |
 | The desk looks old, or `doctor` shows `no built UI` | The binary was built without the web build. Run `make build`, not only `go build`. |
-| `make run` says `ATHENA_DATABASE_URL is not set` | Copy `.env.example` to `.env.local` and set it. Verified in the Makefile. |
+| `make run was removed; use ...` | Use `athena build && athena run`; `make stop` and `make restart` map to `athena stop` and `athena stop && athena run`. Verified in the Makefile. |
+| `ATHENA_DATABASE_URL is set but a Workspace is in use; it is ignored` | The variable is deprecated. Remove it and use a Workspace (`athena init`, `athena new`). |
 
 
 ## Replay this guide
@@ -466,5 +511,7 @@ make build && ./scripts/e2e-install.sh
 ```
 
 It reads the database server login from `ATHENA_TEST_DATABASE_URL`,
-falling back to `ATHENA_DATABASE_URL` in `.env.local`, exactly like
-`make test`, and never touches real homes or databases.
+falling back to the login of your home (`$HOME/athena` or `./workspaces`),
+and never writes to real homes or databases. `scripts/e2e-cli.sh` does the
+same for the whole command line, including `athena run` and `athena stop`
+from the repository root and from `bin/`.

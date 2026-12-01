@@ -19,8 +19,8 @@ Browser
       └── optional generated Go behavior compiled into the server
 ```
 
-- `make run` builds the Vite application and starts Go on loopback at port `3000` against `ATHENA_DATABASE_URL` (development).
-- `athena init` creates a home with the database server login; `athena new` creates a Workspace folder and its own database named from the slug; `athena run` serves one Workspace, checks the database's `athena_workspace` ID against `athena.yaml`, and holds a per-user lock so only one Workspace runs at a time. See [ADR-0004](../decisions/adr-0004-project-per-database.md).
+- `athena run` starts Go on loopback at port `3000` (or `server.addr`) for the chosen Workspace, from the repository root, a subfolder or `bin/`; `athena stop` ends it. `make build` (or `athena build`) builds the Vite application into the binary. `make run`, `make stop` and `make restart` were removed (ADR-0042, Proposed).
+- `athena init` creates a home (`./workspaces` by default) with the database server login: host, port and user in `athena-home.yaml`, the password in a private `.env`, layered by `athena config`; `athena new` creates a Workspace folder and its own database named from the slug; `athena run` serves one Workspace, checks the database's `athena_workspace` ID against `athena.yaml`, and holds a per-user lock so only one Workspace runs at a time. See [ADR-0004](../decisions/adr-0004-project-per-database.md).
 - `make build` embeds the built frontend in `bin/athena`.
 - ConnectRPC remains the selected Go RPC library and Protobuf remains the intended API contract. Record Types (`RecordTypeService`), Records (`RecordService`), sign-in, users and Roles (`AuthService`) and system info (`SystemService`) all use it; there is no separate JSON API.
 - MariaDB is the only relational database being implemented now. The PostgreSQL adapter is implemented but untested ([ADR-0019](../decisions/adr-0019-postgresql-adapter.md), Proposed), not a supported choice: no parity claim, no Docker, and a postgres workspace does not boot.
@@ -60,7 +60,7 @@ See [Frontend theme and typography](frontend-theme-and-type.md) for the centrali
 
 ## MariaDB persistence
 
-- `ATHENA_DATABASE_URL` configures the Go MySQL driver DSN. When configured, Athena connects at startup and applies system migrations.
+- The home's server login (`athena config list --sources`) builds the Go MySQL driver DSN for each Workspace database. `ATHENA_DATABASE_URL` still works with no home and no `--workspace`, but is deprecated. Athena connects at startup and applies system migrations.
 - `athena_record_types` stores Record Type definitions. Saving a Record Type provisions `p_workspace__<key>` (the reserved pack name `workspace`, at most 63 bytes, ADR-0009) with an `id`, a `revision`, timestamps, and columns mapped from its fields. Supported field types currently map to MariaDB types in Go.
 - Link fields require a known target Record Type and create a foreign-key constraint (`fk_rtype_<hash>`) when its table exists. The relationship editor and Pack composition workflow are not implemented yet.
 - Saving a Record Type goes through `RecordTypeService.SaveRecordType`: Go validates the definition, takes a per-database schema lock, checks the expected revision, journals the operation in `athena_record_type_operations`, applies the table changes, then activates the new revision with a compare-and-swap. Pending operations resume at startup. A child saved with its parent is one atomic pair ([ADR-0021](../decisions/adr-0021-atomic-record-type-group-save.md), Proposed): a `save_group` journal row records both members, and a parent failure compensates the child (a new child loses its table and metadata; an updated child gets its previous definition back with its schema migrated back, dropped values not restored). A crash between the members rolls back at startup; members never resume as lone saves.
@@ -86,7 +86,7 @@ See [Frontend theme and typography](frontend-theme-and-type.md) for the centrali
 | shadcn-vue and requested preset | Initialized in existing app; core UI primitives generated |
 | Light/dark theme toggle | Implemented in the desk |
 | Record Type builder without seeded business examples | Implemented |
-| MariaDB metadata connection | Implemented when `ATHENA_DATABASE_URL` is configured; live local service still needs verification |
+| MariaDB metadata connection | Implemented through the home's server login (and the deprecated `ATHENA_DATABASE_URL`); exercised by `scripts/e2e-cli.sh` against a local MariaDB |
 | Per-Record-Type MariaDB table provisioning | Implemented on Record Type save; live DDL is not yet verified against the local service |
 | Link-field foreign keys | Implemented for new/updated Record Types when the target table exists; relationship migration limits apply |
 | Record CRUD | Implemented through `RecordService` and the View page, with optimistic revisions and per-Record change history, behind sign-in and Grants (ADR-0014) |

@@ -35,6 +35,8 @@ All notable changes to Athena are recorded here. The format follows [Keep a Chan
 - Research and design documents in `docs/revamp/`.
 
 ### Changed
+- `athena init` creates `./workspaces` when given no directory and saves the database login as host, port and user in `athena-home.yaml` plus `ATHENA_DB_PASSWORD` in a private `.env`. `make run`, `make stop` and `make restart` were removed and print the `athena` command to use. `make test` takes the server login from your home.
+- The desk's database messages name `athena status` and `athena config` instead of `ATHENA_DATABASE_URL`.
 - README rewritten as a short overview with a status section and quick start.
 - Vocabulary is now Record Type, Record, Pack, Workspace and home (ADR-0008, Proposed). Old terms remain only in the legacy-name files that migrations need.
 - The desk shows "Database not connected" whenever the database is not connected, including when none is configured.
@@ -42,6 +44,8 @@ All notable changes to Athena are recorded here. The format follows [Keep a Chan
 - `make run` gives the server a Files directory (`.athena/files`).
 - Centralized frontend theme and type scale.
 
+### Deprecated
+- `athena serve`, `ATHENA_DATABASE_URL` (removed in two releases) and the `.env.local` server login (`athena config migrate` converts it).
 ### Fixed
 - Emails without a domain dot are rejected on the server.
 - A stopped database no longer shows "Server unreachable" on the sign-in page.

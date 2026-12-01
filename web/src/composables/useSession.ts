@@ -184,7 +184,7 @@ export function useSession(route: DeskRoute, library: RecordTypeLibrary) {
       return
     }
     if (databaseState.value !== 'Connected') {
-      const detail = databaseState.value === 'Not configured' ? 'No database is configured. Set ATHENA_DATABASE_URL and restart Athena.' : 'The database is not connected. Start MariaDB and check ATHENA_DATABASE_URL, then try again.'
+      const detail = databaseState.value === 'Not configured' ? 'No database is configured. Run athena init and athena new, then athena run.' : 'The database is not connected. Start MariaDB and run athena status to check the login, then try again.'
       pageState.value = { kind: 'database', message: detail, persistent: true }
       authState.value = 'signed-out'
       return

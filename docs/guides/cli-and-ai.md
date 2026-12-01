@@ -8,8 +8,12 @@ are in [Getting started](getting-started.md).
 
 Rules that hold for every command:
 
-- Pick the Workspace with `--workspace <slug>`. Inside a Workspace folder
-  it is found automatically; from the home you must pass it. Never use
+- Run `athena status` first. It prints the home, the Workspace and the rule
+  that chose each, so an agent knows what it will act on. `athena` finds
+  the home from the repository root, a subfolder or `bin/`.
+- Pick the Workspace with `--workspace <slug>` (or `-w`). Without it the
+  folder you are in, `ATHENA_WORKSPACE`, `athena use` and the only
+  Workspace decide, in that order. Never use
   `--project` (the old word).
 - **The CLI acts as the operator, without Grants.** It is not checked
   against Roles, so it can read and change everything in the Workspace's
@@ -35,8 +39,11 @@ athena doctor --workspace acme_trading [--json]
 athena version
 ```
 
-`athena serve` runs against `ATHENA_DATABASE_URL` without a home. It is
-for development; use `run`.
+`athena run` and `athena stop` start and end the server from the repository
+root. `athena serve` and `ATHENA_DATABASE_URL` still work without a home but
+are deprecated and will be removed in two releases; use a Workspace.
+`athena backup`, `restore`, `drop`, `db shell` and `build` are covered in
+[Getting started](getting-started.md#11-back-up).
 
 ### Settings
 ```sh
@@ -200,6 +207,8 @@ plans that lose data. Take a database dump before running it without
 athena migrate status --workspace acme_trading          # lists numbered migrations and when applied
 athena migrate up --dry-run --workspace acme_trading    # lists pending, writes nothing
 athena migrate up --workspace acme_trading
+athena migrate                                          # bare: the same as up, for the chosen Workspace
+athena migrate --all                                    # up for every Workspace in the home, stops at the first failure
 athena completion zsh > ~/.zsh/completions/_athena       # bash and fish also work; usage only for the path
 ```
 
@@ -231,7 +240,8 @@ Context
 - Repository: [path to the clone]. Home: [path to the home, for example ~/athena].
 - Read docs/guides/cli-and-ai.md, docs/guides/getting-started.md and AGENTS.md first.
 - Run `athena help` and use only flags it lists. Do not guess flags.
-- Use --workspace [slug] on every command. Never use --project.
+- Run `athena status` first, and use --workspace [slug] on every command.
+  Never use --project.
 - Vocabulary: Record Type (a table), Record (a row), Pack, Workspace, Rule
   (Starlark only) and Grant (a permission). Do not use the old terms.
 - The CLI acts as the operator and skips Grants, so every change is real.
@@ -245,7 +255,7 @@ Rules you must follow
 - Before any change that writes, run it with --dry-run (or `show`/`list`)
   first, show me the output, and wait if it deletes data.
 - Never print, log, echo or commit a password, an invite or reset
-  challenge, a token, a key file, or the contents of any .env.local.
+  challenge, a token, a key file, or the contents of any .env or .env.local.
   The database password is in ATHENA_SERVER_PASSWORD in my shell.
 - Do not run `record-types delete`, --confirm-data-loss, `sample update`
   without --dry-run, `migrate up` on a Workspace I did not name, or drop
@@ -307,8 +317,8 @@ and explain each posting group in plain words. Do not submit or cancel.
 
 ### Which commands an agent may run
 - **Read only, safe to run unasked:** `status`, `list`, `doctor`, `migrate status`, `config list`, `config get` of a non-secret, `version`, `help`, and the list and show verbs of other commands.
-- **Changes state, run only when asked, then say what changed:** `new`, `use`, `migrate up`, `config set`, `config unset`, record, user and role writes, `import`.
-- **Destructive or hard to reverse, needs your approval each time:** `record-types delete`, `sample update` on a real Workspace, dropping a database, `config migrate`.
+- **Changes state, run only when asked, then say what changed:** `new`, `use`, `run`, `stop`, `backup`, `migrate up`, `migrate --all`, `config set`, `config unset`, record, user and role writes, `import`.
+- **Destructive or hard to reverse, needs your approval each time:** `record-types delete`, `sample update` on a real Workspace, `restore`, `drop`, `config migrate`. These three need a terminal and a typed confirmation, so an agent cannot complete them alone.
 - **Never:** print or paste `.env` contents, pass a password as an argument, use `config get --reveal`, pick a Workspace you did not name when several exist, or run tests against `~/athena`.
 
 ### What an agent must never do
@@ -341,5 +351,5 @@ make test                                                 # when the agent chang
 ```
 
 `make test` runs the Go and web tests. MariaDB tests run only when
-`ATHENA_TEST_DATABASE_URL` (or `ATHENA_DATABASE_URL` in `.env.local`) is
-set, and each creates and drops its own `test_athena_*` database.
+`ATHENA_TEST_DATABASE_URL` is set or your home holds a server login
+(`athena init`), and each creates and drops its own `test_athena_*` database.

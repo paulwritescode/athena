@@ -95,7 +95,7 @@ Every command works from the repository root once a home exists: `athena` finds 
 - [Getting started](docs/guides/getting-started.md): requirements, install per operating system, MariaDB setup, first run, backups, troubleshooting.
 - [The command line, and driving Athena with an AI agent](docs/guides/cli-and-ai.md): commands by task and a prompt template.
 - [Circle Space sample Workspace](docs/guides/circle-space-sample.md): what `--sample event-management` creates.
-- [Operations and CLI reference notes](docs/guides/operations-reference.md): `make run`, telemetry, tests and long CLI notes.
+- [Operations and CLI reference notes](docs/guides/operations-reference.md): running from the repository root, telemetry, tests and long CLI notes.
 - [Documentation map](docs/README.md), [`AGENTS.md`](AGENTS.md) for contributors and agents.
 
 ## Make targets
