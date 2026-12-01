@@ -36,7 +36,7 @@ athena status                                 # which home and workspace, and wh
 
 Open <http://localhost:3000> and sign in as `administrator`. Its first password is the password of the MariaDB login you gave `athena init`; if that password is shorter than 12 characters, Athena prints a generated one once in the server log. Change it from the user menu, and never commit it. Details: [The administrator password](docs/guides/getting-started.md#the-administrator-password).
 
-Check the machine with `athena doctor --workspace acme_trading`. Nothing takes a database backup for you; see [Back up](docs/guides/getting-started.md#11-back-up).
+Check the machine with `athena doctor --workspace acme_trading`. Take a database backup with `athena backup`; see [Back up](docs/guides/getting-started.md#11-back-up).
 
 ## Commands
 Every command works from the repository root once a home exists: `athena` finds the home with `--home dir`, then `ATHENA_HOME`, then by walking up from the current directory (a `workspaces/` folder counts), then `~/athena`. It picks the workspace with `--workspace slug` or `-w slug`, then the workspace folder you are in, then `ATHENA_WORKSPACE`, then the one `athena use` chose, then the only one. `athena status` says which rule matched. Settings (server address, database login, files and secrets directories) are layered and shown by `athena config list --sources`; the database password lives in a private `.env` file, never in YAML. Run `athena help` for every flag.
@@ -52,6 +52,10 @@ Every command works from the repository root once a home exists: `athena` finds 
 | `athena list` | List the workspaces in the home. |
 | `athena status` | Show the home, workspace, database, migrations and server. |
 | `athena config` | Show and change settings: server, database login, files, secrets. |
+| `athena backup` | Dump the workspace database to a compressed file. |
+| `athena restore` | Load a backup into an existing workspace. |
+| `athena drop` | Drop a workspace database and move its folder to .trash. |
+| `athena db` | Open the database shell for a workspace. |
 | `athena migrate` | Show or apply system migrations. |
 | `athena audit` | Verify the Audit Log hash chain. |
 | `athena record-types` | Read and change Record Types. |

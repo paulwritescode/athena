@@ -65,6 +65,10 @@ func allCommands() []cliCommand {
 		{name: "list", short: "List the workspaces in the home.", usage: listUsage, run: func(args []string, out io.Writer) error { return listCommand(args, out) }},
 		{name: "status", short: "Show the home, workspace, database, migrations and server.", usage: statusUsage, run: func(args []string, out io.Writer) error { return statusCommand(args, out) }},
 		{name: "config", short: "Show and change settings: server, database login, files, secrets.", usage: configUsage, run: func(args []string, out io.Writer) error { return configCommand(args, out) }},
+		{name: "backup", short: "Dump the workspace database to a compressed file.", usage: backupUsage, run: func(args []string, out io.Writer) error { return backupCommand(args, out) }},
+		{name: "restore", short: "Load a backup into an existing workspace.", usage: restoreUsage, run: func(args []string, out io.Writer) error { return restoreCommand(args, out) }},
+		{name: "drop", short: "Drop a workspace database and move its folder to .trash.", usage: dropUsage, run: func(args []string, out io.Writer) error { return dropCommand(args, out) }},
+		{name: "db", short: "Open the database shell for a workspace.", usage: dbUsage, run: func(args []string, out io.Writer) error { return dbCommand(args, out) }},
 		{name: "migrate", short: "Show or apply system migrations.", usage: migrateUsage, run: func(args []string, out io.Writer) error { return migrateCommand(args, out) }},
 		{name: "audit", short: "Verify the Audit Log hash chain.", usage: auditUsage, run: func(args []string, out io.Writer) error { return auditCommand(args, out) }},
 		{name: "record-types", short: "Read and change Record Types.", usage: recordTypesUsage, run: func(args []string, out io.Writer) error { return recordTypesCommand(args, out) }},
@@ -192,6 +196,15 @@ Usage:
       telemetry.endpoint. list masks secrets; set reads a secret from standard
       input or a prompt, never an argument. migrate moves a legacy
       ATHENA_SERVER_URL to separate settings (terminal only, --dry-run first).
+  athena backup [--workspace slug] [--out dir] [--with-files]
+      Dump the workspace database to <workspace>/backups as a .sql.gz file.
+  athena restore <file> [--workspace slug]
+      Load a backup into an empty workspace database (terminal, typed slug).
+  athena drop <slug> [--no-backup]
+      Back up, drop the database and move the folder to <home>/.trash
+      (terminal, typed slug).
+  athena db shell [--workspace slug]
+      Open the mariadb client on the workspace database.
   athena serve [--addr %s]
       Deprecated. Run against ATHENA_DATABASE_URL without a workspace.
   athena migrate status [--workspace slug] [--json]
