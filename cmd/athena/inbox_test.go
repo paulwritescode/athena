@@ -17,8 +17,8 @@ import (
 
 func TestInboxIngestAndList(t *testing.T) {
 	_, cfg := testdb.NewWithConfig(t)
+	isolateHome(t)
 	t.Setenv("ATHENA_DATABASE_URL", cfg.FormatDSN())
-	t.Chdir(t.TempDir())
 	run := func(command func([]string, io.Writer) error, args ...string) (string, error) {
 		var out bytes.Buffer
 		err := command(args, &out)

@@ -22,8 +22,8 @@ func stockRun(t *testing.T, args ...string) string {
 func stockMigrate(t *testing.T) {
 	t.Helper()
 	_, cfg := testdb.NewWithConfig(t)
+	isolateHome(t)
 	t.Setenv("ATHENA_DATABASE_URL", cfg.FormatDSN())
-	t.Chdir(t.TempDir()) // no home here, so the DSN fallback applies
 	if err := migrateCommand([]string{"up"}, &bytes.Buffer{}); err != nil {
 		t.Fatalf("migrate up: %v", err)
 	}
@@ -32,8 +32,8 @@ func stockMigrate(t *testing.T) {
 func stockSeed(t *testing.T) string {
 	t.Helper()
 	db, cfg := testdb.NewWithConfig(t)
+	isolateHome(t)
 	t.Setenv("ATHENA_DATABASE_URL", cfg.FormatDSN())
-	t.Chdir(t.TempDir()) // no home here, so the DSN fallback applies
 	if err := migrateCommand([]string{"up"}, &bytes.Buffer{}); err != nil {
 		t.Fatalf("migrate up: %v", err)
 	}

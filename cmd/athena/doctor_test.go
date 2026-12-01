@@ -15,8 +15,8 @@ import (
 func doctorTestEnv(t *testing.T) {
 	t.Helper()
 	_, cfg := testdb.NewWithConfig(t)
+	isolateHome(t)
 	t.Setenv("ATHENA_DATABASE_URL", cfg.FormatDSN())
-	t.Chdir(t.TempDir()) // no home here, so the DSN fallback applies
 }
 
 func runDoctor(t *testing.T, args ...string) (string, error) {
@@ -95,6 +95,7 @@ func TestDoctorJSONParses(t *testing.T) {
 // the error ever carries the password from the DSN.
 func TestDoctorUnreachableDatabaseFailsWithoutSecrets(t *testing.T) {
 	t.Chdir(t.TempDir())
+	isolateHome(t)
 	t.Setenv("ATHENA_DATABASE_URL", "athena:doctor-s3cret@tcp(127.0.0.1:1)/nodb")
 	out, err := runDoctor(t, "--addr", "127.0.0.1:0")
 	if err == nil || !strings.Contains(err.Error(), "failed") {

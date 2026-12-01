@@ -60,6 +60,9 @@ func allCommands() []cliCommand {
 		{name: "new", short: "Create a workspace in the current home, with its own database.", usage: newUsage, run: func(args []string, out io.Writer) error { return newCommand(args, out) }},
 		{name: "run", short: "Run a workspace.", usage: runUsage, run: func(args []string, _ io.Writer) error { return runCommand(args) }},
 		{name: "serve", short: "Run against ATHENA_DATABASE_URL without a workspace (development).", usage: serveUsage, run: func(args []string, _ io.Writer) error { return serveCommand(args) }},
+		{name: "use", short: "Choose the current workspace.", usage: useUsage, run: func(args []string, out io.Writer) error { return useCommand(args, out) }},
+		{name: "list", short: "List the workspaces in the home.", usage: listUsage, run: func(args []string, out io.Writer) error { return listCommand(args, out) }},
+		{name: "status", short: "Show the home, workspace, database, migrations and server.", usage: statusUsage, run: func(args []string, out io.Writer) error { return statusCommand(args, out) }},
 		{name: "migrate", short: "Show or apply system migrations.", usage: migrateUsage, run: func(args []string, out io.Writer) error { return migrateCommand(args, out) }},
 		{name: "audit", short: "Verify the Audit Log hash chain.", usage: auditUsage, run: func(args []string, out io.Writer) error { return auditCommand(args, out) }},
 		{name: "record-types", short: "Read and change Record Types.", usage: recordTypesUsage, run: func(args []string, out io.Writer) error { return recordTypesCommand(args, out) }},
@@ -113,7 +116,20 @@ func run(args []string) error {
 		printUsage()
 		return nil
 	}
+	args, home, err := extractGlobalFlags(args)
+	if err != nil {
+		return err
+	}
+	globalHome = home
+	if len(args) == 0 {
+		printUsage()
+		return nil
+	}
 	name := args[0]
+	if name == "init" && home != "" {
+		// init takes the home directory as its argument; --home names it too.
+		args = append([]string{"init", home}, args[1:]...)
+	}
 	switch name {
 	case "--version", "-v":
 		name = "version"
@@ -144,6 +160,7 @@ func printUsageTo(out io.Writer) {
 	fmt.Fprint(out, usageBanner())
 	fmt.Fprintf(out, `
 
+Global flags (any command): --home dir, -w slug (same as --workspace).
 Usage:
   athena init [directory] [--host 127.0.0.1] [--port 3306] [--user name]
       Create a home and save its MariaDB server login. The password is
@@ -157,6 +174,13 @@ Usage:
   athena run [--workspace slug] [--addr %s]
       Run a workspace. Inside a workspace directory the workspace is found
       automatically; from the home pass --workspace.
+  athena use <slug>
+      Make a workspace the current one (writes <home>/.current).
+  athena list [--json]
+      List the workspaces in the home and mark the current one.
+  athena status [--json] [--no-db] [--workspace slug]
+      Show the home, the workspace and why each was chosen, the database,
+      pending migrations and whether a server is running. Writes nothing.
   athena serve [--addr %s]
       Run against ATHENA_DATABASE_URL without a workspace (development).
   athena migrate status [--workspace slug] [--json]
@@ -391,10 +415,12 @@ func newCommand(args []string, out io.Writer) error {
 	if ok, err := parse(flags, flagArgs); !ok {
 		return err
 	}
-	home, err := workspace.FindHome(".")
+	homeChoice, err := locateHome(false)
 	if err != nil {
 		return err
 	}
+	announceChoice(homeChoice, nil)
+	home := homeChoice.Dir
 	loaded, err := workspace.LoadHome(home)
 	if err != nil {
 		return err
@@ -452,6 +478,11 @@ func newCommand(args []string, out io.Writer) error {
 		}
 	}
 	fmt.Fprintf(out, "Created %s in %s\nDatabase: %s\n", result.Manifest.Name, result.Root, result.Manifest.Database.Name)
+	if marked, err := workspace.MarkCurrentIfFirst(home, result.Manifest.Slug); err != nil {
+		return err
+	} else if marked {
+		fmt.Fprintf(out, "It is the first workspace here, so it is now the current one (athena use <slug> changes that).\n")
+	}
 	if chosen != nil {
 		// Seeding saves a few hundred records and submits their vouchers; it
 		// gets its own time budget, not what is left of the creation minute.
@@ -513,7 +544,7 @@ func runCommand(args []string) error {
 // resolveWorkspace finds a workspace and the database endpoint its home driver,
 // server login and database name give.
 func resolveWorkspace(slug string) (workspace.Workspace, *workspace.DBEndpoint, error) {
-	p, err := workspace.Resolve(".", slug)
+	p, err := locateWorkspace(slug)
 	if err != nil {
 		return workspace.Workspace{}, nil, err
 	}

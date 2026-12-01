@@ -146,27 +146,14 @@ func LoadManifest(root string) (Manifest, error) {
 	return m, nil
 }
 
-// FindHome walks up from dir to the nearest home root.
+// FindHome walks up from dir to the nearest home root. It is the walk-up
+// rule of Locate only: no flag, no environment and no user-level fallback.
 func FindHome(dir string) (string, error) {
-	dir, err := filepath.Abs(dir)
+	choice, err := Locate(LocateOptions{Start: dir})
 	if err != nil {
 		return "", err
 	}
-	for {
-		if upgraded, err := UpgradeLegacyHome(dir); err != nil {
-			return "", err
-		} else if upgraded {
-			fmt.Fprintf(os.Stderr, "athena: renamed %s to %s in %s\n", legacyHomeFile, HomeFile, dir)
-		}
-		if exists(filepath.Join(dir, HomeFile)) {
-			return dir, nil
-		}
-		parent := filepath.Dir(dir)
-		if parent == dir {
-			return "", errors.New("no Athena home found here or in any parent directory; run athena init first")
-		}
-		dir = parent
-	}
+	return choice.Dir, nil
 }
 
 // Resolve finds the workspace to run. With a slug it selects that workspace in
@@ -177,6 +164,11 @@ func Resolve(dir, slug string) (Workspace, error) {
 	if err != nil {
 		return Workspace{}, err
 	}
+	return ResolveInHome(home, dir, slug)
+}
+
+// ResolveInHome is Resolve for a home that is already known.
+func ResolveInHome(home, dir, slug string) (Workspace, error) {
 	root := ""
 	if slug != "" {
 		if err := ValidateSlug(slug); err != nil {

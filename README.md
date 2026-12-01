@@ -30,11 +30,59 @@ athena init ~/athena --user athena            # asks for the MariaDB password
 cd ~/athena
 athena new "Acme Trading"                     # or: athena new "Demo Events" --sample event-management
 cd acme_trading && athena run                 # http://127.0.0.1:3000
+athena list                                   # the workspaces in the home
+athena use acme_trading                       # choose the current one, so no --workspace is needed
+athena status                                 # which home and workspace, and why
 ```
 
 Open <http://localhost:3000> and sign in as `administrator`. Its first password is the password of the MariaDB login you gave `athena init`; if that password is shorter than 12 characters, Athena prints a generated one once in the server log. Change it from the user menu, and never commit it. Details: [The administrator password](docs/guides/getting-started.md#the-administrator-password).
 
 Check the machine with `athena doctor --workspace acme_trading`. Nothing takes a database backup for you; see [Back up](docs/guides/getting-started.md#11-back-up).
+
+## Commands
+Every command works from the repository root once a home exists: `athena` finds the home with `--home dir`, then `ATHENA_HOME`, then by walking up from the current directory (a `workspaces/` folder counts), then `~/athena`. It picks the workspace with `--workspace slug` or `-w slug`, then the workspace folder you are in, then `ATHENA_WORKSPACE`, then the one `athena use` chose, then the only one. `athena status` says which rule matched. Run `athena help` for every flag.
+
+| Command | What it does |
+|---|---|
+| `athena init` | Create a home and save its MariaDB server login. |
+| `athena new` | Create a workspace in the current home, with its own database. |
+| `athena run` | Run a workspace. |
+| `athena serve` | Run against ATHENA_DATABASE_URL without a workspace (development). |
+| `athena use` | Choose the current workspace. |
+| `athena list` | List the workspaces in the home. |
+| `athena status` | Show the home, workspace, database, migrations and server. |
+| `athena migrate` | Show or apply system migrations. |
+| `athena audit` | Verify the Audit Log hash chain. |
+| `athena record-types` | Read and change Record Types. |
+| `athena records` | List, create and delete Records; submit, cancel and amend documents. |
+| `athena expressions` | Type-check and evaluate expressions. |
+| `athena security` | Show or change session and rate settings. |
+| `athena user` | Manage sign-in users. |
+| `athena role` | Manage Roles and their Grants. |
+| `athena access-log` | Print sign-ins, failures, lockouts, denials and access changes. |
+| `athena files` | List, read, write, rename and delete workspace files. |
+| `athena workspace` | Show or change Workspace identity and appearance. |
+| `athena notifications` | Read an inbox as the operator. |
+| `athena ledger` | Manage the kernel's ledger masters. |
+| `athena post` | Preview, submit and cancel voucher postings. |
+| `athena stock` | Show balances and movements; hold, rebuild and check stock. |
+| `athena jobs` | List jobs and schedule occurrences; run dead work again. |
+| `athena events` | List events and outbox deliveries; emit dead work again. |
+| `athena settle` | Apply and reverse settlements; list open items. |
+| `athena sample` | Update an existing Workspace from a sample's Record Types. |
+| `athena secrets` | Register secret references and rotate keys. |
+| `athena inbox` | Verify and record provider webhooks; list the evidence. |
+| `athena attachments` | List, add, read and remove Record attachments. |
+| `athena search` | Full-text search over Records. |
+| `athena import` | Create Records from a CSV or JSON file, with a dry run. |
+| `athena export` | Write a Record Type's Records as CSV or JSON. |
+| `athena rules` | Manage Starlark Rules. |
+| `athena lists` | Run saved lists and export them (PDF). |
+| `athena rsvp` | Print signed public RSVP links for invitations. |
+| `athena doctor` | Check the database, migrations, disk, ports and UI. |
+| `athena completion` | Print shell completions (zsh, bash, fish). |
+| `athena version` | Print the version. |
+| `athena help` | Show every command with its flags. |
 
 ## Guides
 

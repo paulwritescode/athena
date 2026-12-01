@@ -7,6 +7,7 @@ import (
 	"database/sql"
 	"fmt"
 	"os"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -26,6 +27,18 @@ func TestMain(m *testing.M) {
 	// password tests in internal/auth), so they hash at the same reduced
 	// cost the property tests already use.
 	auth.DefaultParams = auth.Params{MemoryKiB: 8 * 1024, Time: 1, Threads: 1}
+	// No test may find the developer's real ~/athena: the user-level home
+	// fallback would otherwise match it from any temp directory.
+	fakeHome, err := os.MkdirTemp("", "athena-test-home-")
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "temp home:", err)
+		os.Exit(1)
+	}
+	for _, name := range []string{"HOME", "USERPROFILE", "XDG_CONFIG_HOME"} {
+		os.Setenv(name, fakeHome)
+	}
+	os.Unsetenv("ATHENA_HOME")
+	os.Unsetenv("ATHENA_WORKSPACE")
 	// Killed runs never drop their databases; sweep them before opening
 	// ours. A failed sweep warns, never fails the suite over hygiene.
 	if _, err := testdb.SweepStale(time.Hour); err != nil {
@@ -49,6 +62,7 @@ func TestMain(m *testing.M) {
 	sharedDB = shared
 	code := m.Run()
 	sharedDB.Close()
+	os.RemoveAll(fakeHome)
 	os.Exit(code)
 }
 
@@ -74,7 +88,27 @@ func sharedDSNEnv(t *testing.T) *sql.DB {
 	t.Helper()
 	db := sharedDatabase(t)
 	cfg := sharedDB.Config()
+	isolateHome(t)
 	t.Setenv("ATHENA_DATABASE_URL", cfg.FormatDSN())
-	t.Chdir(t.TempDir()) // no home here, so the DSN fallback applies
 	return db
+}
+
+// isolateHome moves the test to an empty directory and points every place
+// Athena looks for a home (HOME, USERPROFILE, XDG_CONFIG_HOME, ATHENA_HOME
+// and ATHENA_WORKSPACE) at nothing, so a test can never find or write the
+// developer's real home. It returns the temp directory it moved to.
+func isolateHome(t *testing.T) string {
+	t.Helper()
+	dir := t.TempDir()
+	t.Setenv("HOME", dir)
+	t.Setenv("USERPROFILE", dir)
+	t.Setenv("XDG_CONFIG_HOME", filepath.Join(dir, ".config"))
+	t.Setenv("ATHENA_HOME", "")
+	t.Setenv("ATHENA_WORKSPACE", "")
+	work := filepath.Join(dir, "work")
+	if err := os.MkdirAll(work, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Chdir(work)
+	return work
 }

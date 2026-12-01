@@ -82,3 +82,34 @@ func (l *Lock) Release() {
 	_ = syscall.Flock(int(l.file.Fd()), syscall.LOCK_UN)
 	_ = l.file.Close()
 }
+
+// ReadActive reports the process holding the installation lock, or nil when
+// nothing runs. It never creates or writes the lock file: it opens it
+// read-only and tries a shared lock, which succeeds only when no process
+// holds the exclusive one. A holder that has not written its record yet
+// gives an empty Active.
+func ReadActive() (*Active, error) {
+	path, err := LockPath()
+	if err != nil {
+		return nil, err
+	}
+	f, err := os.OpenFile(path, os.O_RDONLY, 0)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	if err := syscall.Flock(int(f.Fd()), syscall.LOCK_SH|syscall.LOCK_NB); err == nil {
+		_ = syscall.Flock(int(f.Fd()), syscall.LOCK_UN)
+		return nil, nil
+	} else if !errors.Is(err, syscall.EWOULDBLOCK) {
+		return nil, err
+	}
+	var active Active
+	if data, readErr := os.ReadFile(path); readErr == nil {
+		_ = json.Unmarshal(data, &active)
+	}
+	return &active, nil
+}
