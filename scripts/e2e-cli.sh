@@ -108,7 +108,16 @@ HOSTPORT="${TAIL%%/*}"; HOSTPORT="${HOSTPORT#tcp(}"; HOSTPORT="${HOSTPORT%)}"
 DBHOST="${HOSTPORT%%:*}"; DBPORT="${HOSTPORT##*:}"
 
 if command -v mariadb >/dev/null; then DBCLI=mariadb; else DBCLI=mysql; fi
-db() { "$DBCLI" --protocol=TCP -h "$DBHOST" -P "$DBPORT" -u "$DBUSER" -p"$DBPASS" "$@"; }
+# The server login reaches the client through a 0600 option file in a 0700
+# directory, never through argv, so it stays out of the process list. The
+# password file feeds `grep -F -f` for leak checks.
+CNFDIR="$(mktemp -d /tmp/athena-f7-cnf.XXXXXX)"
+chmod 700 "$CNFDIR"
+( umask 077
+  PWESC="${DBPASS//\\/\\\\}"; PWESC="${PWESC//\"/\\\"}"
+  printf '[client]\nuser="%s"\npassword="%s"\nhost="%s"\nport=%s\nprotocol=TCP\n' "$DBUSER" "$PWESC" "$DBHOST" "$DBPORT" >"$CNFDIR/client.cnf"
+  printf '%s\n' "$DBPASS" >"$CNFDIR/pw.txt" )
+db() { "$DBCLI" --defaults-extra-file="$CNFDIR/client.cnf" "$@"; }
 
 FAKEHOME="$(mktemp -d /tmp/athena-f7-fakehome.XXXXXX)"
 SCRATCH="$(mktemp -d /tmp/athena-f7-e2e.XXXXXX)"
@@ -123,12 +132,13 @@ cleanup() {
   fi
   if [ "${KEEP:-0}" = "1" ]; then
     printf 'KEEP=1: fake HOME %s, scratch %s, database %s\n' "$FAKEHOME" "$SCRATCH" "$SLUG"
+    rm -rf "$CNFDIR"
     return
   fi
   db -e "DROP DATABASE IF EXISTS \`$SLUG\`" 2>/dev/null || true
   db -e "DROP DATABASE IF EXISTS \`${SLUG}_a\`" 2>/dev/null || true
   db -e "DROP DATABASE IF EXISTS \`${SLUG}_b\`" 2>/dev/null || true
-  rm -rf "$SCRATCH" "$FAKEHOME"
+  rm -rf "$SCRATCH" "$FAKEHOME" "$CNFDIR"
 }
 trap cleanup EXIT INT TERM
 
@@ -399,7 +409,7 @@ cd "$CLONE"
 printf '%s\n' "$DBPASS" | "$ATHENA" init --host "$DBHOST" --port "$DBPORT" --user "$DBUSER" --password-stdin >/dev/null 2>&1
 check "init with no directory creates ./workspaces" test -f "$CLONE/workspaces/athena-home.yaml"
 check "init writes the password to a private .env" sh -c "[ \"\$(stat -f %Lp '$CLONE/workspaces/.env' 2>/dev/null || stat -c %a '$CLONE/workspaces/.env')\" = 600 ] && grep -q ATHENA_DB_PASSWORD '$CLONE/workspaces/.env'"
-check "init keeps the password out of the YAML" sh -c "! grep -qF -- '$DBPASS' '$CLONE/workspaces/athena-home.yaml'"
+check "init keeps the password out of the YAML" sh -c "! grep -qF -f '$CNFDIR/pw.txt' '$CLONE/workspaces/athena-home.yaml'"
 "$ATHENA" new "$NAME A" >/dev/null 2>&1
 check "new makes the first Workspace" test -f "$CLONE/workspaces/$RA/athena.yaml"
 check "new marks the first Workspace current" sh -c "[ \"\$(cat '$CLONE/workspaces/.current')\" = '$RA' ]"
@@ -450,7 +460,7 @@ check "config set database.password reads standard input" test $? -eq 0
 CONFIG_LIST="$("$ATHENA" config list 2>&1)"
 case "$CONFIG_LIST" in *'********'*) pass=$((pass + 1)); printf 'ok   config list masks the password\n' ;; *) fail=$((fail + 1)); printf 'FAIL config list masks the password\n' ;; esac
 case "$CONFIG_LIST" in *"$DBPASS"*) fail=$((fail + 1)); printf 'FAIL config list leaked the password\n' ;; *) pass=$((pass + 1)); printf 'ok   config list never shows the password\n' ;; esac
-expect_fail "config set refuses a secret as an argument" "standard input" "$ATHENA" config set database.password "$DBPASS"
+expect_fail "config set refuses a secret as an argument" "standard input" "$ATHENA" config set database.password "not-a-real-password"
 if command -v mariadb-dump >/dev/null || command -v mysqldump >/dev/null; then
   expect_out "backup writes a dump" ".sql.gz" "$ATHENA" backup
   check "backup file exists and is private" sh -c "f=\$(ls '$CLONE'/workspaces/$RA/backups/*.sql.gz | head -1); [ \"\$(stat -f %Lp \"\$f\" 2>/dev/null || stat -c %a \"\$f\")\" = 600 ]"

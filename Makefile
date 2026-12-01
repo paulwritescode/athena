@@ -23,9 +23,11 @@ build: web-build
 	mkdir -p bin
 	go build -o bin/athena ./cmd/athena
 
-# Go and web tests. MariaDB tests use ATHENA_TEST_DATABASE_URL, or else the
-# server login of the Athena home found from here (athena init), and skip when
-# neither exists. Each test creates and drops its own test_athena_* database.
+# Go and web tests. MariaDB tests use ATHENA_TEST_DATABASE_URL and skip when it
+# is unset, so a plain run never touches your server. To use the server login of
+# the Athena home found from here (athena init), opt in on one line:
+#   ATHENA_TEST_USE_HOME=1 make test
+# Each test creates and drops its own test_athena_* database.
 test: web-deps
 	go test -p $(GO_TEST_P) -timeout 20m ./... && CI=true pnpm --dir web run test
 

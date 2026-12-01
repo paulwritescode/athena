@@ -93,7 +93,14 @@ HOSTPORT="${TAIL%%/*}"; HOSTPORT="${HOSTPORT#tcp(}"; HOSTPORT="${HOSTPORT%)}"
 DBHOST="${HOSTPORT%%:*}"; DBPORT="${HOSTPORT##*:}"
 
 if command -v mariadb >/dev/null; then DBCLI=mariadb; else DBCLI=mysql; fi
-db() { "$DBCLI" --protocol=TCP -h "$DBHOST" -P "$DBPORT" -u "$DBUSER" -p"$DBPASS" "$@"; }
+# The server login reaches the client through a 0600 option file in a 0700
+# directory, never through argv.
+CNFDIR="$(mktemp -d /tmp/athena-b11-cnf.XXXXXX)"
+chmod 700 "$CNFDIR"
+( umask 077
+  PWESC="${DBPASS//\\/\\\\}"; PWESC="${PWESC//\"/\\\"}"
+  printf '[client]\nuser="%s"\npassword="%s"\nhost="%s"\nport=%s\nprotocol=TCP\n' "$DBUSER" "$PWESC" "$DBHOST" "$DBPORT" >"$CNFDIR/client.cnf" )
+db() { "$DBCLI" --defaults-extra-file="$CNFDIR/client.cnf" "$@"; }
 
 FAKEHOME="$(mktemp -d /tmp/athena-b11-fakehome.XXXXXX)"
 SCRATCH="$(mktemp -d /tmp/athena-b11-e2e.XXXXXX)"
@@ -109,10 +116,11 @@ cleanup() {
   fi
   if [ "${KEEP:-0}" = "1" ]; then
     printf 'KEEP=1: fake HOME %s, scratch %s, database %s\n' "$FAKEHOME" "$SCRATCH" "$SLUG"
+    rm -rf "$CNFDIR"
     return
   fi
   db -e "DROP DATABASE IF EXISTS \`$SLUG\`" 2>/dev/null || true
-  rm -rf "$SCRATCH" "$FAKEHOME"
+  rm -rf "$SCRATCH" "$FAKEHOME" "$CNFDIR"
 }
 trap cleanup EXIT INT TERM
 
@@ -134,8 +142,9 @@ check "home files exist" test -f "$HOMEDIR/athena-home.yaml"
 check "home stores the server login password" grep -q ATHENA_DB_PASSWORD "$HOMEDIR/.env"
 check "home YAML names the host and user" sh -c "grep -q 'host:' '$HOMEDIR/athena-home.yaml' && grep -q 'user:' '$HOMEDIR/athena-home.yaml'"
 check "home .gitignore covers .env" grep -qx '\.env' "$HOMEDIR/.gitignore"
-expect_fail "init twice is refused" "already contains a home" \
-  sh -c "printf '%s\n' \"$DBPASS\" | '$ATHENA' init --host '$DBHOST' --port '$DBPORT' --user '$DBUSER' --password-stdin"
+# A function in this shell, so the password is never an argument of a child.
+init_again() { printf '%s\n' "$DBPASS" | "$ATHENA" init --host "$DBHOST" --port "$DBPORT" --user "$DBUSER" --password-stdin; }
+expect_fail "init twice is refused" "already contains a home" init_again
 printf '\n== new ==\n'
 # A 1x1 PNG for --logo.
 python3 -c "import base64; open('$SCRATCH/logo.png','wb').write(base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='))"
@@ -183,9 +192,9 @@ fi
 printf '\n== sign in as root ==\n'
 cd "$SCRATCH"
 JAR="$SCRATCH/jar"; : >"$JAR"
-ROOTPW_ENV() { ROOTPW="$1"; export ROOTPW; }
-ROOTPW_ENV "$ROOTPASS"
-python3 - "$SCRATCH/login.json" <<'EOF'
+# The root password goes only into the environment of the one python call
+# that writes each JSON body; it is never exported to later children.
+ROOTPW="$ROOTPASS" python3 - "$SCRATCH/login.json" <<'EOF'
 import json, os, sys
 json.dump({"username": "administrator", "password": os.environ["ROOTPW"]}, open(sys.argv[1], "w"))
 EOF
@@ -206,9 +215,7 @@ curl -fsS -b "$JAR" -H 'content-type: application/json' -H 'accept: application/
   -H "X-CSRF-Token: $CSRF" -d '{}' "$BASE/athena.v1.AuthService/GetSession" -o "$SCRATCH/session.out"
 check "session cookie authenticates" sh -c "grep -q '\"authenticated\":true' '$SCRATCH/session.out'"
 NEWPASS="B11-slice1-rotated-$RANDOM$RANDOM"
-export ROOTPW_OLD="$ROOTPASS"
-ROOTPW_ENV "$NEWPASS"
-python3 - "$SCRATCH/rotate.json" <<'EOF'
+ROOTPW_OLD="$ROOTPASS" ROOTPW="$NEWPASS" python3 - "$SCRATCH/rotate.json" <<'EOF'
 import json, os, sys
 json.dump({"currentPassword": os.environ["ROOTPW_OLD"], "newPassword": os.environ["ROOTPW"]}, open(sys.argv[1], "w"))
 EOF
@@ -216,7 +223,7 @@ curl -fsS -b "$JAR" -H 'content-type: application/json' -H 'accept: application/
   -H "X-CSRF-Token: $CSRF" -d @"$SCRATCH/rotate.json" "$BASE/athena.v1.AuthService/ChangePassword" -o /dev/null
 check "root rotates the password" test $? -eq 0
 : >"$JAR"
-python3 - "$SCRATCH/login2.json" <<'EOF'
+ROOTPW="$NEWPASS" python3 - "$SCRATCH/login2.json" <<'EOF'
 import json, os, sys
 json.dump({"username": "administrator", "password": os.environ["ROOTPW"]}, open(sys.argv[1], "w"))
 EOF
