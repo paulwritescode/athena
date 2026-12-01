@@ -32,7 +32,7 @@ func TestNewSampleAppliesToTheNewWorkspaceOnly(t *testing.T) {
 	t.Chdir(home)
 	name := "test f5 sample " + strings.ReplaceAll(filepath.Base(t.TempDir()), "_", "")
 	var out bytes.Buffer
-	if err := newCommand([]string{name, "--sample", "event-management"}, &out); err != nil {
+	if err := newCommand([]string{name, "--use-home-login", "--sample", "event-management"}, &out); err != nil {
 		t.Fatalf("new --sample: %v", err)
 	}
 	entries, err := os.ReadDir(home)
@@ -55,11 +55,11 @@ func TestNewSampleAppliesToTheNewWorkspaceOnly(t *testing.T) {
 	}
 	// The same name again is refused by the Workspace itself, and a plain
 	// new Workspace beside it carries no sample data.
-	if err := newCommand([]string{name, "--sample", "event-management"}, &out); err == nil {
+	if err := newCommand([]string{name, "--use-home-login", "--sample", "event-management"}, &out); err == nil {
 		t.Fatal("a second new with the same name must be refused")
 	}
 	plain := name + " plain"
-	if err := newCommand([]string{plain}, &out); err != nil {
+	if err := newCommand([]string{plain, "--use-home-login"}, &out); err != nil {
 		t.Fatalf("plain new: %v", err)
 	}
 	t.Cleanup(func() { _, _ = db.Exec("DROP DATABASE IF EXISTS `" + workspace.Slugify(plain) + "`") })
