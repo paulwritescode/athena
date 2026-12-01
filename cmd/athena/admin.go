@@ -28,8 +28,7 @@ var readSecretFn = func(label string) (string, error) {
 }
 
 // adminLogin is a database login that may create databases and logins. It is
-// used for one command and never written to disk (the optional saved login
-// of athena init is the one exception, and it is opt-in).
+// used for one command and never written to disk.
 type adminLogin struct {
 	// DSN is a server URL without a database, with the password inside. It
 	// is passed to the driver only and never printed.

@@ -82,7 +82,7 @@ func initCommand(args []string) error {
 	flags.StringVar(&o.hostName, "host-name", "", "local host name to open the Workspace at (default <slug>.localhost, or a bare name that needs the hosts file)")
 	flags.IntVar(&o.listenPort, "listen-port", 3000, "port athena run listens on")
 	flags.BoolVar(&o.adminPasswordStdin, "admin-password-stdin", false, "read the administrator password from one line of standard input")
-	flags.BoolVar(&o.generate, "generate-admin-password", false, "generate the administrator password and print it once")
+	flags.BoolVar(&o.generate, "generate-admin-password", false, "generate the administrator password and save it to secrets/<slug>/administrator-password (mode 0600); only the path is printed")
 	flags.BoolVar(&o.open, "open", false, "open the browser at the end")
 	flags.BoolVar(&o.yes, "yes", false, "take the default of every question that has one")
 	o.admin.register(flags, true)
