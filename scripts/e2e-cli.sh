@@ -138,6 +138,7 @@ cleanup() {
   db -e "DROP DATABASE IF EXISTS \`$SLUG\`" 2>/dev/null || true
   db -e "DROP DATABASE IF EXISTS \`${SLUG}_a\`" 2>/dev/null || true
   db -e "DROP DATABASE IF EXISTS \`${SLUG}_b\`" 2>/dev/null || true
+  db -e "DROP DATABASE IF EXISTS \`${SLUG}_k\`; DROP USER IF EXISTS 'a_${SLUG}_k'@'localhost'; DROP USER IF EXISTS 'a_${SLUG}_k'@'127.0.0.1'" 2>/dev/null || true
   rm -rf "$SCRATCH" "$FAKEHOME" "$CNFDIR"
 }
 trap cleanup EXIT INT TERM
@@ -155,7 +156,7 @@ check "home files exist" test -f "$HOMEDIR/athena-home.yaml"
 
 printf '\n== new ==\n'
 cd "$HOMEDIR"
-"$ATHENA" new "$NAME" >/dev/null
+"$ATHENA" new "$NAME" --use-home-login >/dev/null
 check "workspace directory exists" test -f "$WS/athena.yaml"
 
 printf '\n== migrate ==\n'
@@ -410,10 +411,10 @@ printf '%s\n' "$DBPASS" | "$ATHENA" init --host "$DBHOST" --port "$DBPORT" --use
 check "init with no directory creates ./workspaces" test -f "$CLONE/workspaces/athena-home.yaml"
 check "init writes the password to a private .env" sh -c "[ \"\$(stat -f %Lp '$CLONE/workspaces/.env' 2>/dev/null || stat -c %a '$CLONE/workspaces/.env')\" = 600 ] && grep -q ATHENA_DB_PASSWORD '$CLONE/workspaces/.env'"
 check "init keeps the password out of the YAML" sh -c "! grep -qF -f '$CNFDIR/pw.txt' '$CLONE/workspaces/athena-home.yaml'"
-"$ATHENA" new "$NAME A" >/dev/null 2>&1
+"$ATHENA" new "$NAME A" --use-home-login >/dev/null 2>&1
 check "new makes the first Workspace" test -f "$CLONE/workspaces/$RA/athena.yaml"
 check "new marks the first Workspace current" sh -c "[ \"\$(cat '$CLONE/workspaces/.current')\" = '$RA' ]"
-"$ATHENA" new "$NAME B" >/dev/null 2>&1
+"$ATHENA" new "$NAME B" --use-home-login >/dev/null 2>&1
 check "new makes the second Workspace" test -f "$CLONE/workspaces/$RB/athena.yaml"
 check "new leaves .current on the first Workspace" sh -c "[ \"\$(cat '$CLONE/workspaces/.current')\" = '$RA' ]"
 expect_out "list shows the first Workspace" "$RA" "$ATHENA" list
@@ -466,6 +467,26 @@ if command -v mariadb-dump >/dev/null || command -v mysqldump >/dev/null; then
   check "backup file exists and is private" sh -c "f=\$(ls '$CLONE'/workspaces/$RA/backups/*.sql.gz | head -1); [ \"\$(stat -f %Lp \"\$f\" 2>/dev/null || stat -c %a \"\$f\")\" = 600 ]"
 else
   printf 'skip backup (no mariadb-dump or mysqldump)\n'
+fi
+printf '\n== bench flow ==\n'
+# The wizard with answers on standard input, then the commands that read the
+# bench layout. printf is a shell builtin, so no password is in any argv.
+BK="${SLUG}_k"
+BENCH="$SCRATCH/bench"
+mkdir -p "$SCRATCH/benchhere" && cd "$SCRATCH/benchhere"
+printf '%s\n%s\n' "$DBPASS" "bench-admin-$RANDOM$RANDOM$RANDOM" | "$ATHENA" init --name "$NAME K" --dir "$BENCH" \
+  --db-host "$DBHOST" --db-port "$DBPORT" --db-admin-user "$DBUSER" \
+  --db-admin-password-stdin --admin-password-stdin --sample none --yes >"$SCRATCH/bench-init.out" 2>&1
+check "init wizard makes a bench" test -f "$BENCH/workspaces/$BK/athena.yaml"
+check "the bench holds no server password" sh -c "! grep -rqF -f '$CNFDIR/pw.txt' '$BENCH'"
+check "wizard output holds no server password" sh -c "! grep -qF -f '$CNFDIR/pw.txt' '$SCRATCH/bench-init.out'"
+cd "$BENCH"
+expect_out "list reads the bench layout" "$BK" "$ATHENA" list
+expect_out "status names the Workspace login" "a_$BK" "$ATHENA" status --no-db
+expect_fail "init in a bench is refused" "already a bench" "$ATHENA" init --name "Again" --dir "$BENCH" --yes
+if command -v mariadb-dump >/dev/null || command -v mysqldump >/dev/null; then
+  expect_out "bench backup goes to backups/<slug>" ".sql.gz" "$ATHENA" backup
+  check "backup is in the bench backups folder" sh -c "ls '$BENCH'/backups/$BK/*.sql.gz"
 fi
 printf '\n== user-level home (read only) ==\n'
 # Only athena status and athena list, with the real HOME and the repository

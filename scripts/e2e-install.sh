@@ -3,6 +3,12 @@
 #   athena init (./workspaces in the current folder) -> athena new [--logo] ->
 #   athena run (no flags) ->
 #   sign in as root -> rotate the root password -> authenticated calls.
+# Then the bench flow: athena init (the wizard, answers on stdin) -> athena new
+# with the admin account -> a login limited to each database -> run -> sign in
+# as the administrator with the chosen password.
+#
+# The legacy flow uses --use-home-login and the shared server login; the bench
+# flow needs a login that may create databases and logins (ATHENA_TEST_DATABASE_URL).
 #
 # Throwaway only: a temp HOME (the install lock allows one server per HOME),
 # a temp home directory, a test_athena_* database, and a loopback port.
@@ -108,6 +114,8 @@ CLONE="$SCRATCH/clone"
 HOMEDIR="$CLONE/workspaces"
 WS="$HOMEDIR/$SLUG"
 SERVER_PID=""
+BSLUG="${SLUG}_bench"
+BSLUG2="${SLUG}_bench_2"
 cleanup() {
   if [ -n "$SERVER_PID" ] && kill -0 "$SERVER_PID" 2>/dev/null; then
     kill "$SERVER_PID" 2>/dev/null || true
@@ -120,6 +128,9 @@ cleanup() {
     return
   fi
   db -e "DROP DATABASE IF EXISTS \`$SLUG\`" 2>/dev/null || true
+  for b in "$BSLUG" "$BSLUG2"; do
+    db -e "DROP DATABASE IF EXISTS \`$b\`; DROP USER IF EXISTS 'a_$b'@'localhost'; DROP USER IF EXISTS 'a_$b'@'127.0.0.1'" 2>/dev/null || true
+  done
   rm -rf "$SCRATCH" "$FAKEHOME" "$CNFDIR"
 }
 trap cleanup EXIT INT TERM
@@ -149,7 +160,7 @@ printf '\n== new ==\n'
 # A 1x1 PNG for --logo.
 python3 -c "import base64; open('$SCRATCH/logo.png','wb').write(base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='))"
 cd "$HOMEDIR"
-"$ATHENA" new "$NAME" --logo "$SCRATCH/logo.png"
+"$ATHENA" new "$NAME" --use-home-login --logo "$SCRATCH/logo.png"
 check "workspace directory exists" test -f "$WS/athena.yaml"
 check "workspace is a git repo on main" sh -c "git -C '$WS' symbolic-ref --short HEAD | grep -q '^main$'"
 check "workspace scaffolding exists" sh -c "test -f '$WS/README.md' && test -f '$WS/AGENTS.md' && test -d '$WS/record_types'"
@@ -158,9 +169,9 @@ db_has_workspace() { db -e 'SHOW TABLES' "$SLUG" 2>/dev/null | grep -q athena_wo
 check "database exists on the server" db_has_workspace
 IDENTITY_OUT="$("$ATHENA" workspace identity show --workspace "$SLUG")"
 case "$IDENTITY_OUT" in *logoLightUrl*|*logo_light_url*) pass=$((pass + 1)); printf 'ok   --logo stored on the workspace\n' ;; *) fail=$((fail + 1)); printf 'FAIL --logo stored on the workspace (got: %s)\n' "$IDENTITY_OUT" ;; esac
-expect_fail "duplicate name is refused" "already exists" "$ATHENA" new "$NAME"
-expect_fail "driver mismatch is refused" "does not match the home driver" "$ATHENA" new --driver postgres "Another Name"
-expect_fail "missing logo is refused" "read " "$ATHENA" new --logo "$SCRATCH/no-such.png" "Logo Missing"
+expect_fail "duplicate name is refused" "already exists" "$ATHENA" new "$NAME" --use-home-login
+expect_fail "driver mismatch is refused" "does not match the home driver" "$ATHENA" new --use-home-login --driver postgres "Another Name"
+expect_fail "missing logo is refused" "read " "$ATHENA" new --use-home-login --logo "$SCRATCH/no-such.png" "Logo Missing"
 mkdir -p "$SCRATCH/nowhere" && cd "$SCRATCH/nowhere"
 expect_fail "new outside a home is refused" "no Athena home" "$ATHENA" new "Lost Workspace"
 cd "$HOMEDIR"
@@ -247,5 +258,58 @@ check "migrate status runs" sh -c "cd '$WS' && '$ATHENA' migrate status >/dev/nu
 INVITE_OUT="$(cd "$WS" && "$ATHENA" user invite b11owner --owner --workspace "$SLUG")"
 case "$INVITE_OUT" in *"Invite challenge, shown once"*) pass=$((pass + 1)); printf 'ok   operator invites the first owner\n' ;; *) fail=$((fail + 1)); printf 'FAIL operator invites the first owner (got: %s)\n' "$INVITE_OUT" ;; esac
 
+printf '\n== bench init (wizard) ==\n'
+# The legacy server is stopped first: one server runs per HOME.
+if [ -n "$SERVER_PID" ] && kill -0 "$SERVER_PID" 2>/dev/null; then
+  kill "$SERVER_PID" 2>/dev/null; wait "$SERVER_PID" 2>/dev/null; SERVER_PID=""
+fi
+BNAME="$NAME Bench"
+BENCH="$SCRATCH/bench"
+BWS="$BENCH/workspaces/$BSLUG"
+BENCHPW="bench-admin-$RANDOM$RANDOM$RANDOM"
+mkdir -p "$SCRATCH/here" && cd "$SCRATCH/here"
+# printf is a shell builtin, so the passwords are never in any argv.
+printf '%s\n%s\n' "$DBPASS" "$BENCHPW" | "$ATHENA" init --name "$BNAME" --dir "$BENCH" \
+  --db-host "$DBHOST" --db-port "$DBPORT" --db-admin-user "$DBUSER" \
+  --db-admin-password-stdin --admin-password-stdin --sample none --yes >"$SCRATCH/wizard.out" 2>&1
+check "wizard created the bench home" test -f "$BENCH/athena-home.yaml"
+check "bench has its folders" sh -c "for d in workspaces packs extensions secrets backups logs; do test -d '$BENCH/'\$d || exit 1; done"
+check "bench home says layout bench" grep -q 'layout: bench' "$BENCH/athena-home.yaml"
+check "Workspace sits in workspaces/<slug>" test -f "$BWS/athena.yaml"
+check "Workspace has its own login" grep -q "user: a_$BSLUG" "$BWS/athena.yaml"
+[ "$(stat -f %Lp "$BWS/.env" 2>/dev/null || stat -c %a "$BWS/.env")" = "600" ] \
+  && { pass=$((pass + 1)); printf 'ok   Workspace .env is owner-only\n'; } \
+  || { fail=$((fail + 1)); printf 'FAIL Workspace .env is owner-only\n'; }
+check "bench keeps the admin password out of its files" sh -c "! grep -rqF '$DBPASS' '$BENCH'"
+check "wizard output shows no password" sh -c "! grep -qF -e '$DBPASS' -e '$BENCHPW' '$SCRATCH/wizard.out'"
+check "wizard printed the run command" grep -q 'athena run' "$SCRATCH/wizard.out"
+printf '\n== new in the bench ==\n'
+cd "$BENCH"
+printf '%s\n%s\n' "$DBPASS" "$BENCHPW" | "$ATHENA" new "$BNAME 2" --db-admin-user "$DBUSER" --db-admin-password-stdin --admin-password-stdin >"$SCRATCH/new2.out" 2>&1
+check "second Workspace sits in workspaces/" test -f "$BENCH/workspaces/$BSLUG2/athena.yaml"
+check "athena list shows both" sh -c "'$ATHENA' list | grep -q '$BSLUG2'"
+new_without_answers() { "$ATHENA" new "$BNAME 3" </dev/null; }
+expect_fail "new without answers names the flag" "--db-admin-user" new_without_answers
+printf '\n== run the bench Workspace ==\n'
+BADDR="${BADDR:-127.0.0.1:3213}"
+BBASE="http://$BADDR"
+cd "$BENCH"
+"$ATHENA" run --workspace "$BSLUG" --addr "$BADDR" >"$SCRATCH/bench-server.log" 2>&1 &
+SERVER_PID=$!
+i=0
+until curl -fsS "$BBASE/healthz" 2>/dev/null | grep -q '"database":"Connected"'; do
+  i=$((i + 1))
+  if [ "$i" -ge 45 ]; then echo "bench server did not come up; log:" >&2; cat "$SCRATCH/bench-server.log" >&2; break; fi
+  sleep 2
+done
+JAR2="$SCRATCH/bench-jar"; : >"$JAR2"
+ROOTPW="$BENCHPW" python3 - "$SCRATCH/bench-login.json" <<'EOF'
+import json, os, sys
+json.dump({"username": "administrator", "password": os.environ["ROOTPW"]}, open(sys.argv[1], "w"))
+EOF
+curl -fsS -c "$JAR2" -H 'content-type: application/json' -H 'accept: application/json' \
+  -d @"$SCRATCH/bench-login.json" "$BBASE/athena.v1.AuthService/Login" -o "$SCRATCH/bench-login.out"
+check "administrator signs in with the chosen password" sh -c "grep -q '\"authenticated\":true' '$SCRATCH/bench-login.out'"
+check "server log holds no generated password" sh -c "! grep -q 'shown once' '$SCRATCH/bench-server.log'"
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
