@@ -128,7 +128,7 @@ func listCommand(args []string, out io.Writer) error {
 	lines := make([]listLine, 0, len(slugs))
 	for _, slug := range slugs {
 		line := listLine{Slug: slug, Name: "(unreadable athena.yaml)", Current: slug == chosen}
-		if m, err := workspace.LoadManifest(filepath.Join(home.Dir, slug)); err == nil {
+		if m, err := workspace.LoadManifest(filepath.Join(workspace.WorkspacesDir(home.Dir), slug)); err == nil {
 			line.Name, line.Database = m.Name, m.Database.Name
 		}
 		lines = append(lines, line)
@@ -161,6 +161,9 @@ type statusReport struct {
 	Note          string   `json:"note,omitempty"`
 	Name          string   `json:"name,omitempty"`
 	Database      string   `json:"database,omitempty"`
+	Layout        string   `json:"layout,omitempty"`
+	Login         string   `json:"login,omitempty"`
+	URL           string   `json:"url,omitempty"`
 	Migrations    string   `json:"migrations,omitempty"`
 	Server        string   `json:"server"`
 	Problem       string   `json:"problem,omitempty"`
@@ -208,6 +211,9 @@ func statusCommand(args []string, out io.Writer) error {
 		return writeJSON(out, report)
 	}
 	fmt.Fprintf(out, "home        %s (%s)\n", report.Home, report.HomeRule)
+	if loaded, err := workspace.LoadHome(report.Home); err == nil && loaded.Layout == workspace.LayoutBench {
+		fmt.Fprintf(out, "bench       workspaces in %s\n", workspace.WorkspacesDir(report.Home))
+	}
 	if report.Workspace == "" {
 		fmt.Fprintf(out, "workspace   none chosen: %s\n", report.Problem)
 		fmt.Fprintf(out, "workspaces  %s\n", strings.Join(report.Workspaces, ", "))
@@ -221,6 +227,12 @@ func statusCommand(args []string, out io.Writer) error {
 		}
 		if report.Database != "" {
 			fmt.Fprintf(out, "database    %s\n", report.Database)
+		}
+		if report.URL != "" {
+			fmt.Fprintf(out, "url         %s\n", report.URL)
+		}
+		if report.Login != "" {
+			fmt.Fprintf(out, "login       %s\n", report.Login)
 		}
 		if report.Migrations != "" {
 			fmt.Fprintf(out, "migrations  %s\n", report.Migrations)
@@ -249,6 +261,10 @@ func fillWorkspaceStatus(report *statusReport, homeDir, slug string, noDB bool) 
 	}
 	report.Name = p.Manifest.Name
 	report.Database = loaded.Database.Driver + "/" + p.Manifest.Database.Name
+	report.Layout = loaded.Layout
+	// The database login's name, never its password.
+	report.Login = p.Manifest.Database.User
+	report.URL = workspaceURL(p)
 	if noDB {
 		return
 	}

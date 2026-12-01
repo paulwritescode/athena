@@ -7,6 +7,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -88,6 +89,7 @@ type ConfigKey struct {
 // Catalog keys.
 const (
 	KeyServerAddr       = "server.addr"
+	KeyServerHost       = "server.host"
 	KeyDatabaseHost     = "database.host"
 	KeyDatabasePort     = "database.port"
 	KeyDatabaseUser     = "database.user"
@@ -106,6 +108,7 @@ const (
 
 var catalog = []ConfigKey{
 	{Name: KeyServerAddr, Env: "ATHENA_ADDR", Store: StoreYAML, yamlPath: []string{"server", "addr"}, cloneEnv: true},
+	{Name: KeyServerHost, Env: "ATHENA_HOST", Store: StoreYAML, yamlPath: []string{"server", "host"}},
 	{Name: KeyDatabaseHost, Env: "ATHENA_DB_HOST", Store: StoreYAML, yamlPath: []string{"database", "host"}},
 	{Name: KeyDatabasePort, Env: "ATHENA_DB_PORT", Store: StoreYAML, yamlPath: []string{"database", "port"}},
 	{Name: KeyDatabaseUser, Env: "ATHENA_DB_USER", Store: StoreYAML, yamlPath: []string{"database", "user"}},
@@ -114,6 +117,9 @@ var catalog = []ConfigKey{
 	{Name: KeySecretsDir, Env: "ATHENA_SECRETS_DIR", Store: StoreEnv},
 	{Name: KeyTelemetry, Env: "OTEL_EXPORTER_OTLP_ENDPOINT", Store: StoreEnv, cloneEnv: true},
 }
+
+// hostNamePattern accepts dotted lowercase host names with no underscores.
+var hostNamePattern = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$`)
 
 // Catalog returns the closed list of configuration keys.
 func Catalog() []ConfigKey { return append([]ConfigKey(nil), catalog...) }
@@ -464,6 +470,12 @@ func ValidateValue(name, value string) error {
 	case KeyDatabaseHost, KeyDatabaseUser:
 		if strings.ContainsAny(value, " \t") {
 			return fmt.Errorf("%s cannot hold spaces", name)
+		}
+	case KeyServerHost:
+		// Underscores are not valid in host names, so a slug such as
+		// acme_trading must be written acme-trading.
+		if len(value) > 253 || !hostNamePattern.MatchString(value) {
+			return fmt.Errorf("%s must be a host name of lowercase letters, digits, hyphens and dots, for example honeygyde.localhost", name)
 		}
 	case KeyTelemetry:
 		if !strings.HasPrefix(value, "http://") && !strings.HasPrefix(value, "https://") {

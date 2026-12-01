@@ -364,3 +364,21 @@ func TestMaskingKeepsSecretsOutOfDisplay(t *testing.T) {
 		t.Fatal("an unset secret shows a mask")
 	}
 }
+
+func TestServerHostAndProvisionKeysValidate(t *testing.T) {
+	for _, ok := range []string{"honeygyde.localhost", "acme-trading.localhost", "honeygyde"} {
+		if err := ValidateValue(KeyServerHost, ok); err != nil {
+			t.Errorf("%q refused: %v", ok, err)
+		}
+	}
+	for _, bad := range []string{"acme_trading", "Acme.localhost", "-a", "a..b", "a b", "a.localhost/"} {
+		if err := ValidateValue(KeyServerHost, bad); err == nil {
+			t.Errorf("%q accepted", bad)
+		}
+	}
+	for _, name := range []string{"provision.user", "provision.password"} {
+		if _, ok := LookupKey(name); ok {
+			t.Errorf("%s must not be a config key: the database admin login is never stored", name)
+		}
+	}
+}

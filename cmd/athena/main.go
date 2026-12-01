@@ -9,7 +9,6 @@ import (
 	"fmt"
 	"io"
 	"log"
-	"net"
 	"os"
 	"os/signal"
 	"path/filepath"
@@ -20,6 +19,8 @@ import (
 
 	v1 "athena-erp/gen/athena/v1"
 	"athena-erp/internal/brand"
+	"athena-erp/internal/hosts"
+	ask "athena-erp/internal/prompt"
 	"athena-erp/internal/sample"
 	"athena-erp/internal/server"
 	"athena-erp/internal/workspace"
@@ -62,6 +63,7 @@ func allCommands() []cliCommand {
 		{name: "serve", short: "Run against ATHENA_DATABASE_URL without a workspace (deprecated).", usage: serveUsage, run: func(args []string, _ io.Writer) error { return serveCommand(args) }},
 		{name: "stop", short: "Stop the running server.", usage: stopUsage, run: func(args []string, out io.Writer) error { return stopCommand(args, out) }},
 		{name: "use", short: "Choose the current workspace.", usage: useUsage, run: func(args []string, out io.Writer) error { return useCommand(args, out) }},
+		{name: "hosts", short: "Give a workspace a local host name (add, remove, list).", usage: hostsUsage, run: func(args []string, out io.Writer) error { return hostsCommand(args, out) }},
 		{name: "list", short: "List the workspaces in the home.", usage: listUsage, run: func(args []string, out io.Writer) error { return listCommand(args, out) }},
 		{name: "status", short: "Show the home, workspace, database, migrations and server.", usage: statusUsage, run: func(args []string, out io.Writer) error { return statusCommand(args, out) }},
 		{name: "config", short: "Show and change settings: server, database login, files, secrets.", usage: configUsage, run: func(args []string, out io.Writer) error { return configCommand(args, out) }},
@@ -169,12 +171,18 @@ func printUsageTo(out io.Writer) {
 
 Global flags (any command): --home dir, -w slug (same as --workspace).
 Usage:
-  athena init [directory] [--host 127.0.0.1] [--port 3306] [--user name] [--password-stdin]
-      Create a home (./workspaces by default) and save its MariaDB server
-      login. The password is read from --password-stdin, ATHENA_SERVER_PASSWORD
-      or a prompt and saved in a private .env file.
+  athena init [directory] [--name name] [--sample name] [--yes]
+      Set up a bench and its first workspace step by step: finds a MariaDB
+      server, creates the database, a login limited to it and the
+      administrator, then prints how to run it. Secrets come from standard
+      input (--db-admin-password-stdin, --admin-password-stdin) or a hidden
+      prompt. With --user or --password-stdin it saves one shared server
+      login in a home instead (the older form).
   athena new [name] [--driver mariadb|postgres] [--logo file] [--sample name]
-      Create a workspace in the current home, with its own database.
+      Create a workspace in the current home, with its own database and
+      its own database login. It asks for the database admin account
+      (--db-admin-user, --db-admin-password-stdin) and the administrator
+      password; --use-home-login uses the home's server login instead.
       The flags work before the name too. --driver must match the home
       driver; postgres is untested. --logo sets the light-theme logo
       (PNG or SVG, at most 512 KB). --sample event-management fills the
@@ -201,9 +209,9 @@ Usage:
       Dump the workspace database to <workspace>/backups as a .sql.gz file.
   athena restore <file> [--workspace slug]
       Load a backup into an empty workspace database (terminal, typed slug).
-  athena drop <slug> [--no-backup]
-      Back up, drop the database and move the folder to <home>/.trash
-      (terminal, typed slug).
+  athena drop <slug> [--no-backup] [--keep-db-user]
+      Back up, drop the database and its own login (never another user)
+      and move the folder to <home>/.trash (terminal, typed slug).
   athena db shell [--workspace slug]
       Open the mariadb client on the workspace database.
   athena build [web|binary]
@@ -357,98 +365,42 @@ func parse(flags *flag.FlagSet, args []string) (bool, error) {
 	return true, nil
 }
 
-const initUsage = `usage: athena init [directory] [--host 127.0.0.1] [--port 3306] [--user name] [--password-stdin]
-  Create a home and save its MariaDB server login. With no directory the
-  home is ./workspaces in the current directory. The password is read from
-  --password-stdin (one line), ATHENA_SERVER_PASSWORD or a prompt, and is
-  saved in a private .env file, never in the YAML.
-Examples:
-  athena init --user app
-  athena init ~/athena --user app
-  athena init --user app --password-stdin < password.txt`
-
-func initCommand(args []string) error {
-	flags := flag.NewFlagSet("init", flag.ContinueOnError)
-	flags.Usage = func() { fmt.Fprintln(flags.Output(), initUsage) }
-	host := flags.String("host", "127.0.0.1", "MariaDB host")
-	port := flags.Int("port", 3306, "MariaDB port")
-	user := flags.String("user", "", "MariaDB user that can create databases")
-	passwordStdin := flags.Bool("password-stdin", false, "read the MariaDB password from one line of standard input")
-	if ok, err := parse(flags, args); !ok {
-		return err
-	}
-	dir := "workspaces"
-	if flags.NArg() > 0 {
-		// Accept flags after the directory as well as before it.
-		dir = flags.Arg(0)
-		if ok, err := parse(flags, flags.Args()[1:]); !ok {
-			return err
-		}
-		if flags.NArg() > 0 {
-			return fmt.Errorf("unexpected argument %q", flags.Arg(0))
-		}
-	}
-	dir, err := filepath.Abs(dir)
-	if err != nil {
-		return err
-	}
-	in := bufio.NewReader(os.Stdin)
-	if *user == "" {
-		if *user, err = prompt(in, "MariaDB user: "); err != nil {
-			return err
-		}
-	}
-	var password string
-	switch {
-	case *passwordStdin:
-		line, err := in.ReadString('\n')
-		if err != nil && line == "" {
-			return errors.New("--password-stdin: no password on standard input")
-		}
-		password = strings.TrimRight(line, "\r\n")
-	default:
-		var ok bool
-		if password, ok = os.LookupEnv("ATHENA_SERVER_PASSWORD"); !ok {
-			if password, err = promptSecret("MariaDB password: "); err != nil {
-				return err
-			}
-		}
-	}
-	cfg := mysql.NewConfig()
-	cfg.User = *user
-	cfg.Passwd = password
-	cfg.Net = "tcp"
-	cfg.Addr = net.JoinHostPort(*host, strconv.Itoa(*port))
-	if err := ping(cfg); err != nil {
-		return fmt.Errorf("cannot connect to MariaDB at %s as %s: %w", cfg.Addr, cfg.User, err)
-	}
-	if err := workspace.InitHome(workspace.InitOptions{Dir: dir, Host: *host, Port: *port, User: *user, Password: password}); err != nil {
-		return err
-	}
-	next := "athena new \"Workspace name\""
-	if cwd, err := os.Getwd(); err != nil || dir != filepath.Join(cwd, "workspaces") {
-		next = "cd " + dir + " && " + next
-	}
-	fmt.Printf("Home ready at %s\nCreate a workspace with:\n  %s\n", dir, next)
-	return nil
-}
-
 const newUsage = `usage: athena new [name] [--driver mariadb|postgres] [--logo file] [--sample name]
   Create a workspace in the current home, with its own database.
+  It asks for a database admin account (--db-admin-user, default root; the
+  password from a hidden prompt or --db-admin-password-stdin, or
+  --db-admin-no-password) to create the database and a login limited to it,
+  then for the administrator password (--admin-password-stdin or
+  --generate-admin-password writes it to a 0600 file under secrets/ and
+  prints the path). The admin login is never saved. --use-home-login makes the home's
+  own server login create the database instead, as older homes did.
+  --host-name sets the local host name (default <slug>.localhost, see
+  athena hosts) and --listen-port the port athena run listens on.
   --sample fills the new workspace with a sample company through the kernel's
   own save paths (event-management is the Circle Space test company). It is
   for a new workspace only and is never applied to an existing one.
 
 Examples:
   athena new "Acme Trading"
-  athena new "Circle Space" --sample event-management`
+  athena new "Circle Space" --sample event-management
+  printf '%s\n%s\n' "$DBADMIN" "$ADMINPW" | athena new shop --db-admin-password-stdin --admin-password-stdin
+  athena new "Old Style" --use-home-login`
 
 func newCommand(args []string, out io.Writer) error {
 	flags := flag.NewFlagSet("new", flag.ContinueOnError)
-	flags.Usage = func() { fmt.Fprintln(flags.Output(), newUsage) }
+	flags.Usage = func() { io.WriteString(flags.Output(), newUsage+"\n") }
 	driverFlag := flags.String("driver", "", "database driver the home must use (default: the home driver)")
 	logoFlag := flags.String("logo", "", "light-theme logo file (PNG or SVG, at most 512 KB)")
 	sampleFlag := flags.String("sample", "", "sample company to apply to the new workspace (event-management)")
+	nameFlag := flags.String("name", "", "workspace name (or give it as an argument)")
+	useHomeLogin := flags.Bool("use-home-login", false, "create the database with the home's server login")
+	userHost := flags.String("db-user-host", "", "host the workspace login connects from (needed for a remote server)")
+	hostName := flags.String("host-name", "", "local host name to open the workspace at (default <slug>.localhost)")
+	listenPort := flags.Int("listen-port", 3000, "port athena run listens on")
+	adminPasswordStdin := flags.Bool("admin-password-stdin", false, "read the administrator password from one line of standard input")
+	generate := flags.Bool("generate-admin-password", false, "generate the administrator password and print it once")
+	var admin adminFlags
+	admin.register(flags, true)
 	// Accept flags after the name as well as before it: the name is every
 	// positional, wherever it sits.
 	nameArgs := args
@@ -501,23 +453,85 @@ func newCommand(args []string, out io.Writer) error {
 			return err
 		}
 	}
+	if *hostName != "" {
+		if err := hosts.ValidName(*hostName); err != nil {
+			return err
+		}
+		if hosts.NeedsHostsEntry(*hostName) && !newTerminalIO(out).tty {
+			return errors.New("a bare --host-name needs a line in the hosts file, which asks for a typed confirmation: use athena hosts add after creating the workspace")
+		}
+	}
+	if err := validPort(strconv.Itoa(*listenPort)); err != nil {
+		return err
+	}
 	nameWords := append([]string{}, nameArgs...)
 	nameWords = append(nameWords, flags.Args()...)
 	name := strings.Join(nameWords, " ")
 	if name == "" {
-		if name, err = prompt(bufio.NewReader(os.Stdin), "Workspace name: "); err != nil {
+		name = *nameFlag
+	}
+	in := bufio.NewReader(os.Stdin)
+	provisioned := !*useHomeLogin && driver == workspace.DriverMariaDB
+	var sess *ask.Session
+	if provisioned {
+		sess = newSession(in, out, admin.passwordStdin || *adminPasswordStdin, false)
+		given(sess, flags, map[string]string{"db-admin-user": "dbuser"})
+		if *generate && *adminPasswordStdin {
+			return errors.New("use --generate-admin-password or --admin-password-stdin, not both")
+		}
+		var names, keys []string
+		if admin.passwordStdin {
+			names, keys = append(names, "--db-admin-password-stdin"), append(keys, "dbpw")
+		}
+		if *adminPasswordStdin {
+			names, keys = append(names, "--admin-password-stdin"), append(keys, "adminpw")
+		}
+		if err := readStdinSecrets(sess, in, names, keys); err != nil {
 			return err
 		}
 	}
-	serverURL, err := workspace.ServerURLFor(driver, home, "")
+	if name == "" {
+		if sess != nil && !sess.TTY {
+			return errors.New("a workspace name is needed: pass it as an argument or --name")
+		}
+		if name, err = prompt(in, "Workspace name: "); err != nil {
+			return err
+		}
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	defer cancel()
+	var result workspace.CreateResult
+	generated := ""
+	if provisioned {
+		host, port := homeServer(loaded)
+		login, err := connectAdmin(ctx, sess, admin, host, port, nil)
+		if err != nil {
+			return err
+		}
+		var adminPassword string
+		if adminPassword, generated, err = askAdminPassword(sess, *generate); err != nil {
+			return err
+		}
+		result, err = createProvisioned(ctx, home, name, login, version, *userHost, adminPassword)
+	} else {
+		var serverURL string
+		if serverURL, err = workspace.ServerURLFor(driver, home, ""); err != nil {
+			return err
+		}
+		result, err = workspace.Create(ctx, home, name, serverURL, version)
+	}
 	if err != nil {
 		return err
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
-	defer cancel()
-	result, err := workspace.Create(ctx, home, name, serverURL, version)
+	serverURL, err := workspace.ServerURLFor(driver, home, result.Root)
 	if err != nil {
 		return err
+	}
+	if provisioned {
+		p := workspace.Workspace{Manifest: result.Manifest, Root: result.Root, Home: home}
+		if err := setHostAndPort(newTerminalIO(out), p, *hostName, *listenPort); err != nil {
+			return err
+		}
 	}
 	if logo != nil {
 		if err := setNewLogo(ctx, logo, result, loaded.Database.Driver, serverURL); err != nil {
@@ -546,7 +560,17 @@ func newCommand(args []string, out io.Writer) error {
 	} else {
 		fmt.Fprintln(out, "Git is not installed; initialize a repository yourself if you want one.")
 	}
+	if generated != "" {
+		path, err := writeGeneratedPassword(home, result.Manifest.Slug, generated)
+		if err != nil {
+			return err
+		}
+		fmt.Fprintf(out, "The generated administrator password is in %s (mode 0600). Sign in, change it, then delete the file.\n", path)
+	}
 	fmt.Fprintf(out, "Run it with:\n  cd %s && athena run\n", result.Root)
+	if provisioned {
+		fmt.Fprintf(out, "Then open %s\n", workspaceURL(workspace.Workspace{Manifest: result.Manifest, Root: result.Root, Home: home}))
+	}
 	return nil
 }
 

@@ -12,13 +12,16 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"net"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
+	"athena-erp/internal/hosts"
 	"athena-erp/internal/workspace"
 
 	"github.com/go-sql-driver/mysql"
@@ -47,17 +50,24 @@ const restoreUsage = `usage: athena restore <file> [--workspace slug]
 Examples:
   athena restore backups/acme_trading-20260101T120000Z.sql.gz --workspace acme_trading`
 
-const dropUsage = `usage: athena drop <slug> [--no-backup]
+const dropUsage = `usage: athena drop <slug> [--no-backup] [--keep-db-user] [--db-admin-user name] [--db-user-host host]
   Drop the workspace database and move its folder to <home>/.trash. It first
-  takes a backup (inside the folder, so it moves with it) and stops if that
-  fails; --no-backup skips it. Refused without a terminal, while the
+  takes a backup (in <bench>/backups/<slug>, or inside the folder in an older
+  home) and stops if that fails; --no-backup skips it. When the Workspace has
+  its own database login (a_<slug>, made by athena init or new), drop also
+  drops that login and so needs the database admin account (--db-admin-user
+  and a hidden prompt; --db-admin-no-password for an account with none; the
+  login is never saved). On a remote server give the --db-user-host used at
+  creation. --keep-db-user leaves the login and prints its name.
+  Any other login, such as root, is never dropped. Refused without a terminal, while the
   workspace runs, when the database holds another workspace ID than
   athena.yaml, or unless you type the slug back (the server host instead,
   when athena.yaml points at a server other than the home's login). Secret
   keys stay where they are; drop prints the folder and how to remove it.
 Examples:
   athena drop old_demo
-  athena drop old_demo --no-backup`
+  athena drop old_demo --no-backup
+  athena drop old_demo --keep-db-user`
 
 const dbUsage = `usage: athena db shell [--workspace slug]
   Open the mariadb client on the workspace database. The login reaches the
@@ -91,6 +101,15 @@ var dumpTools = []string{"mariadb-dump", "mysqldump"}
 
 const dumpHint = "install the MariaDB client tools (macOS: brew install mariadb; Debian or Ubuntu: apt install mariadb-client; Windows: the MariaDB MSI)"
 
+// defaultBackupDir is <home>/backups/<slug> in a bench and <workspace>/backups
+// in an older home.
+func defaultBackupDir(p workspace.Workspace) string {
+	if h, err := workspace.LoadHome(p.Home); err == nil && h.Layout == workspace.LayoutBench {
+		return filepath.Join(p.Home, "backups", p.Manifest.Slug)
+	}
+	return filepath.Join(p.Root, "backups")
+}
+
 func backupCommand(args []string, out io.Writer) error {
 	if isHelpArg(args) {
 		fmt.Fprintln(out, backupUsage)
@@ -98,7 +117,7 @@ func backupCommand(args []string, out io.Writer) error {
 	}
 	flags := flag.NewFlagSet("backup", flag.ContinueOnError)
 	slug := flags.String("workspace", "", "workspace slug")
-	outDir := flags.String("out", "", "directory for the backup (default <workspace>/backups)")
+	outDir := flags.String("out", "", "directory for the backup (default <bench>/backups/<slug>, or <workspace>/backups in an older home)")
 	withFiles := flags.Bool("with-files", false, "also save storage/uploads")
 	if ok, err := parse(flags, args); !ok {
 		return err
@@ -129,7 +148,7 @@ func runBackup(ctx context.Context, p workspace.Workspace, endpoint *workspace.D
 		return "", err
 	}
 	if outDir == "" {
-		outDir = filepath.Join(p.Root, "backups")
+		outDir = defaultBackupDir(p)
 	}
 	if err := os.MkdirAll(outDir, 0o700); err != nil {
 		return "", err
@@ -493,6 +512,10 @@ func dropCommandIO(args []string, tio terminalIO) error {
 	}
 	flags := flag.NewFlagSet("drop", flag.ContinueOnError)
 	noBackup := flags.Bool("no-backup", false, "skip the backup that drop takes first")
+	userHost := flags.String("db-user-host", "", "host the Workspace login was created for (needed to drop it on a remote server)")
+	keepUser := flags.Bool("keep-db-user", false, "leave the Workspace's database login in place")
+	var admin adminFlags
+	admin.register(flags, false)
 	var slug string
 	if len(args) > 0 && !strings.HasPrefix(args[0], "-") {
 		slug, args = args[0], args[1:]
@@ -535,6 +558,17 @@ func dropCommandIO(args []string, tio terminalIO) error {
 	if err != nil {
 		return err
 	}
+	// The login Athena made for this Workspace goes with it. The admin login
+	// is checked before anything is dropped, so a wrong password leaves the
+	// Workspace as it was.
+	var adminDB *sql.DB
+	dropUser := endpoint.MySQL != nil && endpoint.MySQL.User == workspace.LoginName(slug) && !*keepUser
+	if dropUser {
+		if adminDB, err = openDropAdmin(ctx, tio, p, admin); err != nil {
+			return fmt.Errorf("%w; nothing was dropped (--keep-db-user leaves the login in place)", err)
+		}
+		defer adminDB.Close()
+	}
 	keyDir, _ := resolveKeyDir(slug, "")
 	if !*noBackup {
 		path, err := runBackup(ctx, p, endpoint, "", false)
@@ -544,6 +578,9 @@ func dropCommandIO(args []string, tio terminalIO) error {
 		fmt.Fprintf(tio.out, "Backup written: %s\n", path)
 	}
 	fmt.Fprintf(tio.out, "This drops database %s and moves %s to %s.\n", name, p.Root, filepath.Join(p.Home, ".trash"))
+	if dropUser {
+		fmt.Fprintf(tio.out, "It also drops the database login %s.\n", endpoint.MySQL.User)
+	}
 	if foreign {
 		fmt.Fprintf(tio.out, "athena.yaml points at the database server %s, which is not the server login of this home.\n", word)
 	}
@@ -552,6 +589,29 @@ func dropCommandIO(args []string, tio terminalIO) error {
 	}
 	if _, err := db.ExecContext(ctx, fmt.Sprintf("DROP DATABASE IF EXISTS `%s`", name)); err != nil {
 		return fmt.Errorf("drop database %q: %w", name, err)
+	}
+	if dropUser {
+		hosts, err := workspace.UserHosts(endpointHost(endpoint), *userHost)
+		if err == nil {
+			err = workspace.DropLogin(ctx, adminDB, slug, endpoint.MySQL.User, hosts)
+		}
+		if err != nil {
+			fmt.Fprintf(tio.out, "The database login %s was not dropped (%v). Drop it yourself with the database admin account.\n", endpoint.MySQL.User, err)
+		} else {
+			fmt.Fprintf(tio.out, "Dropped the database login %s.\n", endpoint.MySQL.User)
+		}
+	} else if endpoint.MySQL != nil && endpoint.MySQL.User == workspace.LoginName(slug) {
+		fmt.Fprintf(tio.out, "The database login %s was kept; drop it later with the database admin account.\n", endpoint.MySQL.User)
+	}
+	if content, err := readHostsFile(); err == nil {
+		if name, _ := hosts.List(content, slug); name != "" {
+			fmt.Fprintf(tio.out, "The hosts file maps %s to this Workspace.\n", name)
+			if err := removeHostsBlock(tio, p); err != nil {
+				fmt.Fprintf(tio.out, "The hosts file block of %s was kept (%v). Delete the lines from # BEGIN athena %s to # END athena %s in %s by hand.\n", slug, err, slug, slug, hostsFilePath)
+			} else {
+				fmt.Fprintf(tio.out, "Removed the hosts file block of %s.\n", slug)
+			}
+		}
 	}
 	trash := filepath.Join(p.Home, ".trash")
 	if err := os.MkdirAll(trash, 0o700); err != nil {
@@ -566,7 +626,7 @@ func dropCommandIO(args []string, tio terminalIO) error {
 			return err
 		}
 	}
-	fmt.Fprintf(tio.out, "Dropped %s. Its folder, with the backup, is in %s\n", slug, dest)
+	fmt.Fprintf(tio.out, "Dropped %s. Its folder is in %s\n", slug, dest)
 	reportKeysLeft(tio.out, keyDir, p.Root, dest)
 	return nil
 }
@@ -601,13 +661,23 @@ func dropConfirmWord(p workspace.Workspace, endpoint *workspace.DBEndpoint, slug
 	}
 	url, err := workspace.ServerURLFor(endpoint.Driver, p.Home, "")
 	if err != nil {
+		// A bench has no server login of its own. The login Athena made for
+		// the Workspace, on the home's server, is not a foreign one.
+		if h, herr := workspace.LoadHome(p.Home); herr == nil && endpoint.MySQL.User == workspace.LoginName(slug) {
+			host, port := homeServer(h)
+			if endpoint.MySQL.Addr == net.JoinHostPort(host, strconv.Itoa(port)) {
+				return slug, false, nil
+			}
+			return endpoint.MySQL.Addr, true, nil
+		}
 		return "", false, err
 	}
 	base, err := workspace.ParseEndpoint(endpoint.Driver, url, endpoint.DatabaseName())
 	if err != nil {
 		return "", false, err
 	}
-	if base.MySQL.Addr == endpoint.MySQL.Addr && base.MySQL.User == endpoint.MySQL.User {
+	// The login Athena made for the Workspace is not a foreign login.
+	if base.MySQL.Addr == endpoint.MySQL.Addr && (base.MySQL.User == endpoint.MySQL.User || endpoint.MySQL.User == workspace.LoginName(slug)) {
 		return slug, false, nil
 	}
 	return endpoint.MySQL.Addr, true, nil
@@ -674,4 +744,39 @@ func dbCommand(args []string, out io.Writer) error {
 		return err
 	}
 	return nil
+}
+
+// endpointHost is the host part of the server address.
+func endpointHost(e *workspace.DBEndpoint) string {
+	host, _, err := net.SplitHostPort(e.MySQL.Addr)
+	if err != nil {
+		return e.MySQL.Addr
+	}
+	return host
+}
+
+// openDropAdmin opens the administrator login drop needs to remove the
+// Workspace login: the flags and a hidden prompt (drop already needs a
+// terminal). The admin login is never stored.
+func openDropAdmin(ctx context.Context, tio terminalIO, p workspace.Workspace, f adminFlags) (*sql.DB, error) {
+	host, port := workspace.DefaultHost, 3306
+	if h, err := workspace.LoadHome(p.Home); err == nil {
+		host, port = homeServer(h)
+	}
+	sess := newSession(bufio.NewReader(tio.in), tio.out, false, false)
+	sess.TTY = tio.tty
+	sess.Given["dbuser"] = f.user
+	login, err := connectAdmin(ctx, sess, f, host, port, nil)
+	if err != nil {
+		return nil, err
+	}
+	cfg, err := mysql.ParseDSN(login.DSN)
+	if err != nil {
+		return nil, err
+	}
+	connector, err := mysql.NewConnector(cfg)
+	if err != nil {
+		return nil, err
+	}
+	return sql.OpenDB(connector), nil
 }

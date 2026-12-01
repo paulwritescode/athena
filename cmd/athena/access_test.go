@@ -11,8 +11,19 @@ import (
 
 	"athena-erp/internal/auth"
 
-	_ "github.com/go-sql-driver/mysql"
+	"github.com/go-sql-driver/mysql"
 )
+
+// openParsedDB opens ATHENA_DATABASE_URL with parseTime on: the test DSN sets
+// none, and auth reads DATETIME columns into time.Time.
+func openParsedDB() (*sql.DB, error) {
+	cfg, err := mysql.ParseDSN(os.Getenv("ATHENA_DATABASE_URL"))
+	if err != nil {
+		return nil, err
+	}
+	cfg.ParseTime = true
+	return sql.Open("mysql", cfg.FormatDSN())
+}
 
 func TestUserRoleAndAccessLogCommands(t *testing.T) {
 	sharedDSNEnv(t)
@@ -68,7 +79,7 @@ func TestUserRoleAndAccessLogCommands(t *testing.T) {
 	}
 	complete := func(username, token, password string) {
 		t.Helper()
-		db, err := sql.Open("mysql", os.Getenv("ATHENA_DATABASE_URL"))
+		db, err := openParsedDB()
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -136,7 +147,7 @@ func completeInvite(t *testing.T, username, output, password string) {
 	if j := strings.IndexByte(token, '\n'); j >= 0 {
 		token = token[:j]
 	}
-	db, err := sql.Open("mysql", os.Getenv("ATHENA_DATABASE_URL"))
+	db, err := openParsedDB()
 	if err != nil {
 		t.Fatal(err)
 	}

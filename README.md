@@ -26,15 +26,15 @@ git clone <repository-url> athena-erp && cd athena-erp
 make build                                    # builds the desk, then bin/athena
 export PATH="$PWD/bin:$PATH"
 
-athena init --user athena                     # creates ./workspaces and asks for the MariaDB password
-athena new "Acme Trading"                     # or: athena new "Demo Events" --sample event-management
+athena init                                   # wizard (Proposed): bench folder, database, login, administrator
+athena new "Acme Trading"                     # another Workspace in the bench; --sample event-management fills it
 athena run                                    # http://127.0.0.1:3000 (athena stop ends it)
 athena list                                   # the workspaces in the home
 athena use acme_trading                       # choose the current one, so no --workspace is needed
 athena status                                 # which home and workspace, and why
 ```
 
-Open <http://localhost:3000> and sign in as `administrator`. Its first password is the password of the MariaDB login you gave `athena init`; if that password is shorter than 12 characters, Athena prints a generated one once in the server log. Change it from the user menu, and never commit it. Details: [The administrator password](docs/guides/getting-started.md#the-administrator-password).
+`athena init` asks for the Workspace name, finds MariaDB, creates the database and a login limited to it, and sets the `administrator` password you choose (or a generated one written to a 0600 file under `secrets/`). It ends with `cd <bench>` and `athena run`. Open the address it prints, `http://<slug>.localhost:3000` by default (`athena hosts` changes the name), and sign in as `administrator`. The older `athena init --user athena` form saves one shared login instead, and then the first `administrator` password is that login's password; if it is shorter than 12 characters, Athena prints a generated one once in the server log. Release channels such as `init@latest` are not built; install from source for now. Details: [Getting started](docs/guides/getting-started.md#quick-path-athena-init-proposed-adr-0044). Change it from the user menu, and never commit it. Details: [The administrator password](docs/guides/getting-started.md#the-administrator-password).
 
 Check the machine with `athena doctor --workspace acme_trading`. Take a database backup with `athena backup`; see [Back up](docs/guides/getting-started.md#11-back-up).
 
@@ -43,12 +43,13 @@ Every command works from the repository root once a home exists: `athena` finds 
 
 | Command | What it does |
 |---|---|
-| `athena init` | Create a home and save its MariaDB server login. |
+| `athena init` | Set up a bench and its first workspace step by step (the older `--user` form saves a shared server login). |
 | `athena new` | Create a workspace in the current home, with its own database. |
 | `athena run` | Run a workspace. |
 | `athena stop` | Stop the running server. |
 | `athena serve` | Run against ATHENA_DATABASE_URL without a workspace (deprecated). |
 | `athena use` | Choose the current workspace. |
+| `athena hosts` | Give a workspace a local host name (add, remove, list). |
 | `athena list` | List the workspaces in the home. |
 | `athena status` | Show the home, workspace, database, migrations and server. |
 | `athena config` | Show and change settings: server, database login, files, secrets. |

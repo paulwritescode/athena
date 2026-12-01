@@ -100,7 +100,7 @@ func TestNewLogoFlag(t *testing.T) {
 	// The database name must start with test_ for the app user to create it.
 	name := "test b5 logo " + strings.ReplaceAll(filepath.Base(t.TempDir()), "_", "")
 	var out bytes.Buffer
-	if err := newCommand([]string{"--logo", png, name}, &out); err != nil {
+	if err := newCommand([]string{"--use-home-login", "--logo", png, name}, &out); err != nil {
 		t.Fatal(err)
 	}
 	var slug string

@@ -31,6 +31,10 @@ const (
 	ServerURLEnv = "ATHENA_SERVER_URL"
 	// SchemaFormatVersion is the workspace file layout this build writes.
 	SchemaFormatVersion = 1
+	// LayoutBench is the Home.Layout of a bench (ADR-0044, Proposed).
+	LayoutBench = "bench"
+	// WorkspacesFolder holds the Workspaces of a bench.
+	WorkspacesFolder = "workspaces"
 	// DriverMariaDB and DriverPostgres are the supported database drivers.
 	// Only MariaDB is tested; the PostgreSQL adapter is implemented but
 	// untested and claims no parity.
@@ -40,14 +44,19 @@ const (
 
 // Home is athena-home.yaml.
 type Home struct {
-	FormatVersion int          `yaml:"format_version"`
-	Server        ServerConfig `yaml:"server,omitempty"`
-	Database      HomeDatabase `yaml:"database"`
+	FormatVersion int `yaml:"format_version"`
+	// Layout is LayoutBench for a bench, whose Workspaces live in workspaces/,
+	// and empty for an older home, whose Workspaces are direct children.
+	Layout   string       `yaml:"layout,omitempty"`
+	Server   ServerConfig `yaml:"server,omitempty"`
+	Database HomeDatabase `yaml:"database"`
 }
 
 // ServerConfig holds the optional listen address.
 type ServerConfig struct {
 	Addr string `yaml:"addr,omitempty"`
+	// Host is the canonical host name the Workspace is opened at.
+	Host string `yaml:"host,omitempty"`
 }
 
 // HomeDatabase names the database server every workspace in the home uses.
@@ -140,6 +149,17 @@ func LoadHome(dir string) (Home, error) {
 	return home, nil
 }
 
+// WorkspacesDir returns the folder that holds the Workspaces of a home:
+// <home>/workspaces for a bench and the home itself for an older home, which
+// is also the answer when athena-home.yaml cannot be read.
+func WorkspacesDir(home string) string {
+	var h Home
+	if err := readYAML(filepath.Join(home, HomeFile), &h); err == nil && h.Layout == LayoutBench {
+		return filepath.Join(home, WorkspacesFolder)
+	}
+	return home
+}
+
 // LoadManifest reads and validates a workspace's athena.yaml.
 func LoadManifest(root string) (Manifest, error) {
 	var m Manifest
@@ -185,17 +205,18 @@ func Resolve(dir, slug string) (Workspace, error) {
 // ResolveInHome is Resolve for a home that is already known.
 func ResolveInHome(home, dir, slug string) (Workspace, error) {
 	root := ""
+	container := WorkspacesDir(home)
 	if slug != "" {
 		if err := ValidateSlug(slug); err != nil {
 			return Workspace{}, err
 		}
-		root = filepath.Join(home, slug)
+		root = filepath.Join(container, slug)
 	} else {
 		current, err := filepath.Abs(dir)
 		if err != nil {
 			return Workspace{}, err
 		}
-		for current != home {
+		for current != home && current != filepath.Dir(current) {
 			if exists(filepath.Join(current, ManifestFile)) {
 				root = current
 				break
@@ -211,12 +232,12 @@ func ResolveInHome(home, dir, slug string) (Workspace, error) {
 	if err != nil {
 		return Workspace{}, fmt.Errorf("workspace %q not found in %s", filepath.Base(root), home)
 	}
-	resolvedHome, err := filepath.EvalSymlinks(home)
+	resolvedHome, err := filepath.EvalSymlinks(container)
 	if err != nil {
 		return Workspace{}, err
 	}
 	if filepath.Dir(resolved) != resolvedHome {
-		return Workspace{}, fmt.Errorf("workspace %s is not directly inside home %s", root, home)
+		return Workspace{}, fmt.Errorf("workspace %s is not directly inside %s", root, container)
 	}
 	manifest, err := LoadManifest(root)
 	if err != nil {

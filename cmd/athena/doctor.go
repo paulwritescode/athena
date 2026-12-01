@@ -301,6 +301,9 @@ func checkDoctorHome(t doctorTarget) doctorCheck {
 		return doctorCheck{Name: name, Status: doctorWarn, Detail: t.homeErr.Error()}
 	}
 	detail := fmt.Sprintf("home %s (%s)", t.home.Dir, t.home.Rule)
+	if h, err := workspace.LoadHome(t.home.Dir); err == nil && h.Layout == workspace.LayoutBench {
+		detail += ", bench layout"
+	}
 	if t.wsErr != nil {
 		return doctorCheck{Name: name, Status: doctorWarn, Detail: detail + "; no workspace chosen: " + t.wsErr.Error()}
 	}
@@ -318,7 +321,7 @@ func checkDoctorEnvFiles(t doctorTarget) doctorCheck {
 	}
 	dirs := []string{t.home.Dir}
 	if t.wsErr == nil {
-		dirs = append(dirs, filepath.Join(t.home.Dir, t.ws.Slug))
+		dirs = append(dirs, filepath.Join(workspace.WorkspacesDir(t.home.Dir), t.ws.Slug))
 	}
 	var issues []string
 	checked := 0
@@ -401,7 +404,7 @@ func checkDoctorSecrets(t doctorTarget, slug string) doctorCheck {
 		return doctorCheck{Name: name, Status: doctorOK, Detail: dir + " does not exist yet; no keys saved"}
 	}
 	var problems []string
-	if root := filepath.Join(t.home.Dir, t.ws.Slug); strings.HasPrefix(dir+string(filepath.Separator), root+string(filepath.Separator)) {
+	if root := filepath.Join(workspace.WorkspacesDir(t.home.Dir), t.ws.Slug); strings.HasPrefix(dir+string(filepath.Separator), root+string(filepath.Separator)) {
 		problems = append(problems, "the key folder is inside the Workspace folder, so backups and copies take the keys along; set secrets.dir outside it and move the keys yourself")
 	}
 	if info.Mode().Perm()&0o077 != 0 {
