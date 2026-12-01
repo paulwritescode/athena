@@ -63,6 +63,22 @@ describe('RecordHoverCard', () => {
     expect(shown()).toBeNull()
   })
 
+  it('marks the trigger as hoverable with a pointer and a dotted underline', () => {
+    const w = card()
+    const trigger = w.el.querySelector('a')!.parentElement!
+    expect(trigger.className).toContain('cursor-pointer')
+    expect(trigger.className).toContain('decoration-dotted')
+    expect(trigger.className).toContain('decoration-ink-muted')
+    expect(trigger.className).toContain('hover:decoration-solid')
+    expect(trigger.className).toContain('hover:bg-hover')
+    expect(trigger.className).toContain('motion-reduce:transition-none')
+  })
+  it('keeps the default cursor and no underline when there is no record to open', () => {
+    const w = card('owner', '')
+    const wrap = w.el.querySelector('a')!.parentElement!
+    expect(wrap.className).not.toContain('cursor-pointer')
+    expect(wrap.className).not.toContain('underline')
+  })
   it('closes on Escape', async () => {
     const w = card()
     enter(w)

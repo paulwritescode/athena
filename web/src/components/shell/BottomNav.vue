@@ -9,9 +9,9 @@ import { computed, onMounted, onUnmounted, ref, type Component } from 'vue'
 import { Folder, House } from '@/icons'
 import BottomDrawer from '@/components/BottomDrawer.vue'
 import { groupTypesByLabel } from '@/components/record-types/groupLabels'
-import { recordTypeIconFor, recordTypeTintVar, visibleViewStubs, type PageEntry } from '@/pages/registry'
+import { recordTypeIconFor, visibleViewStubs, type PageEntry } from '@/pages/registry'
 import type { Page, RecordType } from '@/types'
-type NavItem = { key: string; label: string; icon: Component; tint?: string; active: boolean; go: () => void }
+type NavItem = { key: string; label: string; icon: Component; active: boolean; go: () => void }
 const props = defineProps<{
   mode: 'build' | 'view'
   buildEntries: PageEntry[]
@@ -128,7 +128,7 @@ function pick(type: RecordType) {
         :aria-current="type.name === activeRecordType ? 'page' : undefined"
         @click="pick(type)"
       >
-        <component :is="recordTypeIconFor(type)" class="size-4" :style="{ color: recordTypeTintVar(type) }" aria-hidden="true" />
+        <component :is="recordTypeIconFor(type)" class="text-ink-muted size-4" aria-hidden="true" />
         <span>{{ type.label }}</span>
         <span v-if="!type.count_hidden && type.record_count" class="text-muted-foreground ml-auto text-xs tabular-nums">{{ type.record_count }}</span>
       </button>

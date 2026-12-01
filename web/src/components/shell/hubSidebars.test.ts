@@ -36,6 +36,10 @@ describe.each(domains)('both sidebars on the $name', (domain) => {
     const el = await mountIt(() => sidebar(domain, domain.types))
     for (const type of domain.types) expect(el.innerHTML, type.label).toContain(type.label)
   })
+  it('draws sidebar icons without a tint', async () => {
+    const el = await mountIt(() => sidebar(domain, domain.types))
+    expect(el.innerHTML).not.toMatch(/tint-|icon-tint/)
+  })
   it('renders in the primary sidebar only what the hub sidebar does not list', async () => {
     const el = await mountIt(() => sidebar(domain, primaryTypes))
     for (const name of domain.sidebar) {

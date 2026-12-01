@@ -97,6 +97,8 @@
   --radius-checkbox: 6px;
   --shadow-*: initial;
   --color-hover: var(--surface-hover);
+  /* Monochrome sidebar icons. Follows --muted-foreground, which is --ink-muted in light, so dark keeps its own muted value. */
+  --color-ink-muted: var(--muted-foreground);
   --color-border-strong: var(--app-border-strong);
   --color-placeholder: var(--ink-faint);
   --font-heading: var(--font-sans);

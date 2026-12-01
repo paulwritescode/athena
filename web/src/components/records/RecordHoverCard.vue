@@ -22,6 +22,9 @@ const props = defineProps<{ recordTypeKey: string; recordId: string; text: strin
 
 const insideCard = inject<boolean>('insideRecordCard', false)
 const openRecordKey = inject<(typeKey: string, id: string) => void>('openRecordKey', () => {})
+// A hoverable name reads as hoverable: pointer, dotted underline at rest, solid
+// underline and a quiet tint on hover (120 ms, none under reduced motion).
+const triggerClass = 'min-w-0 cursor-pointer rounded-badge underline decoration-dotted decoration-1 decoration-ink-muted underline-offset-2 transition-colors duration-[120ms] hover:bg-hover hover:decoration-solid has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-solid has-[:focus-visible]:outline-ring motion-reduce:transition-none'
 const coarse = useMediaQuery('(pointer: coarse)')
 // Per instance, so one record shown in several rows still opens one card.
 const uid = getCurrentInstance()?.uid ?? 0
@@ -44,10 +47,10 @@ function openRecord() {
 <template>
   <span v-if="insideCard || !recordId" class="min-w-0"><slot>{{ text }}</slot></span>
   <span v-else-if="coarse" class="inline-flex min-w-0 items-center gap-1">
-    <slot>{{ text }}</slot>
+    <span :class="triggerClass"><slot>{{ text }}</slot></span>
     <Popover :open="open" @update:open="setOpen">
       <PopoverTrigger as-child>
-        <button type="button" class="text-muted-foreground hover:text-foreground focus-visible:outline-ring flex size-6 shrink-0 items-center justify-center rounded-control outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid" :aria-label="`Details of ${text}`" @click="prefetch">
+        <button type="button" class="text-muted-foreground hover:text-foreground focus-visible:outline-ring relative flex size-6 shrink-0 cursor-pointer after:absolute after:-inset-2.5 after:content-[''] items-center justify-center rounded-control outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid" :aria-label="`Details of ${text}`" @click="prefetch">
           <Info class="size-3.5" aria-hidden="true" />
         </button>
       </PopoverTrigger>
@@ -58,7 +61,7 @@ function openRecord() {
   </span>
   <HoverCard v-else :open="open" :open-delay="300" :close-delay="150" @update:open="setOpen">
     <HoverCardTrigger as-child @pointerenter="prefetch" @focusin="prefetch">
-      <span class="min-w-0"><slot>{{ text }}</slot></span>
+      <span :class="triggerClass"><slot>{{ text }}</slot></span>
     </HoverCardTrigger>
     <HoverCardContent class="w-80 rounded-control p-3 duration-[120ms] motion-reduce:animate-none" align="start">
       <RecordCardBody :record-type-key="recordTypeKey" :record-id="recordId" :text="text" @open="openRecord" />

@@ -11,7 +11,7 @@ import SidebarEdge from '@/components/shell/SidebarEdge.vue'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import type { HubItem, HubSection } from '@/components/hub/hubModel'
 import { resolveRecords } from '@/lookup'
-import { recordTypeIconFor, recordTypeTintVar } from '@/pages/registry'
+import { recordTypeIconFor } from '@/pages/registry'
 import { ArrowLeft, LayoutGrid, ListFilter } from '@/icons'
 
 const props = defineProps<{
@@ -114,11 +114,10 @@ function pickItem(item: HubItem) {
               type="button"
               data-hub-entry
               :aria-current="active === '' ? 'page' : undefined"
-              :class="['hover:bg-sidebar-accent focus-visible:outline-ring flex h-9 w-full items-center gap-2 rounded-card px-3 text-left text-sm outline-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid', active === '' ? 'bg-sidebar-accent font-medium' : undefined]"
-              :style="{ '--icon-tint': 'var(--tint-blue)' }"
+              :class="['group/hub-entry hover:bg-sidebar-accent focus-visible:outline-ring flex h-9 w-full items-center gap-2 rounded-card px-3 text-left text-sm outline-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid', active === '' ? 'bg-sidebar-accent font-medium' : undefined]"
               @click="pick('')"
             >
-              <LayoutGrid class="size-4 shrink-0" style="color: var(--icon-tint)" aria-hidden="true" />
+              <LayoutGrid class="text-ink-muted group-hover/hub-entry:text-foreground size-4 shrink-0" aria-hidden="true" />
               <span class="truncate">Overview</span>
             </button>
           </li>
@@ -136,11 +135,11 @@ function pickItem(item: HubItem) {
                   type="button"
                   data-hub-entry
                   :aria-current="!item.list && active === item.typeName ? 'page' : undefined"
-                  :class="['hover:bg-sidebar-accent focus-visible:outline-ring flex h-9 w-full items-center gap-2 rounded-card px-3 text-left text-sm outline-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid', !item.list && active === item.typeName ? 'bg-sidebar-accent font-medium' : undefined]"
+                  :class="['group/hub-entry hover:bg-sidebar-accent focus-visible:outline-ring flex h-9 w-full items-center gap-2 rounded-card px-3 text-left text-sm outline-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid', !item.list && active === item.typeName ? 'bg-sidebar-accent font-medium' : undefined]"
                   @click="pickItem(item)"
                 >
-                  <ListFilter v-if="item.list" class="size-4 shrink-0" style="color: var(--tint-rose)" aria-hidden="true" />
-                  <component :is="recordTypeIconFor(item.type)" v-else class="size-4 shrink-0" :style="{ color: recordTypeTintVar(item.type) }" aria-hidden="true" />
+                  <ListFilter v-if="item.list" class="text-ink-muted group-hover/hub-entry:text-foreground size-4 shrink-0" aria-hidden="true" />
+                  <component :is="recordTypeIconFor(item.type)" v-else class="text-ink-muted group-hover/hub-entry:text-foreground size-4 shrink-0" aria-hidden="true" />
                   <span class="min-w-0 flex-1 truncate">{{ item.label }}</span>
                   <span v-if="item.count" class="text-sidebar-foreground/50 text-xs tabular-nums">{{ item.count }}</span>
                 </button>

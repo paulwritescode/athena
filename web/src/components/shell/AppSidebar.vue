@@ -20,7 +20,7 @@ import PreviewAsGroup from '@/components/shell/PreviewAsGroup.vue'
 import type { PreviewState } from '@/composables/usePreview'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { Sidebar, SidebarContent, SidebarGroup, SidebarHeader, SidebarGroupContent, SidebarMenu, SidebarMenuBadge, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar'
-import { isEntryVisible, loadCollapsedGroups, pageEntry, visibleBuildEntries, recordTypeIconFor, recordTypeTintVar, saveCollapsedGroups, visibleBuildGroups, visibleViewStubs, type PageEntry } from '@/pages/registry'
+import { isEntryVisible, loadCollapsedGroups, pageEntry, visibleBuildEntries, recordTypeIconFor, saveCollapsedGroups, visibleBuildGroups, visibleViewStubs, type PageEntry } from '@/pages/registry'
 import type { SavedList } from '@/gen/athena/v1/lists_pb'
 import type { Page, RecordType } from '@/types'
 
@@ -52,10 +52,6 @@ const userMenuPages = new Set<Page>(['access', 'settings', 'setup'])
 const buildGroups = computed(() => visibleBuildGroups(props.canBuild, props.permissions)
   .map((group) => ({ ...group, entries: group.entries.filter((entry) => !userMenuPages.has(entry.key)) }))
   .filter((group) => group.entries.length > 0))
-// Build groups carry a quiet tint of their own: define blue, operate teal, administer violet.
-function groupTint(key: string): string {
-  return key === 'operate' ? 'var(--tint-teal)' : key === 'administer' ? 'var(--tint-violet)' : 'var(--tint-blue)'
-}
 const ungroupedBuild = computed(() => buildGroups.value.find((group) => group.key === null)?.entries ?? [])
 const headedBuildGroups = computed(() =>
   buildGroups.value.filter((group): group is { key: string; label: string; entries: typeof group.entries } => group.key !== null),
@@ -111,13 +107,13 @@ function countOf(type: RecordType): string | null {
 // View groups say what each thing is: Records are what people work with,
 // Saved lists are questions already asked of a Record Type, Related records
 // are the lines that belong to another record, Settings hold one record each.
-type SidebarItem = { sub: string; key: string; label: string; hint: string; count: string | null; shared: boolean; icon: Component; tint: string; typeName: string; active: boolean; list: SavedList | null }
+type SidebarItem = { sub: string; key: string; label: string; hint: string; count: string | null; shared: boolean; icon: Component; typeName: string; active: boolean; list: SavedList | null }
 type SidebarSection = { key: string; label: string; items: SidebarItem[]; captions: boolean }
 function typeItem(type: RecordType, partOfHint = ''): SidebarItem {
   // With a Record chosen in the header chip, a type that no Link reaches is not
   // narrowed by it: its count stays the whole count and is shown muted.
   const shared = viewScope.selectedId.value !== '' && type.scope_reach === 'shared'
-  return { sub: subGroupOf(type), key: `type:${type.name}`, label: type.label, hint: partOfHint, count: countOf(type), shared, icon: recordTypeIconFor(type), tint: recordTypeTintVar(type), typeName: type.name, active: type.name === props.activeRecordType, list: null }
+  return { sub: subGroupOf(type), key: `type:${type.name}`, label: type.label, hint: partOfHint, count: countOf(type), shared, icon: recordTypeIconFor(type), typeName: type.name, active: type.name === props.activeRecordType, list: null }
 }
 // The sidebar's groups are the labels people gave their Record Types, and
 // nothing else: each label holds its Record Types (child lines under their
@@ -132,7 +128,7 @@ const viewSections = computed<SidebarSection[]>(() => {
     const names = new Set(members.map((type) => type.name))
     return props.savedLists
       .filter((list) => names.has(list.recordTypeKey))
-      .map((list): SidebarItem => ({ sub: 'Reports', key: `list:${list.id}`, label: list.name, hint: byName.get(list.recordTypeKey)?.label ?? '', count: null, shared: false, icon: ListFilter, tint: 'var(--tint-rose)', typeName: list.recordTypeKey, active: false, list }))
+      .map((list): SidebarItem => ({ sub: 'Reports', key: `list:${list.id}`, label: list.name, hint: byName.get(list.recordTypeKey)?.label ?? '', count: null, shared: false, icon: ListFilter, typeName: list.recordTypeKey, active: false, list }))
   }
   const section = (key: string, label: string, members: RecordType[]): SidebarSection => ({
     key,
@@ -232,7 +228,7 @@ function badge(entry: PageEntry): string | null {
           <SidebarGroupContent>
             <SidebarMenu>
               <SidebarMenuItem v-for="entry in ungroupedBuild" :key="entry.key">
-                <SidebarMenuButton :is-active="activePage === entry.key" :tooltip="entry.title" :style="{ '--icon-tint': 'var(--tint-blue)' }" @click="go(entry.key)">
+                <SidebarMenuButton :is-active="activePage === entry.key" :tooltip="entry.title" @click="go(entry.key)">
                   <component :is="entry.icon" aria-hidden="true" />
                   <span>{{ entry.title }}</span>
                   <SidebarMenuBadge v-if="badge(entry)">{{ badge(entry) }}</SidebarMenuBadge>
@@ -251,7 +247,7 @@ function badge(entry: PageEntry): string | null {
               <SidebarGroupContent>
                 <SidebarMenu>
                   <SidebarMenuItem v-for="entry in group.entries" :key="entry.key">
-                    <SidebarMenuButton :is-active="activePage === entry.key" :tooltip="entry.title" :style="{ '--icon-tint': groupTint(group.key) }" @click="go(entry.key)">
+                    <SidebarMenuButton :is-active="activePage === entry.key" :tooltip="entry.title" @click="go(entry.key)">
                       <component :is="entry.icon" aria-hidden="true" />
                       <span>{{ entry.title }}</span>
                       <SidebarMenuBadge v-if="badge(entry)">{{ badge(entry) }}</SidebarMenuBadge>
@@ -279,7 +275,7 @@ function badge(entry: PageEntry): string | null {
           <SidebarGroupContent>
             <SidebarMenu>
               <SidebarMenuItem>
-                <SidebarMenuButton :is-active="activePage === 'home'" tooltip="Home" :style="{ '--icon-tint': 'var(--tint-blue)' }" @click="goHome()">
+                <SidebarMenuButton :is-active="activePage === 'home'" tooltip="Home" @click="goHome()">
                   <House aria-hidden="true" />
                   <span>Home</span>
                 </SidebarMenuButton>
@@ -292,7 +288,7 @@ function badge(entry: PageEntry): string | null {
           <SidebarGroupContent>
             <SidebarMenu>
               <SidebarMenuItem v-for="recordType in recentTypes" :key="`recent:${recordType.name}`">
-                <SidebarMenuButton :is-active="recordType.name === activeRecordType" :tooltip="recordType.label" :style="{ '--icon-tint': recordTypeTintVar(recordType) }" @click="goRecordType(recordType.name)">
+                <SidebarMenuButton :is-active="recordType.name === activeRecordType" :tooltip="recordType.label" @click="goRecordType(recordType.name)">
                   <component :is="recordTypeIconFor(recordType)" aria-hidden="true" />
                   <span>{{ recordType.label }}</span>
                 </SidebarMenuButton>
@@ -316,7 +312,7 @@ function badge(entry: PageEntry): string | null {
                 <SidebarMenu>
                   <SidebarMenuItem v-for="(item, index) in section.items" :key="item.key">
                     <p v-if="section.captions && (index === 0 || section.items[index - 1]?.sub !== item.sub)" class="text-sidebar-foreground/50 px-3 pt-2 pb-1 text-[11px] font-medium group-data-[collapsible=icon]:hidden">{{ item.sub }}</p>
-                    <SidebarMenuButton :is-active="item.active" :tooltip="item.hint ? `${item.label} · ${item.hint}` : item.label" :class="item.hint ? 'h-auto py-1.5' : undefined" :style="{ '--icon-tint': item.tint }" @click="pickItem(item)">
+                    <SidebarMenuButton :is-active="item.active" :tooltip="item.hint ? `${item.label} · ${item.hint}` : item.label" :class="item.hint ? 'h-auto py-1.5' : undefined" @click="pickItem(item)">
                       <component :is="item.icon" aria-hidden="true" />
                       <span class="flex min-w-0 flex-col">
                         <span class="truncate">{{ item.label }}</span>
@@ -334,7 +330,7 @@ function badge(entry: PageEntry): string | null {
           <SidebarGroupContent>
             <SidebarMenu>
               <SidebarMenuItem v-for="entry in viewStubEntries" :key="entry.key">
-                <SidebarMenuButton :is-active="activePage === entry.key" :tooltip="entry.title" :style="{ '--icon-tint': 'var(--tint-rose)' }" @click="go(entry.key)">
+                <SidebarMenuButton :is-active="activePage === entry.key" :tooltip="entry.title" @click="go(entry.key)">
                   <component :is="entry.icon" aria-hidden="true" />
                   <span>{{ entry.title }}</span>
                 </SidebarMenuButton>
@@ -347,7 +343,7 @@ function badge(entry: PageEntry): string | null {
           <SidebarGroupContent>
             <SidebarMenu>
               <SidebarMenuItem v-for="entry in manageEntries" :key="entry.key">
-                <SidebarMenuButton :is-active="activePage === entry.key" :tooltip="entry.title" :style="{ '--icon-tint': 'var(--tint-violet)' }" @click="go(entry.key)">
+                <SidebarMenuButton :is-active="activePage === entry.key" :tooltip="entry.title" @click="go(entry.key)">
                   <component :is="entry.icon" aria-hidden="true" />
                   <span>{{ entry.title }}</span>
                 </SidebarMenuButton>
