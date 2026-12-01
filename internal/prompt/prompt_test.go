@@ -83,7 +83,10 @@ func TestValidateAsksAgain(t *testing.T) {
 func TestAskNewMismatch(t *testing.T) {
 	s, _ := session("", true)
 	calls := 0
-	s.ReadSecret = func(string) (string, error) { calls++; return map[bool]string{true: "a", false: "b"}[calls%2 == 1], nil }
+	s.ReadSecret = func(string) (string, error) {
+		calls++
+		return map[bool]string{true: "a", false: "b"}[calls%2 == 1], nil
+	}
 	if _, err := s.AskNew(Question{Key: "pw", Prompt: "P", Secret: true}); err == nil {
 		t.Fatal("mismatch must fail")
 	}
