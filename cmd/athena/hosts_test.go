@@ -22,7 +22,11 @@ func hostsFixture(t *testing.T, initial string) (workspace.Workspace, string, *[
 	t.Cleanup(func() { hostsFilePath, sudoTee = oldPath, oldSudo })
 	hostsFilePath = file
 	var sudoed []string
-	sudoTee = func(path, content string) error { sudoed = append(sudoed, path); _ = os.Chmod(path, 0o644); return os.WriteFile(path, []byte(content), 0o644) }
+	sudoTee = func(path, content string) error {
+		sudoed = append(sudoed, path)
+		_ = os.Chmod(path, 0o644)
+		return os.WriteFile(path, []byte(content), 0o644)
+	}
 	root := filepath.Join(dir, "workspaces", "honeygyde")
 	if err := os.MkdirAll(root, 0o700); err != nil {
 		t.Fatal(err)
