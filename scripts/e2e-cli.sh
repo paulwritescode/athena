@@ -3,7 +3,11 @@
 # init, new, migrate, record-types, records, expressions, audit, security,
 # user, role, access-log, files, workspace, notifications, ledger, post,
 # jobs, events, secrets, rsvp, rules, doctor, completion, version, help, and the
-# run and serve servers with health checks.
+# run and serve servers with health checks. A second flow works only from a
+# throwaway repository root (init, new twice, list, use, status, bare migrate
+# and migrate --all, config, run from the root and from bin, stop, backup),
+# and two read-only checks (athena status and athena list) confirm that the
+# user-level home is found when it exists. Nothing writes to the real home.
 #
 # Throwaway only: a temp HOME, a temp home directory, the test_athena_f7_e2e
 # database (dropped afterwards) and loopback ports. Nothing here touches
@@ -13,7 +17,8 @@
 #   suite --label "F7 e2e" -- sh -c 'make build && ./scripts/e2e-cli.sh'
 #
 # The database server login comes from ATHENA_TEST_DATABASE_URL, falling back
-# to the ATHENA_SERVER_URL in $HOME/athena/.env.local or workspaces/.env.local. ADDR and
+# to the server login of $HOME/athena or the clone's workspaces folder (.env and
+# athena-home.yaml, or a legacy ATHENA_SERVER_URL in .env.local). ADDR and
 # ADDR2 override the loopback addresses and SLUG the workspace slug, so
 # parallel runs can take distinct addresses and databases. KEEP=1 skips
 # cleanup for inspection; the script prints the scratch paths in that case.
@@ -23,6 +28,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 ATHENA="$ROOT/bin/athena"
 ADDR="${ADDR:-127.0.0.1:3213}"
 ADDR2="${ADDR2:-127.0.0.1:3214}"
+ADDR3="${ADDR3:-127.0.0.1:3215}"
 SLUG="${SLUG:-test_athena_f7_e2e}"
 # The workspace name is the slug in title case, so `athena new` derives
 # the slug back exactly for any SLUG override.
@@ -68,13 +74,30 @@ case "$SLUG" in *_) echo "refusing: slug must not end with an underscore" >&2; e
 # printed) from the user-level home or the clone's workspaces folder. HOME is
 # replaced further down, so the real one is captured first.
 REAL_HOME="$HOME"
+REAL_XDG="${XDG_CONFIG_HOME:-}"
 DSN="${ATHENA_TEST_DATABASE_URL:-}"
+# home_dsn <home>: the server login of a home as user:pass@tcp(host:port)/,
+# from the legacy ATHENA_SERVER_URL in .env.local or from the host, port and
+# user in athena-home.yaml plus ATHENA_DB_PASSWORD in .env. Prints nothing
+# when the home has neither.
+home_dsn() {
+  d="$1"
+  if [ -f "$d/.env.local" ]; then
+    u="$(ATHENA_SERVER_URL= ; . "$d/.env.local" >/dev/null 2>&1; printf '%s' "${ATHENA_SERVER_URL:-}")"
+    [ -n "$u" ] && { printf '%s' "$u"; return; }
+  fi
+  if [ -f "$d/.env" ] && [ -f "$d/athena-home.yaml" ]; then
+    p="$(ATHENA_DB_PASSWORD= ; . "$d/.env" >/dev/null 2>&1; printf '%s' "${ATHENA_DB_PASSWORD:-}")"
+    h="$(sed -n 's/^  host: *//p' "$d/athena-home.yaml" | head -1 | tr -d "\"'")"
+    t="$(sed -n 's/^  port: *//p' "$d/athena-home.yaml" | head -1 | tr -d "\"'")"
+    n="$(sed -n 's/^  user: *//p' "$d/athena-home.yaml" | head -1 | tr -d "\"'")"
+    [ -n "$p" ] && [ -n "$n" ] && printf '%s:%s@tcp(%s:%s)/' "$n" "$p" "${h:-127.0.0.1}" "${t:-3306}"
+  fi
+}
 if [ -z "$DSN" ]; then
-  for f in "$REAL_HOME/athena/.env.local" "$ROOT/workspaces/.env.local"; do
-    if [ -f "$f" ]; then
-      DSN="$(ATHENA_SERVER_URL= ; . "$f" >/dev/null 2>&1; printf '%s' "${ATHENA_SERVER_URL:-}")"
-      [ -n "$DSN" ] && break
-    fi
+  for d in "$REAL_HOME/athena" "$ROOT/workspaces"; do
+    DSN="$(home_dsn "$d")"
+    [ -n "$DSN" ] && break
   done
 fi
 [ -n "$DSN" ] || { echo "set ATHENA_TEST_DATABASE_URL (user:pass@tcp(host:3306)/) or create a home with athena init" >&2; exit 1; }
@@ -103,6 +126,8 @@ cleanup() {
     return
   fi
   db -e "DROP DATABASE IF EXISTS \`$SLUG\`" 2>/dev/null || true
+  db -e "DROP DATABASE IF EXISTS \`${SLUG}_a\`" 2>/dev/null || true
+  db -e "DROP DATABASE IF EXISTS \`${SLUG}_b\`" 2>/dev/null || true
   rm -rf "$SCRATCH" "$FAKEHOME"
 }
 trap cleanup EXIT INT TERM
@@ -364,5 +389,85 @@ kill "$SERVER_PID" 2>/dev/null || true
 for _ in 1 2 3 4 5 6 7 8 9 10; do kill -0 "$SERVER_PID" 2>/dev/null || break; sleep 1; done
 SERVER_PID=""
 
+printf '\n== repository root flow ==\n'
+# A throwaway stand-in for a clone: athena init with no directory makes
+# ./workspaces here, and commands then work from the root, a subfolder and bin.
+CLONE="$SCRATCH/clone"
+RA="${SLUG}_a"; RB="${SLUG}_b"
+mkdir -p "$CLONE/bin" "$CLONE/sub"
+cd "$CLONE"
+printf '%s\n' "$DBPASS" | "$ATHENA" init --host "$DBHOST" --port "$DBPORT" --user "$DBUSER" --password-stdin >/dev/null 2>&1
+check "init with no directory creates ./workspaces" test -f "$CLONE/workspaces/athena-home.yaml"
+check "init writes the password to a private .env" sh -c "[ \"\$(stat -f %Lp '$CLONE/workspaces/.env' 2>/dev/null || stat -c %a '$CLONE/workspaces/.env')\" = 600 ] && grep -q ATHENA_DB_PASSWORD '$CLONE/workspaces/.env'"
+check "init keeps the password out of the YAML" sh -c "! grep -qF -- '$DBPASS' '$CLONE/workspaces/athena-home.yaml'"
+"$ATHENA" new "$NAME A" >/dev/null 2>&1
+check "new makes the first Workspace" test -f "$CLONE/workspaces/$RA/athena.yaml"
+check "new marks the first Workspace current" sh -c "[ \"\$(cat '$CLONE/workspaces/.current')\" = '$RA' ]"
+"$ATHENA" new "$NAME B" >/dev/null 2>&1
+check "new makes the second Workspace" test -f "$CLONE/workspaces/$RB/athena.yaml"
+check "new leaves .current on the first Workspace" sh -c "[ \"\$(cat '$CLONE/workspaces/.current')\" = '$RA' ]"
+expect_out "list shows the first Workspace" "$RA" "$ATHENA" list
+expect_out "list shows the second Workspace" "$RB" "$ATHENA" list
+cd "$CLONE/sub"
+expect_out "status from a subfolder names the home rule" "found above" "$ATHENA" status --no-db
+expect_out "status names the current Workspace" "$RA" "$ATHENA" status --no-db
+cd "$CLONE"
+check "use switches the current Workspace" "$ATHENA" use "$RB"
+check ".current names the new choice" sh -c "[ \"\$(cat '$CLONE/workspaces/.current')\" = '$RB' ]"
+expect_out "status follows use" "$RB" "$ATHENA" status --no-db
+check "use switches back" "$ATHENA" use "$RA"
+expect_out "bare migrate means up" "Applied" "$ATHENA" migrate
+expect_out "migrate --all names the first Workspace" "$RA:" "$ATHENA" migrate --all
+expect_out "migrate --all reaches the second Workspace" "$RB:" "$ATHENA" migrate --all
+expect_fail "migrate --all with --workspace is refused" "--all" "$ATHENA" migrate --all --workspace "$RA"
+expect_out "status checks migrations for the current Workspace" "$RA" "$ATHENA" status
+check "config set server.addr" "$ATHENA" config set server.addr "$ADDR3"
+expect_out "config get server.addr" "$ADDR3" "$ATHENA" config get server.addr
+expect_out "config list --sources names a layer" "server.addr" "$ATHENA" config list --sources
+root_run() { # root_run <label> <dir>: run with no flags from <dir>, check /healthz, then stop
+  label="$1"; dir="$2"
+  (cd "$dir" && exec "$ATHENA" run) >"$SCRATCH/root-run.log" 2>&1 &
+  SERVER_PID=$!
+  i=0
+  until [ "$(curl -s -o /dev/null -w '%{http_code}' "http://$ADDR3/healthz" 2>/dev/null)" = 200 ]; do
+    i=$((i + 1))
+    if [ "$i" -ge 60 ]; then break; fi
+    sleep 2
+  done
+  if [ "$i" -lt 60 ]; then pass=$((pass + 1)); printf 'ok   run from %s answers /healthz with 200\n' "$label"
+  else fail=$((fail + 1)); printf 'FAIL run from %s did not answer /healthz\n' "$label"; sed -n '1,20p' "$SCRATCH/root-run.log" | grep -viE 'password|secret|token'; fi
+  (cd "$dir" && "$ATHENA" stop) >"$SCRATCH/root-stop.log" 2>&1
+  for _ in 1 2 3 4 5 6 7 8 9 10 11 12; do kill -0 "$SERVER_PID" 2>/dev/null || break; sleep 1; done
+  if kill -0 "$SERVER_PID" 2>/dev/null; then fail=$((fail + 1)); printf 'FAIL stop from %s left the server running\n' "$label"
+  else pass=$((pass + 1)); printf 'ok   stop from %s ends the server\n' "$label"; fi
+  SERVER_PID=""
+}
+root_run "the repository root" "$CLONE"
+root_run "the bin folder" "$CLONE/bin"
+expect_out "stop with nothing running says so" "not running" "$ATHENA" stop
+printf '%s\n' "$DBPASS" | "$ATHENA" config set database.password >/dev/null 2>&1
+check "config set database.password reads standard input" test $? -eq 0
+CONFIG_LIST="$("$ATHENA" config list 2>&1)"
+case "$CONFIG_LIST" in *'********'*) pass=$((pass + 1)); printf 'ok   config list masks the password\n' ;; *) fail=$((fail + 1)); printf 'FAIL config list masks the password\n' ;; esac
+case "$CONFIG_LIST" in *"$DBPASS"*) fail=$((fail + 1)); printf 'FAIL config list leaked the password\n' ;; *) pass=$((pass + 1)); printf 'ok   config list never shows the password\n' ;; esac
+expect_fail "config set refuses a secret as an argument" "standard input" "$ATHENA" config set database.password "$DBPASS"
+if command -v mariadb-dump >/dev/null || command -v mysqldump >/dev/null; then
+  expect_out "backup writes a dump" ".sql.gz" "$ATHENA" backup
+  check "backup file exists and is private" sh -c "f=\$(ls '$CLONE'/workspaces/$RA/backups/*.sql.gz | head -1); [ \"\$(stat -f %Lp \"\$f\" 2>/dev/null || stat -c %a \"\$f\")\" = 600 ]"
+else
+  printf 'skip backup (no mariadb-dump or mysqldump)\n'
+fi
+printf '\n== user-level home (read only) ==\n'
+# Only athena status and athena list, with the real HOME and the repository
+# root as the current folder. Nothing here writes to the real home.
+if [ -f "$REAL_HOME/athena/athena-home.yaml" ]; then
+  cd "$ROOT"
+  live() { env -u ATHENA_HOME -u ATHENA_WORKSPACE HOME="$REAL_HOME" XDG_CONFIG_HOME="${REAL_XDG:-$REAL_HOME/.config}" "$ATHENA" "$@"; }
+  expect_out "status finds the user-level home" "user-level home" live status --no-db
+  expect_out "status names the live Workspace" "gravitus" live status --no-db
+  expect_out "list shows the live Workspace" "gravitus" live list
+else
+  printf 'skip live-home checks (no %s)\n' "$REAL_HOME/athena/athena-home.yaml"
+fi
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

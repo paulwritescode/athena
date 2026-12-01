@@ -1,6 +1,7 @@
 #!/bin/sh
 # End-to-end check of the Athena install path (B11 slice 1):
-#   athena init -> athena new [--logo] -> athena run ->
+#   athena init (./workspaces in the current folder) -> athena new [--logo] ->
+#   athena run (no flags) ->
 #   sign in as root -> rotate the root password -> authenticated calls.
 #
 # Throwaway only: a temp HOME (the install lock allows one server per HOME),
@@ -11,7 +12,8 @@
 #   make build && ./scripts/e2e-install.sh
 #
 # The database server login comes from ATHENA_TEST_DATABASE_URL, falling back
-# to the ATHENA_SERVER_URL in $HOME/athena/.env.local or workspaces/.env.local. ADDR
+# to the server login of $HOME/athena or the clone's workspaces folder (.env and
+# athena-home.yaml, or a legacy ATHENA_SERVER_URL in .env.local). ADDR
 # overrides the loopback address (default 127.0.0.1:3211) and SLUG the
 # workspace slug (default test_athena_b11_slice1), so parallel runs can
 # take distinct addresses and databases. KEEP=1 skips cleanup for
@@ -59,12 +61,28 @@ case "$SLUG" in *_) echo "refusing: slug must not end with an underscore" >&2; e
 # replaced further down, so the real one is captured first.
 REAL_HOME="$HOME"
 DSN="${ATHENA_TEST_DATABASE_URL:-}"
+# home_dsn <home>: the server login of a home as user:pass@tcp(host:port)/,
+# from the legacy ATHENA_SERVER_URL in .env.local or from the host, port and
+# user in athena-home.yaml plus ATHENA_DB_PASSWORD in .env. Prints nothing
+# when the home has neither.
+home_dsn() {
+  d="$1"
+  if [ -f "$d/.env.local" ]; then
+    u="$(ATHENA_SERVER_URL= ; . "$d/.env.local" >/dev/null 2>&1; printf '%s' "${ATHENA_SERVER_URL:-}")"
+    [ -n "$u" ] && { printf '%s' "$u"; return; }
+  fi
+  if [ -f "$d/.env" ] && [ -f "$d/athena-home.yaml" ]; then
+    p="$(ATHENA_DB_PASSWORD= ; . "$d/.env" >/dev/null 2>&1; printf '%s' "${ATHENA_DB_PASSWORD:-}")"
+    h="$(sed -n 's/^  host: *//p' "$d/athena-home.yaml" | head -1 | tr -d "\"'")"
+    t="$(sed -n 's/^  port: *//p' "$d/athena-home.yaml" | head -1 | tr -d "\"'")"
+    n="$(sed -n 's/^  user: *//p' "$d/athena-home.yaml" | head -1 | tr -d "\"'")"
+    [ -n "$p" ] && [ -n "$n" ] && printf '%s:%s@tcp(%s:%s)/' "$n" "$p" "${h:-127.0.0.1}" "${t:-3306}"
+  fi
+}
 if [ -z "$DSN" ]; then
-  for f in "$REAL_HOME/athena/.env.local" "$ROOT/workspaces/.env.local"; do
-    if [ -f "$f" ]; then
-      DSN="$(ATHENA_SERVER_URL= ; . "$f" >/dev/null 2>&1; printf '%s' "${ATHENA_SERVER_URL:-}")"
-      [ -n "$DSN" ] && break
-    fi
+  for d in "$REAL_HOME/athena" "$ROOT/workspaces"; do
+    DSN="$(home_dsn "$d")"
+    [ -n "$DSN" ] && break
   done
 fi
 [ -n "$DSN" ] || { echo "set ATHENA_TEST_DATABASE_URL (user:pass@tcp(host:3306)/) or create a home with athena init" >&2; exit 1; }
@@ -79,7 +97,8 @@ db() { "$DBCLI" --protocol=TCP -h "$DBHOST" -P "$DBPORT" -u "$DBUSER" -p"$DBPASS
 
 FAKEHOME="$(mktemp -d /tmp/athena-b11-fakehome.XXXXXX)"
 SCRATCH="$(mktemp -d /tmp/athena-b11-e2e.XXXXXX)"
-HOMEDIR="$SCRATCH/home"
+CLONE="$SCRATCH/clone"
+HOMEDIR="$CLONE/workspaces"
 WS="$HOMEDIR/$SLUG"
 SERVER_PID=""
 cleanup() {
@@ -106,15 +125,17 @@ export XDG_CONFIG_HOME="$FAKEHOME/.config"
 set +e
 
 printf '\n== init ==\n'
-ATHENA_SERVER_PASSWORD="$DBPASS" "$ATHENA" init "$HOMEDIR" --host "$DBHOST" --port "$DBPORT" --user "$DBUSER"
+mkdir -p "$CLONE" && cd "$CLONE"
+printf '%s\n' "$DBPASS" | "$ATHENA" init --host "$DBHOST" --port "$DBPORT" --user "$DBUSER" --password-stdin
 check "home files exist" test -f "$HOMEDIR/athena-home.yaml"
-[ "$(stat -f %A "$HOMEDIR/.env.local" 2>/dev/null || stat -c %a "$HOMEDIR/.env.local")" = "600" ] \
-  && { pass=$((pass + 1)); printf 'ok   home .env.local is owner-only\n'; } \
-  || { fail=$((fail + 1)); printf 'FAIL home .env.local is owner-only\n'; }
-check "home stores the server login" grep -q ATHENA_SERVER_URL "$HOMEDIR/.env.local"
+[ "$(stat -f %Lp "$HOMEDIR/.env" 2>/dev/null || stat -c %a "$HOMEDIR/.env")" = "600" ] \
+  && { pass=$((pass + 1)); printf 'ok   home .env is owner-only\n'; } \
+  || { fail=$((fail + 1)); printf 'FAIL home .env is owner-only\n'; }
+check "home stores the server login password" grep -q ATHENA_DB_PASSWORD "$HOMEDIR/.env"
+check "home YAML names the host and user" sh -c "grep -q 'host:' '$HOMEDIR/athena-home.yaml' && grep -q 'user:' '$HOMEDIR/athena-home.yaml'"
+check "home .gitignore covers .env" grep -qx '\.env' "$HOMEDIR/.gitignore"
 expect_fail "init twice is refused" "already contains a home" \
-  env ATHENA_SERVER_PASSWORD="$DBPASS" "$ATHENA" init "$HOMEDIR" --host "$DBHOST" --port "$DBPORT" --user "$DBUSER"
-
+  sh -c "printf '%s\n' \"$DBPASS\" | '$ATHENA' init --host '$DBHOST' --port '$DBPORT' --user '$DBUSER' --password-stdin"
 printf '\n== new ==\n'
 # A 1x1 PNG for --logo.
 python3 -c "import base64; open('$SCRATCH/logo.png','wb').write(base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='))"
@@ -134,7 +155,6 @@ expect_fail "missing logo is refused" "read " "$ATHENA" new --logo "$SCRATCH/no-
 mkdir -p "$SCRATCH/nowhere" && cd "$SCRATCH/nowhere"
 expect_fail "new outside a home is refused" "no Athena home" "$ATHENA" new "Lost Workspace"
 cd "$HOMEDIR"
-expect_fail "run from the home needs --workspace" "not a workspace" "$ATHENA" run --addr "$ADDR"
 expect_fail "run rejects a positional argument" "unexpected argument" "$ATHENA" run "$SLUG" --addr "$ADDR"
 
 printf '\n== run ==\n'
