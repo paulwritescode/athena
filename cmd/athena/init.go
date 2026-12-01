@@ -20,6 +20,7 @@ import (
 
 	"athena-erp/internal/auth"
 	"athena-erp/internal/envcheck"
+	"athena-erp/internal/hosts"
 	ask "athena-erp/internal/prompt"
 	"athena-erp/internal/sample"
 	"athena-erp/internal/server"
@@ -37,6 +38,9 @@ const initUsage = `usage: athena init [directory] [--name name] [--sample name] 
   this order: --db-admin-password-stdin, then --admin-password-stdin.
   --yes takes the default of every question that has one. A database admin
   account with no password needs --db-admin-no-password.
+  --host-name sets the local host name (default <slug>.localhost, which
+  needs no setup; a bare name edits the hosts file, see athena hosts) and
+  --listen-port the port.
   --generate-admin-password prints a generated administrator password once.
   --save-admin-login keeps the database admin login in the bench so that
   athena new does not ask again (default no; it stays on this machine).
@@ -58,11 +62,11 @@ type wizard struct {
 }
 
 type initOptions struct {
-	dir, name, sample, dbHost, userHost string
-	dbPort, listenPort                  int
-	admin                               adminFlags
-	adminPasswordStdin, generate        bool
-	open, yes, saveLogin                bool
+	dir, name, sample, dbHost, userHost, hostName string
+	dbPort, listenPort                            int
+	admin                                         adminFlags
+	adminPasswordStdin, generate                  bool
+	open, yes, saveLogin                          bool
 }
 
 func initCommand(args []string) error {
@@ -75,6 +79,7 @@ func initCommand(args []string) error {
 	flags.IntVar(&o.dbPort, "db-port", 3306, "database server port")
 	flags.StringVar(&o.userHost, "db-user-host", "", "host the Workspace login connects from (needed for a remote server)")
 	flags.StringVar(&o.sample, "sample", "", "sample company to fill the Workspace with (event-management, or none)")
+	flags.StringVar(&o.hostName, "host-name", "", "local host name to open the Workspace at (default <slug>.localhost, or a bare name that needs the hosts file)")
 	flags.IntVar(&o.listenPort, "listen-port", 3000, "port athena run listens on")
 	flags.BoolVar(&o.adminPasswordStdin, "admin-password-stdin", false, "read the administrator password from one line of standard input")
 	flags.BoolVar(&o.generate, "generate-admin-password", false, "generate the administrator password and print it once")
@@ -116,7 +121,7 @@ func initCommand(args []string) error {
 	w := wizard{out: os.Stdout, in: bufio.NewReader(os.Stdin), env: envcheck.System(runtime.GOOS), userHome: userHome, cwd: cwd}
 	sess := newSession(w.in, w.out, o.admin.passwordStdin || o.adminPasswordStdin, o.yes)
 	given(sess, flags, map[string]string{
-		"name": "name", "dir": "dir", "sample": "sample", "listen-port": "port",
+		"name": "name", "dir": "dir", "sample": "sample", "listen-port": "port", "host-name": "hostname",
 	})
 	return w.run(context.Background(), sess, o)
 }
@@ -182,6 +187,17 @@ func (w wizard) run(ctx context.Context, sess *ask.Session, o initOptions) error
 	if err != nil {
 		return err
 	}
+	label, err := hosts.Label(slug)
+	if err != nil {
+		return err
+	}
+	hostName, err := sess.Ask(ask.Question{Key: "hostname", Flag: "--host-name", Env: "ATHENA_INIT_HOST_NAME", Prompt: "Host name to open it at (a bare name such as " + label + " edits the hosts file)", Default: label + hosts.LocalhostSuffix, Validate: hosts.ValidName})
+	if err != nil {
+		return err
+	}
+	if hosts.NeedsHostsEntry(hostName) && !sess.TTY {
+		return fmt.Errorf("the host name %s needs a line in the hosts file, which asks for a typed confirmation and a terminal; use %s.localhost now and run athena hosts add later", hostName, label)
+	}
 	save := o.saveLogin
 	if !save && sess.TTY && !sess.Yes {
 		fmt.Fprintln(w.out, "Saving the admin login lets athena new add Workspaces without asking again. It is kept in this bench's .env (mode 0600) on this machine.")
@@ -203,10 +219,11 @@ func (w wizard) run(ctx context.Context, sess *ask.Session, o initOptions) error
 	if _, err := workspace.MarkCurrentIfFirst(dir, result.Manifest.Slug); err != nil {
 		return err
 	}
-	if listen != "3000" {
-		if err := workspace.SetKey(workspace.NewSetTarget(result.Root, false), workspace.KeyServerAddr, net.JoinHostPort("127.0.0.1", listen)); err != nil {
-			return err
-		}
+	listenNumber, _ := strconv.Atoi(listen)
+	created := workspace.Workspace{Manifest: result.Manifest, Root: result.Root, Home: dir}
+	if err := setHostAndPort(terminalIO{in: w.in, out: w.out, tty: sess.TTY}, created, hostName, listenNumber); err != nil {
+		fmt.Fprintf(w.out, "The Workspace was created, but its host name was not set. Run:\n  athena --home %s hosts add %s --name %s\n", dir, result.Manifest.Slug, hostName)
+		return err
 	}
 	if save {
 		if err := saveAdminLogin(dir, admin); err != nil {
@@ -219,9 +236,9 @@ func (w wizard) run(ctx context.Context, sess *ask.Session, o initOptions) error
 			return err
 		}
 	}
-	w.endScreen(dir, result, listen, generated)
+	w.endScreen(dir, result, workspaceURL(created), generated)
 	if o.open {
-		openBrowser("http://127.0.0.1:" + listen)
+		openBrowser(workspaceURL(created))
 	}
 	return nil
 }
@@ -423,12 +440,12 @@ func saveAdminLogin(dir string, admin adminLogin) error {
 	return workspace.SetKey(workspace.NewSetTarget(dir, true), workspace.KeyProvisionPass, admin.Password)
 }
 
-func (w wizard) endScreen(dir string, result workspace.CreateResult, listen, generated string) {
+func (w wizard) endScreen(dir string, result workspace.CreateResult, url, generated string) {
 	cd := dir
 	if rel, err := filepath.Rel(w.cwd, dir); err == nil && !strings.HasPrefix(rel, "..") && rel != "." {
 		cd = rel
 	}
-	fmt.Fprintf(w.out, "\n%s is ready.\n\n  cd %s\n  athena run\n\nThen open http://127.0.0.1:%s and sign in as %s.\n", result.Manifest.Name, shellQuote(cd), listen, auth.RootUsername)
+	fmt.Fprintf(w.out, "\n%s is ready.\n\n  cd %s\n  athena run\n\nThen open %s and sign in as %s.\n", result.Manifest.Name, shellQuote(cd), url, auth.RootUsername)
 	if generated != "" {
 		fmt.Fprintf(w.out, "\nAdministrator password (shown once, not saved): %s\n", generated)
 	}

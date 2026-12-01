@@ -21,6 +21,7 @@ import (
 	"strings"
 	"time"
 
+	"athena-erp/internal/hosts"
 	"athena-erp/internal/workspace"
 
 	"github.com/go-sql-driver/mysql"
@@ -599,6 +600,16 @@ func dropCommandIO(args []string, tio terminalIO) error {
 		}
 	} else if endpoint.MySQL != nil && endpoint.MySQL.User == workspace.LoginName(slug) {
 		fmt.Fprintf(tio.out, "The database login %s was kept; drop it later with the database admin account.\n", endpoint.MySQL.User)
+	}
+	if content, err := readHostsFile(); err == nil {
+		if name, _ := hosts.List(content, slug); name != "" {
+			fmt.Fprintf(tio.out, "The hosts file maps %s to this Workspace.\n", name)
+			if err := removeHostsBlock(tio, p); err != nil {
+				fmt.Fprintf(tio.out, "The hosts file block of %s was kept (%v). Delete the lines from # BEGIN athena %s to # END athena %s in %s by hand.\n", slug, err, slug, slug, hostsFilePath)
+			} else {
+				fmt.Fprintf(tio.out, "Removed the hosts file block of %s.\n", slug)
+			}
+		}
 	}
 	trash := filepath.Join(p.Home, ".trash")
 	if err := os.MkdirAll(trash, 0o700); err != nil {

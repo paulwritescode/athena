@@ -163,6 +163,7 @@ type statusReport struct {
 	Database      string   `json:"database,omitempty"`
 	Layout        string   `json:"layout,omitempty"`
 	Login         string   `json:"login,omitempty"`
+	URL           string   `json:"url,omitempty"`
 	Migrations    string   `json:"migrations,omitempty"`
 	Server        string   `json:"server"`
 	Problem       string   `json:"problem,omitempty"`
@@ -227,6 +228,9 @@ func statusCommand(args []string, out io.Writer) error {
 		if report.Database != "" {
 			fmt.Fprintf(out, "database    %s\n", report.Database)
 		}
+		if report.URL != "" {
+			fmt.Fprintf(out, "url         %s\n", report.URL)
+		}
 		if report.Login != "" {
 			fmt.Fprintf(out, "login       %s\n", report.Login)
 		}
@@ -260,6 +264,7 @@ func fillWorkspaceStatus(report *statusReport, homeDir, slug string, noDB bool) 
 	report.Layout = loaded.Layout
 	// The database login's name, never its password.
 	report.Login = p.Manifest.Database.User
+	report.URL = workspaceURL(p)
 	if noDB {
 		return
 	}

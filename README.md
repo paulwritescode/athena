@@ -49,6 +49,7 @@ Every command works from the repository root once a home exists: `athena` finds 
 | `athena stop` | Stop the running server. |
 | `athena serve` | Run against ATHENA_DATABASE_URL without a workspace (deprecated). |
 | `athena use` | Choose the current workspace. |
+| `athena hosts` | Give a workspace a local host name (add, remove, list). |
 | `athena list` | List the workspaces in the home. |
 | `athena status` | Show the home, workspace, database, migrations and server. |
 | `athena config` | Show and change settings: server, database login, files, secrets. |

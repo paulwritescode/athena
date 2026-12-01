@@ -12,12 +12,14 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
 
 	v1 "athena-erp/gen/athena/v1"
 	"athena-erp/internal/brand"
+	"athena-erp/internal/hosts"
 	ask "athena-erp/internal/prompt"
 	"athena-erp/internal/sample"
 	"athena-erp/internal/server"
@@ -61,6 +63,7 @@ func allCommands() []cliCommand {
 		{name: "serve", short: "Run against ATHENA_DATABASE_URL without a workspace (deprecated).", usage: serveUsage, run: func(args []string, _ io.Writer) error { return serveCommand(args) }},
 		{name: "stop", short: "Stop the running server.", usage: stopUsage, run: func(args []string, out io.Writer) error { return stopCommand(args, out) }},
 		{name: "use", short: "Choose the current workspace.", usage: useUsage, run: func(args []string, out io.Writer) error { return useCommand(args, out) }},
+		{name: "hosts", short: "Give a workspace a local host name (add, remove, list).", usage: hostsUsage, run: func(args []string, out io.Writer) error { return hostsCommand(args, out) }},
 		{name: "list", short: "List the workspaces in the home.", usage: listUsage, run: func(args []string, out io.Writer) error { return listCommand(args, out) }},
 		{name: "status", short: "Show the home, workspace, database, migrations and server.", usage: statusUsage, run: func(args []string, out io.Writer) error { return statusCommand(args, out) }},
 		{name: "config", short: "Show and change settings: server, database login, files, secrets.", usage: configUsage, run: func(args []string, out io.Writer) error { return configCommand(args, out) }},
@@ -371,6 +374,8 @@ const newUsage = `usage: athena new [name] [--driver mariadb|postgres] [--logo f
   --generate-admin-password). A bench that saved its admin login (athena
   init --save-admin-login) is not asked. --use-home-login makes the home's
   own server login create the database instead, as older homes did.
+  --host-name sets the local host name (default <slug>.localhost, see
+  athena hosts) and --listen-port the port athena run listens on.
   --sample fills the new workspace with a sample company through the kernel's
   own save paths (event-management is the Circle Space test company). It is
   for a new workspace only and is never applied to an existing one.
@@ -390,6 +395,8 @@ func newCommand(args []string, out io.Writer) error {
 	nameFlag := flags.String("name", "", "workspace name (or give it as an argument)")
 	useHomeLogin := flags.Bool("use-home-login", false, "create the database with the home's server login")
 	userHost := flags.String("db-user-host", "", "host the workspace login connects from (needed for a remote server)")
+	hostName := flags.String("host-name", "", "local host name to open the workspace at (default <slug>.localhost)")
+	listenPort := flags.Int("listen-port", 3000, "port athena run listens on")
 	adminPasswordStdin := flags.Bool("admin-password-stdin", false, "read the administrator password from one line of standard input")
 	generate := flags.Bool("generate-admin-password", false, "generate the administrator password and print it once")
 	var admin adminFlags
@@ -445,6 +452,17 @@ func newCommand(args []string, out io.Writer) error {
 		if chosen, err = sample.Load(*sampleFlag); err != nil {
 			return err
 		}
+	}
+	if *hostName != "" {
+		if err := hosts.ValidName(*hostName); err != nil {
+			return err
+		}
+		if hosts.NeedsHostsEntry(*hostName) && !newTerminalIO(out).tty {
+			return errors.New("a bare --host-name needs a line in the hosts file, which asks for a typed confirmation: use athena hosts add after creating the workspace")
+		}
+	}
+	if err := validPort(strconv.Itoa(*listenPort)); err != nil {
+		return err
 	}
 	nameWords := append([]string{}, nameArgs...)
 	nameWords = append(nameWords, flags.Args()...)
@@ -511,6 +529,12 @@ func newCommand(args []string, out io.Writer) error {
 	if err != nil {
 		return err
 	}
+	if provisioned {
+		p := workspace.Workspace{Manifest: result.Manifest, Root: result.Root, Home: home}
+		if err := setHostAndPort(newTerminalIO(out), p, *hostName, *listenPort); err != nil {
+			return err
+		}
+	}
 	if logo != nil {
 		if err := setNewLogo(ctx, logo, result, loaded.Database.Driver, serverURL); err != nil {
 			return err
@@ -542,6 +566,9 @@ func newCommand(args []string, out io.Writer) error {
 		fmt.Fprintf(out, "Administrator password (shown once, not saved): %s\n", generated)
 	}
 	fmt.Fprintf(out, "Run it with:\n  cd %s && athena run\n", result.Root)
+	if provisioned {
+		fmt.Fprintf(out, "Then open %s\n", workspaceURL(workspace.Workspace{Manifest: result.Manifest, Root: result.Root, Home: home}))
+	}
 	return nil
 }
 

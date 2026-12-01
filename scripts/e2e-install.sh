@@ -283,6 +283,13 @@ check "Workspace has its own login" grep -q "user: a_$BSLUG" "$BWS/athena.yaml"
 check "bench keeps the admin password out of its files" sh -c "! grep -rqF '$DBPASS' '$BENCH'"
 check "wizard output shows no password" sh -c "! grep -qF -e '$DBPASS' -e '$BENCHPW' '$SCRATCH/wizard.out'"
 check "wizard printed the run command" grep -q 'athena run' "$SCRATCH/wizard.out"
+# The default host name is <slug>.localhost, with underscores as dashes. It
+# needs no hosts file entry, so the run never touches /etc/hosts.
+BHOST="$(printf '%s' "$BSLUG" | tr '_' '-').localhost"
+check "Workspace records its .localhost host name" grep -q "host: $BHOST" "$BWS/athena.yaml"
+check "wizard printed the .localhost URL" grep -q "http://$BHOST:3000" "$SCRATCH/wizard.out"
+check "athena hosts list shows the name" sh -c "cd '$BENCH' && '$ATHENA' hosts list '$BSLUG' | grep -q '$BHOST'"
+check "athena status shows the URL" sh -c "cd '$BENCH' && '$ATHENA' status --no-db --workspace '$BSLUG' | grep -q 'http://$BHOST:3000'"
 printf '\n== new in the bench ==\n'
 cd "$BENCH"
 printf '%s\n%s\n' "$DBPASS" "$BENCHPW" | "$ATHENA" new "$BNAME 2" --db-admin-user "$DBUSER" --db-admin-password-stdin --admin-password-stdin >"$SCRATCH/new2.out" 2>&1
@@ -307,9 +314,11 @@ ROOTPW="$BENCHPW" python3 - "$SCRATCH/bench-login.json" <<'EOF'
 import json, os, sys
 json.dump({"username": "administrator", "password": os.environ["ROOTPW"]}, open(sys.argv[1], "w"))
 EOF
-curl -fsS -c "$JAR2" -H 'content-type: application/json' -H 'accept: application/json' \
-  -d @"$SCRATCH/bench-login.json" "$BBASE/athena.v1.AuthService/Login" -o "$SCRATCH/bench-login.out"
-check "administrator signs in with the chosen password" sh -c "grep -q '\"authenticated\":true' '$SCRATCH/bench-login.out'"
+BPORT="${BADDR##*:}"
+curl -fsS --resolve "$BHOST:$BPORT:127.0.0.1" -c "$JAR2" -H 'content-type: application/json' -H 'accept: application/json' \
+  -H "Origin: http://$BHOST:$BPORT" \
+  -d @"$SCRATCH/bench-login.json" "http://$BHOST:$BPORT/athena.v1.AuthService/Login" -o "$SCRATCH/bench-login.out"
+check "administrator signs in with the chosen password on the .localhost name" sh -c "grep -q '\"authenticated\":true' '$SCRATCH/bench-login.out'"
 check "server log holds no generated password" sh -c "! grep -q 'shown once' '$SCRATCH/bench-server.log'"
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
