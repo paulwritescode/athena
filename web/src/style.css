@@ -414,6 +414,10 @@ body,.page-content{background:var(--background);color:var(--foreground)}
    table: compact rows, the first data column pinned with a fade edge, and
    sideways scrolling inside the frame. */
 .datatable-frame thead th{background:var(--secondary)}
+/* The 36 px header strip spans the frame even when the columns end short of
+   it, and the pinned and expand header cells keep the strip colour. */
+.datatable-frame{background-image:linear-gradient(var(--secondary),var(--secondary));background-size:100% 36px;background-repeat:no-repeat}
+.datatable-frame thead th.datatable-expand-cell,.datatable-frame thead th[data-pinned]{background:var(--secondary)}
 /* Resizable tables take their widths from the column sizes instead of the
    content, and wide tables scroll inside the frame. */
 .datatable-grid{table-layout:fixed;border-collapse:separate;border-spacing:0;min-width:100%}
