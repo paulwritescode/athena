@@ -9,7 +9,7 @@ import type { RecordType } from '../types'
 import ActionButton from '@/components/ActionButton.vue'
 import HelpHint from '@/copy/HelpHint.vue'
 import ConditionBuilder from '@/components/conditions/ConditionBuilder.vue'
-import { builderFieldsFor, compileTree, type BuilderField, type ConditionTree, type TreeField } from '@/conditions'
+import { builderFieldsFor, compileTree, hopsFor, type BuilderField, type ConditionTree, type TreeField } from '@/conditions'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import DataTable, { type TableFilter } from '@/components/DataTable.vue'
 import DetailSheet from '@/components/DetailSheet.vue'
@@ -54,7 +54,10 @@ const events = computed(() => (isRuleType(form.value.ruleType) ? ruleEvents[form
 // Builder authoring: the selected type's fields as builder fields plus the
 // compile map, and the authoring object ruleProblem validates.
 const selectedType = computed(() => props.recordTypes.find((item) => item.name === form.value.recordTypeKey) ?? null)
-const builderFields = computed<BuilderField[]>(() => builderFieldsFor(selectedType.value?.fields ?? []))
+// The condition builder sees base fields plus hop paths (Rules execute
+// hops); derivation sets stay base-only (a Rule sets its own record).
+const baseBuilderFields = computed<BuilderField[]>(() => builderFieldsFor(selectedType.value?.fields ?? []))
+const builderFields = computed<BuilderField[]>(() => [...baseBuilderFields.value, ...hopsFor(form.value.recordTypeKey, props.recordTypes).fields])
 const builderVars = computed<Record<string, TreeField>>(() => {
   const vars: Record<string, TreeField> = {}
   for (const f of builderFields.value) vars[f.name] = { kind: f.kind, currency: f.currency, scale: f.scale }
@@ -149,7 +152,7 @@ function proceed() {
 }
 
 function addSet() {
-  const first = builderFields.value[0]?.name ?? ''
+  const first = baseBuilderFields.value[0]?.name ?? ''
   form.value = { ...form.value, sets: [...form.value.sets, { field: first, valueExpr: '' }] }
 }
 
@@ -356,18 +359,18 @@ const ruleColumns = [
     cell: ({ row }: { row: { original: Rule } }) => row.original.definition?.ruleType ?? '',
   },
   {
-    id: 'recordType', header: 'Record Type', accessorFn: (rule: Rule) => rule.definition?.recordTypeKey ?? '', meta: { label: 'Record Type', hideOnMobile: true },
+    id: 'recordType', header: 'Record Type', accessorFn: (rule: Rule) => rule.definition?.recordTypeKey ?? '', meta: { label: 'Record Type' },
     cell: ({ row }: { row: { original: Rule } }) => {
       const key = row.original.definition?.recordTypeKey ?? ''
       return key === '' ? h('span', { class: 'text-muted-foreground' }, '—') : key
     },
   },
   {
-    id: 'event', header: 'Event', accessorFn: (rule: Rule) => rule.definition?.event ?? '', meta: { label: 'Event', hideOnMobile: true },
+    id: 'event', header: 'Event', accessorFn: (rule: Rule) => rule.definition?.event ?? '', meta: { label: 'Event' },
     cell: ({ row }: { row: { original: Rule } }) => row.original.definition?.event || 'called',
   },
   {
-    id: 'priority', header: 'Priority', accessorFn: (rule: Rule) => rule.definition?.priority ?? 0, meta: { label: 'Priority', numeric: true, hideOnMobile: true },
+    id: 'priority', header: 'Priority', accessorFn: (rule: Rule) => rule.definition?.priority ?? 0, meta: { label: 'Priority', numeric: true },
     cell: ({ row }: { row: { original: Rule } }) => String(row.original.definition?.priority ?? 0),
   },
   {
@@ -409,7 +412,7 @@ const runColumns = [
     cell: ({ row }: { row: { original: RuleRun } }) => h(PrimaryCell, { title: formatWhen(row.original.createdAt), subtitle: row.original.actor || null }),
   },
   {
-    id: 'version', header: 'Version', accessorFn: (run: RuleRun) => Number(run.ruleVersion), meta: { label: 'Version', numeric: true, hideOnMobile: true },
+    id: 'version', header: 'Version', accessorFn: (run: RuleRun) => Number(run.ruleVersion), meta: { label: 'Version', numeric: true },
     cell: ({ row }: { row: { original: RuleRun } }) => `v${row.original.ruleVersion}`,
   },
   {
@@ -429,15 +432,15 @@ const runColumns = [
     },
   },
   {
-    id: 'steps', header: 'Steps', accessorFn: (run: RuleRun) => Number(run.steps), meta: { label: 'Steps', numeric: true, hideOnMobile: true },
+    id: 'steps', header: 'Steps', accessorFn: (run: RuleRun) => Number(run.steps), meta: { label: 'Steps', numeric: true },
     cell: ({ row }: { row: { original: RuleRun } }) => String(row.original.steps),
   },
   {
-    id: 'duration', header: 'Duration', accessorFn: (run: RuleRun) => Number(run.durationMicros), meta: { label: 'Duration', numeric: true, hideOnMobile: true },
+    id: 'duration', header: 'Duration', accessorFn: (run: RuleRun) => Number(run.durationMicros), meta: { label: 'Duration', numeric: true },
     cell: ({ row }: { row: { original: RuleRun } }) => microseconds(row.original.durationMicros),
   },
   {
-    id: 'input', header: 'Input', accessorFn: (run: RuleRun) => run.inputHash, meta: { label: 'Input', hideOnMobile: true },
+    id: 'input', header: 'Input', accessorFn: (run: RuleRun) => run.inputHash, meta: { label: 'Input' },
     cell: ({ row }: { row: { original: RuleRun } }) => h('code', null, row.original.inputHash.slice(0, 10)),
   },
 ]
@@ -568,7 +571,7 @@ onMounted(refresh)
               <div v-if="builderOffered" class="mb-3 flex items-center gap-2" role="group" aria-label="Authoring mode">
                 <button
                   type="button"
-                  class="h-8 rounded-3xl border px-3 text-sm"
+                  class="h-8 rounded-control border px-3 text-sm"
                   :class="form.mode === 'builder' ? 'border-transparent bg-primary text-primary-foreground' : 'border-border text-muted-foreground'"
                   :aria-pressed="form.mode === 'builder'"
                   :disabled="!canWrite"
@@ -578,7 +581,7 @@ onMounted(refresh)
                 </button>
                 <button
                   type="button"
-                  class="h-8 rounded-3xl border px-3 text-sm"
+                  class="h-8 rounded-control border px-3 text-sm"
                   :class="form.mode === 'starlark' ? 'border-transparent bg-primary text-primary-foreground' : 'border-border text-muted-foreground'"
                   :aria-pressed="form.mode === 'starlark'"
                   :disabled="!canWrite"
@@ -600,7 +603,7 @@ onMounted(refresh)
                     <Select :model-value="set.field" :disabled="!canWrite" @update:model-value="updateSet(index, { field: String($event) })">
                       <SelectTrigger class="w-48" :aria-label="`Field for set ${index + 1}`"><SelectValue placeholder="Field" /></SelectTrigger>
                       <SelectContent>
-                        <SelectItem v-for="f in builderFields" :key="f.name" :value="f.name">{{ f.label }}</SelectItem>
+                        <SelectItem v-for="f in baseBuilderFields" :key="f.name" :value="f.name">{{ f.label }}</SelectItem>
                       </SelectContent>
                     </Select>
                     <Input :model-value="set.valueExpr" :disabled="!canWrite" :aria-label="`Value for set ${index + 1}`" placeholder="Value or expression" class="min-w-40 flex-1" @update:model-value="updateSet(index, { valueExpr: String($event) })" />

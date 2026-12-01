@@ -1,15 +1,14 @@
 // Canonical desk addresses, as pure functions so the suite pins them. Build
-// pages live under /build/<key>; record lists under /view/<type>[/<record>];
+// pages live under /build/<key>; record lists under /view/<type>[/<record>[/<related>]];
 // the View stubs under the reserved /view/-/<key> so a Record Type keyed
-// `queue` or `count` keeps its own URL. Bare /view is the record list with
-// whatever type the desk resolves.
+// `queue` or `count` keeps its own URL. Bare /view is Home.
 import { buildPageKeys, viewStubKeys } from '@/pages/registry'
 import type { Page } from '@/types'
 
 export type ParsedPath =
   | { kind: 'build'; page: Page; recordType?: string }
   | { kind: 'stub'; page: Page }
-  | { kind: 'records'; recordType: string; record: string }
+  | { kind: 'records'; recordType: string; record: string; related: string }
   | { kind: 'view' }
 
 function decode(part: string): string {
@@ -36,21 +35,28 @@ export function parseRoutePath(pathname: string): ParsedPath | null {
     return { kind: 'stub', page: segments[2] as Page }
   }
   if (segments[0] === 'view' && segments[1] && segments[1] !== '-') {
-    return { kind: 'records', recordType: segments[1], record: segments[2] ?? '' }
+    // A fourth segment names the related type a record hub shows. `new` is a
+    // form, never a hub, so it takes none.
+    const record = segments[2] ?? ''
+    return { kind: 'records', recordType: segments[1], record, related: record && record !== 'new' ? segments[3] ?? '' : '' }
   }
   if (segments[0] === 'view') return { kind: 'view' }
   return null
 }
 
-export function buildRoutePath(mode: 'build' | 'view', page: Page, selectedRecordType: string, recordRoute: string, recordTypeRoute = ''): string {
+export function buildRoutePath(mode: 'build' | 'view', page: Page, selectedRecordType: string, recordRoute: string, recordTypeRoute = '', relatedRoute = ''): string {
   if (mode === 'build') {
     if (page === 'record-types' && recordTypeRoute) return `/build/record-types/${encodeURIComponent(recordTypeRoute)}`
     return `/build/${page}`
   }
   if (page === 'queue' || page === 'count') return `/view/-/${page}`
+  // Home is the bare /view address.
+  if (page === 'home') return '/view'
   if (selectedRecordType) {
     const base = `/view/${encodeURIComponent(selectedRecordType)}`
-    return recordRoute ? `${base}/${encodeURIComponent(recordRoute)}` : base
+    if (!recordRoute) return base
+    const record = `${base}/${encodeURIComponent(recordRoute)}`
+    return relatedRoute && recordRoute !== 'new' ? `${record}/${encodeURIComponent(relatedRoute)}` : record
   }
   return '/view'
 }

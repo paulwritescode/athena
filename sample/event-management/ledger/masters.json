@@ -1,0 +1,98 @@
+{
+  "comment": "Kenya ledger masters for the Circle Space sample (Z1: KES, 16% VAT plus zero-rated/exempt, Jan-Dec FY, IFRS for SMEs chart; M-Pesa/bank/cash recorded only). Periods sit in book main, the kernel's statutory book scope; vouchers must still name their book explicitly (Z2). The event dimension has no fixed members: every seeded posting line carries its event id, so a new event needs no master change.",
+  "currencies": [
+    {"code": "KES", "label": "Kenya Shilling", "exponent": 2},
+    {"code": "USD", "label": "US Dollar", "exponent": 2}
+  ],
+  "company": {"name": "circle_space", "label": "Circle Space Ltd", "baseCurrency": "KES"},
+  "branches": [
+    {"name": "nairobi", "label": "Nairobi", "company": "circle_space"}
+  ],
+  "departments": [
+    {"name": "events", "label": "Events", "company": "circle_space", "branch": "nairobi"},
+    {"name": "catering", "label": "Catering", "company": "circle_space", "branch": "nairobi"}
+  ],
+  "costCentres": [
+    {"name": "events", "label": "Events", "company": "circle_space", "isGroup": true},
+    {"name": "corporate_events", "label": "Corporate Events", "company": "circle_space", "parent": "events"},
+    {"name": "social_events", "label": "Social Events", "company": "circle_space", "parent": "events"}
+  ],
+  "fiscalYear": {"name": "fy2026", "label": "FY 2026", "company": "circle_space", "startDate": "2026-01-01", "endDate": "2026-12-31"},
+  "book": "main",
+  "periods": [
+    {"name": "2026-01", "label": "January 2026", "startDate": "2026-01-01", "endDate": "2026-01-31"},
+    {"name": "2026-02", "label": "February 2026", "startDate": "2026-02-01", "endDate": "2026-02-28"},
+    {"name": "2026-03", "label": "March 2026", "startDate": "2026-03-01", "endDate": "2026-03-31"},
+    {"name": "2026-04", "label": "April 2026", "startDate": "2026-04-01", "endDate": "2026-04-30"},
+    {"name": "2026-05", "label": "May 2026", "startDate": "2026-05-01", "endDate": "2026-05-31"},
+    {"name": "2026-06", "label": "June 2026", "startDate": "2026-06-01", "endDate": "2026-06-30"},
+    {"name": "2026-07", "label": "July 2026", "startDate": "2026-07-01", "endDate": "2026-07-31"},
+    {"name": "2026-08", "label": "August 2026", "startDate": "2026-08-01", "endDate": "2026-08-31"},
+    {"name": "2026-09", "label": "September 2026", "startDate": "2026-09-01", "endDate": "2026-09-30"},
+    {"name": "2026-10", "label": "October 2026", "startDate": "2026-10-01", "endDate": "2026-10-31"},
+    {"name": "2026-11", "label": "November 2026", "startDate": "2026-11-01", "endDate": "2026-11-30"},
+    {"name": "2026-12", "label": "December 2026", "startDate": "2026-12-01", "endDate": "2026-12-31"}
+  ],
+  "dimensions": [
+    {"name": "event", "label": "Event"}
+  ],
+  "uomFamilies": [
+    {"name": "mass", "label": "Mass", "baseUnit": "kg"},
+    {"name": "volume", "label": "Volume", "baseUnit": "l"},
+    {"name": "count", "label": "Count", "baseUnit": "each"}
+  ],
+  "accountTypes": [
+    {"name": "asset", "label": "Asset", "normalBalance": "debit"},
+    {"name": "liability", "label": "Liability", "normalBalance": "credit"},
+    {"name": "equity", "label": "Equity", "normalBalance": "credit"},
+    {"name": "income", "label": "Income", "normalBalance": "credit"},
+    {"name": "expense", "label": "Expense", "normalBalance": "debit"}
+  ],
+  "accounts": [
+    {"name": "assets", "label": "Assets", "type": "asset", "isGroup": true, "company": "circle_space"},
+    {"name": "current_assets", "label": "Current Assets", "type": "asset", "parent": "assets", "isGroup": true, "company": "circle_space"},
+    {"name": "cash_mpesa", "label": "M-Pesa Till", "type": "asset", "parent": "current_assets", "company": "circle_space"},
+    {"name": "cash_bank", "label": "Bank Current Account", "type": "asset", "parent": "current_assets", "company": "circle_space"},
+    {"name": "cash_hand", "label": "Petty Cash", "type": "asset", "parent": "current_assets", "company": "circle_space"},
+    {"name": "trade_receivables", "label": "Trade Receivables", "type": "asset", "parent": "current_assets", "controlRole": "receivable", "company": "circle_space"},
+    {"name": "vat_recoverable", "label": "VAT Recoverable", "type": "asset", "parent": "current_assets", "company": "circle_space"},
+    {"name": "stock_food", "label": "Food Stock", "type": "asset", "parent": "current_assets", "company": "circle_space"},
+    {"name": "fixed_assets", "label": "Fixed Assets", "type": "asset", "parent": "assets", "isGroup": true, "company": "circle_space"},
+    {"name": "equipment_rental", "label": "Rental Equipment", "type": "asset", "parent": "fixed_assets", "company": "circle_space"},
+    {"name": "office_equipment", "label": "Office Equipment", "type": "asset", "parent": "fixed_assets", "company": "circle_space"},
+    {"name": "liabilities", "label": "Liabilities", "type": "liability", "isGroup": true, "company": "circle_space"},
+    {"name": "current_liabilities", "label": "Current Liabilities", "type": "liability", "parent": "liabilities", "isGroup": true, "company": "circle_space"},
+    {"name": "trade_payables", "label": "Trade Payables", "type": "liability", "parent": "current_liabilities", "controlRole": "payable", "company": "circle_space"},
+    {"name": "grni", "label": "Goods Received Not Invoiced", "type": "liability", "parent": "current_liabilities", "company": "circle_space"},
+    {"name": "vat_payable", "label": "VAT Payable", "type": "liability", "parent": "current_liabilities", "company": "circle_space"},
+    {"name": "paye_payable", "label": "PAYE Payable", "type": "liability", "parent": "current_liabilities", "company": "circle_space"},
+    {"name": "equity", "label": "Equity", "type": "equity", "isGroup": true, "company": "circle_space"},
+    {"name": "share_capital", "label": "Share Capital", "type": "equity", "parent": "equity", "company": "circle_space"},
+    {"name": "retained_earnings", "label": "Retained Earnings", "type": "equity", "parent": "equity", "company": "circle_space"},
+    {"name": "income", "label": "Income", "type": "income", "isGroup": true, "company": "circle_space"},
+    {"name": "event_income", "label": "Event Income", "type": "income", "parent": "income", "company": "circle_space"},
+    {"name": "rental_income", "label": "Rental Income", "type": "income", "parent": "income", "company": "circle_space"},
+    {"name": "expenses", "label": "Expenses", "type": "expense", "isGroup": true, "company": "circle_space"},
+    {"name": "cost_of_food", "label": "Food Costs", "type": "expense", "parent": "expenses", "company": "circle_space"},
+    {"name": "staff_wages", "label": "Staff Wages", "type": "expense", "parent": "expenses", "company": "circle_space"},
+    {"name": "rent", "label": "Venue Rent", "type": "expense", "parent": "expenses", "company": "circle_space"},
+    {"name": "transport", "label": "Transport", "type": "expense", "parent": "expenses", "company": "circle_space"},
+    {"name": "marketing", "label": "Marketing", "type": "expense", "parent": "expenses", "company": "circle_space"},
+    {"name": "utilities", "label": "Utilities", "type": "expense", "parent": "expenses", "company": "circle_space"},
+    {"name": "equipment_repairs", "label": "Equipment Repairs", "type": "expense", "parent": "expenses", "company": "circle_space"}
+  ],
+  "determinations": [
+    {"label": "VAT on sales", "account": "vat_payable", "match": {"tax": "output_vat"}},
+    {"label": "VAT on purchases", "account": "vat_recoverable", "match": {"tax": "input_vat"}}
+  ],
+  "settings": [
+    {
+      "ownerPack": "event-management",
+      "type": "vat_standard_rate",
+      "label": "Standard VAT rate",
+      "kind": "scalar",
+      "value": "0.16",
+      "comment": "Kenya standard VAT, 16%. The value is an exact decimal string. Seed and posting maths read this setting; nothing hard-codes the rate."
+    }
+  ]
+}

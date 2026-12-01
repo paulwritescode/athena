@@ -10,10 +10,6 @@ import (
 	"connectrpc.com/connect/v2"
 )
 
-// NOTE: these tests migrate SystemMigrations(), so they stay red while
-// versions 21/22 (C7/C2 lanes) are unmerged — the contiguity gap in
-// migration 23's comment, not a failure. They run green after the rebase.
-
 func listTestType(t *testing.T, types recordTypeService) {
 	t.Helper()
 	ctx := context.Background()
@@ -95,6 +91,29 @@ func TestListSaveGetListDelete(t *testing.T) {
 	requireCode(t, err, connect.CodeNotFound)
 }
 
+func TestListShowOnHome(t *testing.T) {
+	types, records := newServices(t)
+	listTestType(t, types)
+	svc := listService{recordService: records}
+	ctx := context.Background()
+	tree := `{"root":{"all":true,"conditions":[{"field":"doc.name","op":"is_not","values":["x"]}]}}`
+	saved, err := svc.SaveList(ctx, &athenav1.SaveListRequest{Name: "On home", RecordTypeKey: "guest", ConditionTree: tree, ShowOnHome: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := svc.GetList(ctx, &athenav1.GetListRequest{Id: saved.GetList().GetId()})
+	if err != nil || !got.GetList().GetShowOnHome() {
+		t.Fatalf("show_on_home not stored: %+v %v", got.GetList(), err)
+	}
+	again, err := svc.SaveList(ctx, &athenav1.SaveListRequest{Id: saved.GetList().GetId(), Name: "On home", RecordTypeKey: "guest", ConditionTree: tree, ExpectedRevision: 1})
+	if err != nil || again.GetList().GetShowOnHome() {
+		t.Fatalf("show_on_home not cleared: %+v %v", again.GetList(), err)
+	}
+	listed, err := svc.ListLists(ctx, &athenav1.ListListsRequest{RecordTypeKey: "guest"})
+	if err != nil || len(listed.GetLists()) != 1 || listed.GetLists()[0].GetShowOnHome() {
+		t.Fatalf("listed: %+v %v", listed.GetLists(), err)
+	}
+}
 func TestListSaveValidation(t *testing.T) {
 	types, records := newServices(t)
 	listTestType(t, types)
@@ -206,4 +225,111 @@ func TestQueueMessagesCountsAndEnvelopes(t *testing.T) {
 	denied := auth.WithPrincipal(ctx, &auth.Principal{UserID: "u", Username: "pleb"})
 	_, err = svc.QueueMessages(denied, &athenav1.QueueMessagesRequest{Id: id, Channel: "email"})
 	requireCode(t, err, connect.CodePermissionDenied)
+}
+
+func TestListFieldCompareRuns(t *testing.T) {
+	types, records := newServices(t)
+	ctx := context.Background()
+	_, err := types.SaveRecordType(ctx, &athenav1.SaveRecordTypeRequest{RecordType: &athenav1.RecordType{
+		Key: "banquet", Label: "Banquet", Kind: "master",
+		Fields: []*athenav1.RecordTypeField{
+			{Key: "seats", Label: "Seats", Type: "Number"},
+			{Key: "min_seats", Label: "Minimum seats", Type: "Number"},
+		},
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, row := range [][2]string{{"10", "5"}, {"3", "5"}, {"5", "5"}} {
+		_, err := records.CreateRecord(ctx, &athenav1.CreateRecordRequest{RecordTypeKey: "banquet", Values: map[string]*athenav1.FieldValue{
+			"seats":     text(row[0]),
+			"min_seats": text(row[1]),
+		}})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	svc := listService{recordService: records}
+	saved, err := svc.SaveList(ctx, &athenav1.SaveListRequest{Name: "Roomy", RecordTypeKey: "banquet",
+		ConditionTree: `{"root":{"all":true,"conditions":[{"field":"doc.seats","op":"more_than","fields":["doc.min_seats"]}]}}`})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if saved.GetList().GetConditionExpr() != `doc.seats > doc.min_seats` {
+		t.Fatalf("expr = %q", saved.GetList().GetConditionExpr())
+	}
+	run, err := svc.RunList(ctx, &athenav1.RunListRequest{Id: saved.GetList().GetId()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(run.GetRecords()) != 1 || run.GetRecords()[0].GetValues()["seats"].GetStringValue() != "10" {
+		t.Fatalf("run matched %+v", run.GetRecords())
+	}
+}
+
+func TestListRefusesHops(t *testing.T) {
+	types, records := newServices(t)
+	listTestType(t, types)
+	svc := listService{recordService: records}
+	ctx := context.Background()
+	hop := `{"root":{"all":true,"conditions":[{"field":"doc.event.title","op":"is","values":["Gala"]}]}}`
+	_, err := svc.SaveList(ctx, &athenav1.SaveListRequest{Name: "Hop", RecordTypeKey: "guest", ConditionTree: hop})
+	requireCode(t, err, connect.CodeInvalidArgument)
+	if !strings.Contains(connectMessage(err), "across links") {
+		t.Fatalf("message = %q", connectMessage(err))
+	}
+	plain, err := svc.SaveList(ctx, &athenav1.SaveListRequest{Name: "All", RecordTypeKey: "guest",
+		ConditionTree: `{"root":{"all":true,"conditions":[{"field":"doc.name","op":"is_not_empty"}]}}`})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = svc.QueueMessages(ctx, &athenav1.QueueMessagesRequest{Id: plain.GetList().GetId(), Channel: "email", AudienceTree: hop, DryRun: true})
+	requireCode(t, err, connect.CodeInvalidArgument)
+	if !strings.Contains(connectMessage(err), "cross links") {
+		t.Fatalf("message = %q", connectMessage(err))
+	}
+}
+
+func TestListListsAcrossRecordTypes(t *testing.T) {
+	types, records := newServices(t)
+	listTestType(t, types)
+	_, err := types.SaveRecordType(context.Background(), &athenav1.SaveRecordTypeRequest{RecordType: &athenav1.RecordType{
+		Key: "dish", Label: "Dish", Kind: "master",
+		Fields: []*athenav1.RecordTypeField{{Key: "name", Label: "Name", Type: "Text"}},
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	svc := listService{recordService: records}
+	ctx := context.Background()
+	for _, tc := range []struct{ name, key string }{{"Guests", "guest"}, {"Dishes", "dish"}} {
+		tree := `{"root":{"all":true,"conditions":[{"field":"doc.name","op":"is_not","values":["x"]}]}}`
+		if _, err := svc.SaveList(ctx, &athenav1.SaveListRequest{Name: tc.name, RecordTypeKey: tc.key, ConditionTree: tree}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	all, err := svc.ListLists(ctx, &athenav1.ListListsRequest{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(all.GetLists()) != 2 {
+		t.Fatalf("all lists: %+v", all.GetLists())
+	}
+	// A caller with no Grants sees none of them, and is not refused.
+	denied := auth.WithPrincipal(ctx, &auth.Principal{UserID: "u", Username: "pleb"})
+	none, err := svc.ListLists(denied, &athenav1.ListListsRequest{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(none.GetLists()) != 0 {
+		t.Fatalf("denied caller saw lists: %+v", none.GetLists())
+	}
+	// Paging still caps the page and hands back a token.
+	page, err := svc.ListLists(ctx, &athenav1.ListListsRequest{PageSize: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(page.GetLists()) != 1 || page.GetNextPageToken() == "" {
+		t.Fatalf("page: %+v", page)
+	}
 }

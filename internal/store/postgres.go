@@ -271,6 +271,39 @@ func (PostgreSQL) ForeignKeyTarget(ctx context.Context, q Querier, table, constr
 	return target, err == nil, err
 }
 
+// Search runs query over the search index with a plain-to-tsquery match,
+// so user text is literal. Untested: PostgreSQL has no parity claim and
+// MariaDB is the only tested engine.
+func (PostgreSQL) Search(ctx context.Context, q Scanner, query string, limit int) ([]SearchHit, error) {
+	if strings.TrimSpace(query) == "" {
+		return nil, nil
+	}
+	if limit < 1 {
+		limit = 1
+	}
+	if limit > MaxSearchHits {
+		limit = MaxSearchHits
+	}
+	rows, err := q.QueryContext(ctx, `SELECT record_type, record_id, title, LEFT(content, 200),
+		ts_rank(to_tsvector('english', title || ' ' || content), plainto_tsquery('english', ?)) AS relevance
+		FROM athena_search_index
+		WHERE to_tsvector('english', title || ' ' || content) @@ plainto_tsquery('english', ?)
+		ORDER BY relevance DESC LIMIT ?`, query, query, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []SearchHit
+	for rows.Next() {
+		var hit SearchHit
+		if err := rows.Scan(&hit.RecordType, &hit.RecordID, &hit.Title, &hit.Snippet, &hit.Relevance); err != nil {
+			return nil, err
+		}
+		out = append(out, hit)
+	}
+	return out, rows.Err()
+}
+
 // LockSchema takes a session advisory lock, retrying for about ten seconds.
 // Unlike MariaDB named locks it is released only explicitly or at session
 // end, never by timeout.

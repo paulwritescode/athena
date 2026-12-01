@@ -10,9 +10,6 @@ import (
 	"connectrpc.com/connect/v2"
 )
 
-// NOTE: like every DB-backed test on this branch, these stay red until
-// migrations 21/22 land (see the migration 23 contiguity note).
-
 func builderDef(key, ruleType, event string) *athenav1.RuleDefinition {
 	return &athenav1.RuleDefinition{
 		Key: key, Label: key, RuleType: ruleType, RecordTypeKey: "invoice", Event: event,
@@ -149,5 +146,125 @@ func TestBuilderSimulateRunsTheCondition(t *testing.T) {
 	}
 	if ok.GetOutcome() != "ok" {
 		t.Fatalf("simulate = %v", ok)
+	}
+}
+
+// Hop fixtures: guests link events, events link venues.
+func hopTestTypes(t *testing.T, f *ruleFixture) {
+	t.Helper()
+	mustSave(t, f.types, &athenav1.RecordType{Key: "venue", Label: "Venue", Fields: []*athenav1.RecordTypeField{
+		{Key: "name", Label: "Name", Type: "Text"},
+		{Key: "capacity", Label: "Capacity", Type: "Number"},
+	}})
+	mustSave(t, f.types, &athenav1.RecordType{Key: "event", Label: "Event", Fields: []*athenav1.RecordTypeField{
+		{Key: "title", Label: "Title", Type: "Text"},
+		{Key: "venue", Label: "Venue", Type: "Link", TargetRecordTypeKey: "venue"},
+	}})
+	mustSave(t, f.types, &athenav1.RecordType{Key: "guest", Label: "Guest", Kind: "document", Class: "non_posting", Fields: []*athenav1.RecordTypeField{
+		{Key: "name", Label: "Name", Type: "Text"},
+		{Key: "event", Label: "Event", Type: "Link", TargetRecordTypeKey: "event"},
+	}})
+}
+
+func hopRecord(t *testing.T, f *ruleFixture, key string, values map[string]*athenav1.FieldValue) string {
+	t.Helper()
+	rec, err := create(t, f.records, key, values)
+	if err != nil {
+		t.Fatalf("create %s: %v", key, err)
+	}
+	return rec.GetId()
+}
+
+func TestBuilderValidationReadsAcrossLink(t *testing.T) {
+	f := newRuleFixture(t)
+	hopTestTypes(t, f)
+	gala := hopRecord(t, f, "venue", map[string]*athenav1.FieldValue{"name": text("Gala Hall"), "capacity": text("500")})
+	small := hopRecord(t, f, "venue", map[string]*athenav1.FieldValue{"name": text("Booth"), "capacity": text("4")})
+	wedding := hopRecord(t, f, "event", map[string]*athenav1.FieldValue{"title": text("Wedding"), "venue": text(gala)})
+	meetup := hopRecord(t, f, "event", map[string]*athenav1.FieldValue{"title": text("Meetup"), "venue": text(small)})
+	lonely := hopRecord(t, f, "event", map[string]*athenav1.FieldValue{"title": text("Wedding")})
+
+	ctx := context.Background()
+	one, err := f.rules.SaveRule(ctx, &athenav1.SaveRuleRequest{Definition: &athenav1.RuleDefinition{
+		Key: "gala_only", Label: "gala_only", RuleType: "validation", RecordTypeKey: "guest", Event: "validate",
+		Priority: 10, Enabled: true,
+		ConditionTree: `{"root":{"all":true,"conditions":[{"field":"doc.event.title","op":"is","values":["Wedding"]}]}}`,
+		Message:       "Only wedding guests.",
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if expr := one.GetRule().GetDefinition().GetConditionExpr(); expr != `doc.event.title == 'Wedding'` {
+		t.Fatalf("expr = %q", expr)
+	}
+	two, err := f.rules.SaveRule(ctx, &athenav1.SaveRuleRequest{Definition: &athenav1.RuleDefinition{
+		Key: "big_venue", Label: "big_venue", RuleType: "validation", RecordTypeKey: "guest", Event: "validate",
+		Priority: 20, Enabled: true,
+		ConditionTree: `{"root":{"all":true,"conditions":[{"field":"doc.event.venue.capacity","op":"at_least","values":["100"]}]}}`,
+		Message:       "The venue holds too few.",
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if expr := two.GetRule().GetDefinition().GetConditionExpr(); expr != `doc.event.venue.capacity >= dec('100')` {
+		t.Fatalf("expr = %q", expr)
+	}
+
+	// A wedding guest at the Gala Hall passes both Rules.
+	if _, err := create(t, f.records, "guest", map[string]*athenav1.FieldValue{"name": text("Ayo"), "event": text(wedding)}); err != nil {
+		t.Fatalf("hop pass: %v", err)
+	}
+	// The meetup fails the title Rule; the message names it.
+	_, err = create(t, f.records, "guest", map[string]*athenav1.FieldValue{"name": text("Bea"), "event": text(meetup)})
+	requireCode(t, err, connect.CodeFailedPrecondition)
+	if !strings.Contains(connectMessage(err), "Only wedding guests.") {
+		t.Fatalf("message = %q", connectMessage(err))
+	}
+	// A missing link reads null: the comparison is false, so the save stops.
+	_, err = create(t, f.records, "guest", map[string]*athenav1.FieldValue{"name": text("Cy")})
+	requireCode(t, err, connect.CodeFailedPrecondition)
+	if !strings.Contains(connectMessage(err), "Only wedding guests.") {
+		t.Fatalf("missing link message = %q", connectMessage(err))
+	}
+	// A missing middle link (the lonely wedding has no venue) passes the
+	// title Rule and fails the two-hop Rule.
+	_, err = create(t, f.records, "guest", map[string]*athenav1.FieldValue{"name": text("Dee"), "event": text(lonely)})
+	requireCode(t, err, connect.CodeFailedPrecondition)
+	if !strings.Contains(connectMessage(err), "The venue holds too few.") {
+		t.Fatalf("missing middle message = %q", connectMessage(err))
+	}
+	runs := f.runs(t, &athenav1.ListRuleRunsRequest{RuleKey: "big_venue"})
+	if len(runs) == 0 {
+		t.Fatal("no runs logged")
+	}
+}
+
+func TestBuilderHopSaveRefusals(t *testing.T) {
+	f := newRuleFixture(t)
+	hopTestTypes(t, f)
+	ctx := context.Background()
+	def := func(tree string) *athenav1.RuleDefinition {
+		return &athenav1.RuleDefinition{
+			Key: "hop_probe", Label: "hop_probe", RuleType: "validation", RecordTypeKey: "guest", Event: "validate",
+			Priority: 10, Enabled: true, ConditionTree: tree, Message: "No.",
+		}
+	}
+	// Hopping through a plain field is refused at save.
+	_, err := f.rules.SaveRule(ctx, &athenav1.SaveRuleRequest{Definition: def(`{"root":{"all":true,"conditions":[{"field":"doc.name.first","op":"is","values":["a"]}]}}`)})
+	requireCode(t, err, connect.CodeInvalidArgument)
+	if !strings.Contains(connectMessage(err), "is not a link") {
+		t.Fatalf("message = %q", connectMessage(err))
+	}
+	// Three hops are refused at save.
+	_, err = f.rules.SaveRule(ctx, &athenav1.SaveRuleRequest{Definition: def(`{"root":{"all":true,"conditions":[{"field":"doc.event.venue.capacity.digits","op":"is","values":["a"]}]}}`)})
+	requireCode(t, err, connect.CodeInvalidArgument)
+	if !strings.Contains(connectMessage(err), "more than two links") {
+		t.Fatalf("message = %q", connectMessage(err))
+	}
+	// Mismatched kinds are refused at save.
+	_, err = f.rules.SaveRule(ctx, &athenav1.SaveRuleRequest{Definition: def(`{"root":{"all":true,"conditions":[{"field":"doc.name","op":"is","fields":["doc.event.venue.capacity"]}]}}`)})
+	requireCode(t, err, connect.CodeInvalidArgument)
+	if !strings.Contains(connectMessage(err), "cannot compare") {
+		t.Fatalf("message = %q", connectMessage(err))
 	}
 }

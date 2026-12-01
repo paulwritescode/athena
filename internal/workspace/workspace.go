@@ -7,7 +7,6 @@
 package workspace
 
 import (
-	"bufio"
 	"database/sql/driver"
 	"errors"
 	"fmt"
@@ -32,6 +31,10 @@ const (
 	ServerURLEnv = "ATHENA_SERVER_URL"
 	// SchemaFormatVersion is the workspace file layout this build writes.
 	SchemaFormatVersion = 1
+	// LayoutBench is the Home.Layout of a bench (ADR-0044, Proposed).
+	LayoutBench = "bench"
+	// WorkspacesFolder holds the Workspaces of a bench.
+	WorkspacesFolder = "workspaces"
 	// DriverMariaDB and DriverPostgres are the supported database drivers.
 	// Only MariaDB is tested; the PostgreSQL adapter is implemented but
 	// untested and claims no parity.
@@ -41,8 +44,19 @@ const (
 
 // Home is athena-home.yaml.
 type Home struct {
-	FormatVersion int          `yaml:"format_version"`
-	Database      HomeDatabase `yaml:"database"`
+	FormatVersion int `yaml:"format_version"`
+	// Layout is LayoutBench for a bench, whose Workspaces live in workspaces/,
+	// and empty for an older home, whose Workspaces are direct children.
+	Layout   string       `yaml:"layout,omitempty"`
+	Server   ServerConfig `yaml:"server,omitempty"`
+	Database HomeDatabase `yaml:"database"`
+}
+
+// ServerConfig holds the optional listen address.
+type ServerConfig struct {
+	Addr string `yaml:"addr,omitempty"`
+	// Host is the canonical host name the Workspace is opened at.
+	Host string `yaml:"host,omitempty"`
 }
 
 // HomeDatabase names the database server every workspace in the home uses.
@@ -50,6 +64,11 @@ type HomeDatabase struct {
 	Driver string `yaml:"driver"`
 	// CredentialsEnv names the environment variable with the server DSN.
 	CredentialsEnv string `yaml:"credentials_env"`
+	// Host, Port and User are the server login parts; the password lives in
+	// .env as ATHENA_DB_PASSWORD, never in YAML.
+	Host string `yaml:"host,omitempty"`
+	Port int    `yaml:"port,omitempty"`
+	User string `yaml:"user,omitempty"`
 }
 
 // Manifest is a workspace's athena.yaml.
@@ -59,12 +78,17 @@ type Manifest struct {
 	Slug                string            `yaml:"slug"`
 	SchemaFormatVersion int               `yaml:"schema_format_version"`
 	CoreVersion         string            `yaml:"core_version"`
+	Server              ServerConfig      `yaml:"server,omitempty"`
 	Database            WorkspaceDatabase `yaml:"database"`
 }
 
 // WorkspaceDatabase is the workspace's own database on the home server.
 type WorkspaceDatabase struct {
 	Name string `yaml:"name"`
+	// Host, Port and User optionally override the home's server login parts.
+	Host string `yaml:"host,omitempty"`
+	Port int    `yaml:"port,omitempty"`
+	User string `yaml:"user,omitempty"`
 }
 
 // Workspace is a resolved workspace: its manifest, root and home.
@@ -125,6 +149,17 @@ func LoadHome(dir string) (Home, error) {
 	return home, nil
 }
 
+// WorkspacesDir returns the folder that holds the Workspaces of a home:
+// <home>/workspaces for a bench and the home itself for an older home, which
+// is also the answer when athena-home.yaml cannot be read.
+func WorkspacesDir(home string) string {
+	var h Home
+	if err := readYAML(filepath.Join(home, HomeFile), &h); err == nil && h.Layout == LayoutBench {
+		return filepath.Join(home, WorkspacesFolder)
+	}
+	return home
+}
+
 // LoadManifest reads and validates a workspace's athena.yaml.
 func LoadManifest(root string) (Manifest, error) {
 	var m Manifest
@@ -146,27 +181,14 @@ func LoadManifest(root string) (Manifest, error) {
 	return m, nil
 }
 
-// FindHome walks up from dir to the nearest home root.
+// FindHome walks up from dir to the nearest home root. It is the walk-up
+// rule of Locate only: no flag, no environment and no user-level fallback.
 func FindHome(dir string) (string, error) {
-	dir, err := filepath.Abs(dir)
+	choice, err := Locate(LocateOptions{Start: dir})
 	if err != nil {
 		return "", err
 	}
-	for {
-		if upgraded, err := UpgradeLegacyHome(dir); err != nil {
-			return "", err
-		} else if upgraded {
-			fmt.Fprintf(os.Stderr, "athena: renamed %s to %s in %s\n", legacyHomeFile, HomeFile, dir)
-		}
-		if exists(filepath.Join(dir, HomeFile)) {
-			return dir, nil
-		}
-		parent := filepath.Dir(dir)
-		if parent == dir {
-			return "", errors.New("no Athena home found here or in any parent directory; run athena init first")
-		}
-		dir = parent
-	}
+	return choice.Dir, nil
 }
 
 // Resolve finds the workspace to run. With a slug it selects that workspace in
@@ -177,18 +199,24 @@ func Resolve(dir, slug string) (Workspace, error) {
 	if err != nil {
 		return Workspace{}, err
 	}
+	return ResolveInHome(home, dir, slug)
+}
+
+// ResolveInHome is Resolve for a home that is already known.
+func ResolveInHome(home, dir, slug string) (Workspace, error) {
 	root := ""
+	container := WorkspacesDir(home)
 	if slug != "" {
 		if err := ValidateSlug(slug); err != nil {
 			return Workspace{}, err
 		}
-		root = filepath.Join(home, slug)
+		root = filepath.Join(container, slug)
 	} else {
 		current, err := filepath.Abs(dir)
 		if err != nil {
 			return Workspace{}, err
 		}
-		for current != home {
+		for current != home && current != filepath.Dir(current) {
 			if exists(filepath.Join(current, ManifestFile)) {
 				root = current
 				break
@@ -204,12 +232,12 @@ func Resolve(dir, slug string) (Workspace, error) {
 	if err != nil {
 		return Workspace{}, fmt.Errorf("workspace %q not found in %s", filepath.Base(root), home)
 	}
-	resolvedHome, err := filepath.EvalSymlinks(home)
+	resolvedHome, err := filepath.EvalSymlinks(container)
 	if err != nil {
 		return Workspace{}, err
 	}
 	if filepath.Dir(resolved) != resolvedHome {
-		return Workspace{}, fmt.Errorf("workspace %s is not directly inside home %s", root, home)
+		return Workspace{}, fmt.Errorf("workspace %s is not directly inside %s", root, container)
 	}
 	manifest, err := LoadManifest(root)
 	if err != nil {
@@ -227,32 +255,12 @@ func Resolve(dir, slug string) (Workspace, error) {
 func LoadEnv(files ...string) (map[string]string, error) {
 	values := map[string]string{}
 	for i := len(files) - 1; i >= 0; i-- {
-		f, err := os.Open(files[i])
-		if errors.Is(err, os.ErrNotExist) {
-			continue
-		}
+		file, err := ReadEnvFile(files[i])
 		if err != nil {
 			return nil, err
 		}
-		scanner := bufio.NewScanner(f)
-		for scanner.Scan() {
-			line := strings.TrimSpace(scanner.Text())
-			if line == "" || strings.HasPrefix(line, "#") {
-				continue
-			}
-			key, value, ok := strings.Cut(line, "=")
-			if !ok {
-				continue
-			}
-			value = strings.TrimSpace(value)
-			if len(value) >= 2 && (value[0] == '\'' || value[0] == '"') && value[len(value)-1] == value[0] {
-				value = value[1 : len(value)-1]
-			}
-			values[strings.TrimSpace(key)] = value
-		}
-		f.Close()
-		if err := scanner.Err(); err != nil {
-			return nil, err
+		for k, v := range file {
+			values[k] = v
 		}
 	}
 	for key := range values {
@@ -294,7 +302,7 @@ type DBEndpoint struct {
 // no database path segment. The database name is set on the parsed config.
 func ParseEndpoint(driver, serverURL, database string) (*DBEndpoint, error) {
 	if serverURL == "" {
-		return nil, fmt.Errorf("%s is not set; run athena init or set it in the home .env.local", ServerURLEnv)
+		return nil, fmt.Errorf("the database server login is not set; run athena init or athena config set database.user")
 	}
 	switch driver {
 	case DriverPostgres:

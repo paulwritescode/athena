@@ -317,7 +317,7 @@ const userColumns = [
     },
   },
   {
-    id: 'roles', header: 'Roles', accessorFn: (user: AccessUser) => user.roles.join(', '), meta: { label: 'Roles', hideOnMobile: true },
+    id: 'roles', header: 'Roles', accessorFn: (user: AccessUser) => user.roles.join(', '), meta: { label: 'Roles' },
     cell: ({ row }: { row: { original: AccessUser } }) => {
       const user = row.original
       if (user.roles.length > 0) return user.roles.join(', ')
@@ -326,7 +326,7 @@ const userColumns = [
     },
   },
   {
-    id: 'lastLogin', header: 'Last sign-in', accessorFn: (user: AccessUser) => user.lastLoginAt, meta: { label: 'Last sign-in', hideOnMobile: true },
+    id: 'lastLogin', header: 'Last sign-in', accessorFn: (user: AccessUser) => user.lastLoginAt, meta: { label: 'Last sign-in' },
     cell: ({ row }: { row: { original: AccessUser } }) => h('span', { title: formatWhenFull(row.original.lastLoginAt) }, formatWhen(row.original.lastLoginAt)),
   },
 ]
@@ -701,7 +701,7 @@ const roleColumns = [
     cell: ({ row }: { row: { original: Role } }) => h(PrimaryCell, { title: row.original.name, subtitle: row.original.description || null }),
   },
   {
-    id: 'permissions', header: 'System permissions', accessorFn: (role: Role) => role.systemPermissions.join(', '), meta: { label: 'System permissions', hideOnMobile: true },
+    id: 'permissions', header: 'System permissions', accessorFn: (role: Role) => role.systemPermissions.join(', '), meta: { label: 'System permissions' },
     cell: ({ row }: { row: { original: Role } }) => row.original.systemPermissions.join(', '),
   },
   {
@@ -915,11 +915,11 @@ const sessionColumns = [
     cell: ({ row }: { row: { original: Session } }) => h('span', { title: formatWhenFull(row.original.lastSeenAt) }, formatWhen(row.original.lastSeenAt)),
   },
   {
-    id: 'started', header: 'Started', accessorFn: (session: Session) => session.createdAt, meta: { label: 'Started', hideOnMobile: true },
+    id: 'started', header: 'Started', accessorFn: (session: Session) => session.createdAt, meta: { label: 'Started' },
     cell: ({ row }: { row: { original: Session } }) => h('span', { title: formatWhenFull(row.original.createdAt) }, formatWhen(row.original.createdAt)),
   },
   {
-    id: 'expires', header: 'Expires', accessorFn: (session: Session) => session.expiresAt, meta: { label: 'Expires', hideOnMobile: true },
+    id: 'expires', header: 'Expires', accessorFn: (session: Session) => session.expiresAt, meta: { label: 'Expires' },
     cell: ({ row }: { row: { original: Session } }) => h('span', { title: formatWhenFull(row.original.expiresAt) }, formatWhen(row.original.expiresAt)),
   },
 ]
@@ -1161,12 +1161,12 @@ onMounted(async () => {
       </TabsContent>
       <TabsContent value="permissions">
         <p v-if="loaded && roles.length === 0" class="files-empty">No Roles yet.</p>
-        <Table v-else class="datatable-stacked">
+        <Table v-else>
           <TableHeader><TableRow><TableHead>Record Type <HelpHint term="recordType" /></TableHead><TableHead v-for="role in roles" :key="role.name">{{ role.name }}</TableHead></TableRow></TableHeader>
           <TableBody>
             <TableRow v-for="typeKey in matrixTypes" :key="typeKey">
-              <TableCell data-label="Record Type">{{ typeKey === '*' ? 'All record types' : typeKey }}</TableCell>
-              <TableCell v-for="role in roles" :key="role.name" :data-label="role.name" :class="cellActions(role, typeKey).length === 0 ? 'datatable-hide-mobile' : undefined">
+              <TableCell>{{ typeKey === '*' ? 'All record types' : typeKey }}</TableCell>
+              <TableCell v-for="role in roles" :key="role.name">
                 <span v-if="cellActions(role, typeKey).length === 0" class="muted-label">·</span>
                 <ActionButton v-for="action in cellActions(role, typeKey)" :key="action" kind="quiet" density="row" :label="actionLetter(action)" :aria-label="`${action} ${typeKey === '*' ? 'everything' : typeKey} — show holders`" :title="`${action} ${typeKey === '*' ? 'everything' : typeKey} — show holders`" :disabled-reason="busy ? 'Please wait.' : null" class="access-letter" @press="openHolders(role.name, typeKey, action)" />
               </TableCell>

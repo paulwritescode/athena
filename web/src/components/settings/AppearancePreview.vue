@@ -42,13 +42,13 @@ const forceClass = computed(() => (props.force === 'light' ? 'preview-light' : p
     :aria-label="`Preview of ${caption}`"
     :data-accent="accent"
     :data-charts="charts"
-    :class="['rounded-[var(--radius)] border border-border bg-background p-4 text-foreground', forceClass]"
+    :class="['rounded-control border border-border bg-background p-4 text-foreground', forceClass]"
     :style="customVars"
   >
     <div class="flex flex-wrap items-center gap-2">
       <p class="mr-auto text-base font-semibold">Invoices</p>
-      <span class="inline-flex h-8 items-center rounded-full bg-primary px-3 text-sm font-medium text-primary-foreground">New invoice</span>
-      <span class="inline-flex h-8 items-center rounded-full bg-secondary px-3 text-sm font-medium text-secondary-foreground">Export</span>
+      <span class="inline-flex h-8 items-center rounded-pill bg-primary px-3 text-sm font-medium text-primary-foreground">New invoice</span>
+      <span class="inline-flex h-8 items-center rounded-pill bg-secondary px-3 text-sm font-medium text-secondary-foreground">Export</span>
     </div>
     <div class="mt-4 space-y-3">
       <input
@@ -58,28 +58,28 @@ const forceClass = computed(() => (props.force === 'light' ? 'preview-light' : p
         readonly
         tabindex="-1"
         aria-hidden="true"
-        class="h-9 w-full rounded-full border border-ring bg-background px-3 text-sm text-foreground ring-2 ring-ring/30 outline-none placeholder:text-muted-foreground"
+        class="h-9 w-full rounded-pill border border-ring bg-background px-3 text-sm text-foreground outline-2 outline-solid outline-ring outline-none placeholder:text-placeholder"
       />
-      <ul class="divide-y divide-border rounded-[var(--radius)] border border-border">
+      <ul class="divide-y divide-border rounded-control border border-border">
         <li v-for="row in rows" :key="row.name" class="flex items-center gap-2 px-3 py-2">
           <span class="min-w-0 flex-1 truncate text-sm">{{ row.name }}</span>
           <Badge :variant="row.variant">{{ row.badge }}</Badge>
         </li>
       </ul>
-      <p class="flex h-9 items-center gap-2 rounded-xl bg-sidebar-primary px-3 text-sm font-medium text-sidebar-primary-foreground">
+      <p class="flex h-9 items-center gap-2 rounded-card bg-sidebar-primary px-3 text-sm font-medium text-sidebar-primary-foreground">
         <FileText class="size-4" aria-hidden="true" />
         Invoices
       </p>
       <div>
         <div class="flex h-24 items-end gap-2" aria-hidden="true">
           <div v-for="month in months" :key="month.short" class="flex h-full min-w-0 flex-1 flex-col items-stretch justify-end gap-1">
-            <i class="block w-full rounded-sm" :style="{ height: month.height, background: month.color }" />
+            <i class="block w-full rounded-badge" :style="{ height: month.height, background: month.color }" />
             <span class="block text-center text-caption text-muted-foreground">{{ month.short }}</span>
           </div>
         </div>
         <div class="mt-2 flex flex-wrap gap-x-3 gap-y-1" aria-hidden="true">
           <span v-for="month in months" :key="month.short" class="inline-flex items-center gap-1 text-caption text-muted-foreground">
-            <i class="size-2 rounded-full" :style="{ background: month.color }" />
+            <i class="size-2 rounded-pill" :style="{ background: month.color }" />
             {{ month.short }}
           </span>
         </div>

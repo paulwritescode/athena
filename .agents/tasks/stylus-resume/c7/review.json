@@ -1,0 +1,5 @@
+{"verdict": "APPROVED", "findings": [
+"Preview shows no stock moves (confirmed, non-blocking): PreviewPosting lists only ledger legs; add a stock list to PostingPlan in a later slice.",
+"Stock columns requested for non-item Record Types (confirmed, non-blocking): batched to one call per page, still runs for non-item types; limit when item classification is available.",
+"Stock check page is Build mode only (possible, non-blocking): confirm intent for View-mode storekeepers."
+], "reviewDoc": "/Users/iampaulking/projects/duchess/athena-erp/.agents/tasks/stylus-resume/c7/review.md"}

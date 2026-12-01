@@ -293,6 +293,10 @@ func (s recordService) transition(ctx context.Context, requestID string, action 
 	if err := s.fireSteps(ctx, steps, event, 1, len(steps)); err != nil {
 		return nil, err
 	}
+	// Rollups move before posting so a refused cap rolls everything back.
+	if err := s.maintainRollups(ctx, tx, recordType, id, action, requestID); err != nil {
+		return nil, err
+	}
 	// Posting runs last inside the transaction, after the hooks accepted the
 	// business action: the voucher revision, ledger rows, balance deltas,
 	// audit event, operation result and outbox row commit together (R6.5), and
@@ -330,15 +334,11 @@ func (s recordService) postVoucher(ctx context.Context, tx *sql.Tx, d recordType
 	if err != nil {
 		return err
 	}
-	bare := make([]posting.Plan, len(plans))
-	for i := range plans {
-		bare[i] = plans[i].plan
-	}
 	// The hash is compared before the empty check, so an approval of a plan
 	// refuses when the Rules vanished after the preview instead of silently
 	// posting nothing.
 	if previewHash != "" {
-		hash, err := posting.HashPlans(bare)
+		hash, err := hashNamedPlans(plans)
 		if err != nil {
 			return internalError("hash posting plans", err)
 		}
@@ -355,8 +355,8 @@ func (s recordService) postVoucher(ctx context.Context, tx *sql.Tx, d recordType
 	for _, named := range plans {
 		opts := posting.PostOptions{Actor: actorName(ctx), Source: source, RequestID: requestID,
 			OperationID: operationID("submit", d.Name, id, revision, named.plan.Book)}
-		if _, err := engine.PostInTx(ctx, tx, named.plan, opts); err != nil {
-			return postingError(named.rule, err)
+		if err := s.postWithStock(ctx, tx, engine, &named, opts); err != nil {
+			return err
 		}
 		next, hookErr := s.createVoucherItems(ctx, tx, d.Name, id, named.plan, offset)
 		if hookErr != nil {
@@ -503,8 +503,8 @@ func (s recordService) reverseVoucher(ctx context.Context, tx *sql.Tx, recordTyp
 		}
 		opts := posting.ReverseOptions{Actor: actorName(ctx), Source: source, RequestID: requestID,
 			OperationID: operationID("cancel", recordType, id, group.revision, group.book)}
-		if _, err := engine.ReverseInTx(ctx, tx, recordType, id, group.revision, group.book, opts); err != nil {
-			return postingError("", err)
+		if err := s.reverseWithStock(ctx, tx, engine, recordType, id, group, opts); err != nil {
+			return err
 		}
 	}
 	return nil
@@ -637,7 +637,7 @@ func copiedValues(recordType recordTypeDefinition, record *athenav1.Record) map[
 	values := map[string]*athenav1.FieldValue{}
 	for _, field := range recordType.Fields {
 		value := record.GetValues()[field.Name]
-		if field.NoCopy || field.Unique || field.ReadOnly || value == nil || value.GetNullValue() || value.GetKind() == nil {
+		if field.NoCopy || field.Unique || field.ReadOnly || field.Rollup != nil || value == nil || value.GetNullValue() || value.GetKind() == nil {
 			continue
 		}
 		values[field.Name] = value
@@ -665,7 +665,7 @@ func forAmend(def recordTypeDefinition) recordTypeDefinition {
 // fields are checked when they are calculated.
 func requireFilled(def recordTypeDefinition, record *athenav1.Record) error {
 	for _, field := range def.Fields {
-		if !field.Required || field.Formula != "" {
+		if !field.Required || field.Formula != "" || field.Rollup != nil {
 			continue
 		}
 		if value := record.GetValues()[field.Name]; value == nil || value.GetNullValue() || value.GetKind() == nil {

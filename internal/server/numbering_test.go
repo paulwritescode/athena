@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"sort"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -207,6 +208,31 @@ func TestNamingSettingsAreValidated(t *testing.T) {
 		"unknown label field":      {Key: "e", Label: "E", Kind: "master", LabelField: "nope", Fields: field},
 	} {
 		if err := saveType(t, recordTypes, recordType); connect.CodeOf(err) != connect.CodeInvalidArgument {
+			t.Errorf("%s: err = %v, want InvalidArgument", name, err)
+		}
+	}
+}
+func TestGroupLabelIsSavedTrimmedAndValidated(t *testing.T) {
+	recordTypes, _ := newServices(t)
+	field := []*athenav1.RecordTypeField{{Key: "tag", Label: "Tag", Type: "Text"}}
+	if err := saveType(t, recordTypes, &athenav1.RecordType{Key: "hen", Label: "Hen", Kind: "master", GroupLabel: "  Chickens ", Fields: field}); err != nil {
+		t.Fatal(err)
+	}
+	listed, err := recordTypes.ListRecordTypes(context.Background(), &athenav1.ListRecordTypesRequest{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var label string
+	for _, item := range listed.GetRecordTypes() {
+		if item.GetKey() == "hen" {
+			label = item.GetGroupLabel()
+		}
+	}
+	if label != "Chickens" {
+		t.Fatalf("group label %q, want Chickens", label)
+	}
+	for name, bad := range map[string]string{"too long": strings.Repeat("x", 41), "control character": "Co\x07ws"} {
+		if err := saveType(t, recordTypes, &athenav1.RecordType{Key: "cow", Label: "Cow", Kind: "master", GroupLabel: bad, Fields: field}); connect.CodeOf(err) != connect.CodeInvalidArgument {
 			t.Errorf("%s: err = %v, want InvalidArgument", name, err)
 		}
 	}

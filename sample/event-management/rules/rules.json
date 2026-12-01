@@ -1,0 +1,199 @@
+{
+  "comment": "fixtureLinks name seeded records whose ids replace the FIXTURE_ tokens in a Rule's fixtures when it is saved, because a fixture's links must exist (the Rules are saved once the seed has made them). Rules the applier saves through RuleService. Posting Rules post through the kernel's engine (ADR-0023); builder Rules carry condition trees (ADR-0034) and are saved after the seed so the seed itself is not blocked by them.",
+  "fixtureLinks": {
+    "FIXTURE_CLIENT": "client:zuri",
+    "FIXTURE_SUPPLIER": "supplier:fresh",
+    "FIXTURE_EVENT": "event:launch",
+    "FIXTURE_INGREDIENT": "ingredient:rice"
+  },
+  "posting": [
+    {
+      "key": "sales_invoice_post",
+      "label": "Post a sales invoice",
+      "recordType": "sales_invoice",
+      "file": "sales_invoice_post.star"
+    },
+    {
+      "key": "purchase_invoice_post",
+      "label": "Post a purchase invoice",
+      "recordType": "purchase_invoice",
+      "file": "purchase_invoice_post.star"
+    },
+    {
+      "key": "payment_post",
+      "label": "Post a payment",
+      "recordType": "payment",
+      "file": "payment_post.star"
+    },
+    {
+      "key": "goods_receipt_stock",
+      "label": "Book received ingredients into stock",
+      "recordType": "goods_receipt",
+      "file": "goods_receipt_stock.star"
+    },
+    {
+      "key": "stock_issue_stock",
+      "label": "Book issued ingredients out of stock",
+      "recordType": "stock_issue",
+      "file": "stock_issue_stock.star"
+    }
+  ],
+  "builder": [
+    {
+      "key": "rsvp_yes_complete",
+      "label": "A yes needs a diet answer and parking details",
+      "recordType": "rsvp",
+      "event": "validate",
+      "priority": 10,
+      "message": "Choose a dietary need (\"No special requirement\" counts) and give your vehicle registration if you need parking.",
+      "tree": {
+        "root": {
+          "all": false,
+          "conditions": [
+            {
+              "field": "doc.response",
+              "op": "is_not",
+              "values": [
+                "yes"
+              ]
+            }
+          ],
+          "groups": [
+            {
+              "all": true,
+              "conditions": [
+                {
+                  "field": "doc.dietary",
+                  "op": "is_not_empty"
+                }
+              ],
+              "groups": [
+                {
+                  "all": false,
+                  "conditions": [
+                    {
+                      "field": "doc.needs_parking",
+                      "op": "is_not_checked"
+                    },
+                    {
+                      "field": "doc.vehicle_registration",
+                      "op": "is_not_empty"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "key": "event_within_capacity",
+      "label": "Expected guests fit the venue",
+      "recordType": "event",
+      "event": "validate",
+      "priority": 10,
+      "message": "The expected guests are more than the venue holds. Pick a larger venue or lower the headcount.",
+      "tree": {
+        "root": {
+          "all": true,
+          "conditions": [
+            {
+              "field": "doc.expected_guests",
+              "op": "at_most",
+              "fields": [
+                "doc.venue.capacity"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "key": "rsvp_no_allergen_clash",
+      "label": "The meal choice must not hold the guest's allergen",
+      "recordType": "rsvp",
+      "event": "validate",
+      "priority": 20,
+      "message": "This meal contains something the guest is allergic to. Choose another dish.",
+      "tree": {
+        "root": {
+          "all": false,
+          "conditions": [
+            {
+              "field": "doc.meal_choice",
+              "op": "is_empty"
+            },
+            {
+              "field": "doc.dietary",
+              "op": "is_empty"
+            },
+            {
+              "field": "doc.dietary",
+              "op": "is_not",
+              "fields": [
+                "doc.meal_choice.allergen"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "key": "payment_names_invoice",
+      "label": "A payment names its invoice",
+      "recordType": "payment",
+      "event": "validate",
+      "priority": 10,
+      "message": "Choose the invoice this payment is for: a sales invoice for a payment received, or a purchase invoice for a payment made, and not both.",
+      "tree": {
+        "root": {
+          "all": false,
+          "conditions": [],
+          "groups": [
+            {
+              "all": true,
+              "conditions": [
+                {
+                  "field": "doc.direction",
+                  "op": "is",
+                  "values": [
+                    "received"
+                  ]
+                },
+                {
+                  "field": "doc.sales_invoice",
+                  "op": "is_not_empty"
+                },
+                {
+                  "field": "doc.purchase_invoice",
+                  "op": "is_empty"
+                }
+              ]
+            },
+            {
+              "all": true,
+              "conditions": [
+                {
+                  "field": "doc.direction",
+                  "op": "is",
+                  "values": [
+                    "paid"
+                  ]
+                },
+                {
+                  "field": "doc.purchase_invoice",
+                  "op": "is_not_empty"
+                },
+                {
+                  "field": "doc.sales_invoice",
+                  "op": "is_empty"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

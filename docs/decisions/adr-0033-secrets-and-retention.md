@@ -34,6 +34,7 @@ Requirements 8.13–8.19 demand references-not-values, a key service interface w
 
 - C2 secrets slices 2–5 build `internal/secrets/`, Property 16, lifetimes/disposal and `athena secrets` on this decision; Desk secret-reference bindings stay with G18.
 - Operators get `athena secrets rotate` and retention behaviour they can explain from the Z4 schedule; beta never auto-deletes the 7-year set.
+- Key directory default (2026-12-01, with ADR-0042): `<home>/secrets/<slug>/`, outside the Workspace folder and its backups, key files 0600 in 0700 directories. An older `<Workspace>/secrets` is read as a fallback only; `athena drop` leaves keys in place.
 - ADR-0028's Z4-open notes are superseded by this ruling for secrets and retention; ADR-0028 itself still needs its status notes reconciled.
 
 ## Revisit when

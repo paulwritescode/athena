@@ -1,0 +1,23 @@
+{
+  "id": "FEAT-004",
+  "type": "feat",
+  "description": "Follow plan.md in this directory (section 'FEAT-00N') for exact files and decisions. Charts chosen by data shape (brief C and C2). Independent of FEAT-001 and FEAT-002; run after FEAT-003 to reuse ProgressBar.vue.",
+  "status": "completed",
+  "steps": [
+    "chartPicker.ts and chartPicker.test.ts covering all shapes and the none cases",
+    "GroupedBars.vue, ProgressBar.vue (reuse), Sparkline.vue, Histogram.vue, ChartFor.vue with --chart-* only, reduced motion, empty state",
+    "Route HomePage.vue, homeData.ts, trends.ts and ReportsPage.vue charts through the picker; drop rejected charts",
+    "Rebuild contextChart in RecordsPage.vue (lines 622-660): adding-up measure, total equals parent total or no chart, donut with centre total and currency glyph, legend 5 plus other, labels from recordColumns.ts human-first logic, running-total line for 3+ dated points; ContextChart type in RecordContext.vue becomes picker descriptor; tests incl. Goods receipt line case",
+    "Docs: design system chart section and context column doc"
+  ],
+  "acceptance_criteria": [
+    "Line charts only for 3+ real time points; status or share data renders a donut; Goods receipt line summary labels are item names and the total equals the parent's total or no chart shows",
+    "Chart colours come only from --chart-* tokens in both themes"
+  ],
+  "verification": [
+    "cd web && CI=true pnpm exec vue-tsc -b && CI=true pnpm exec vitest run",
+    "browser harness at 375/768/1280/1440 both themes"
+  ],
+  "blocked_reason": null,
+  "findings": "Commits on client-scope-payments: picker and chart components plus Home routing, context column chart, docs (see git log, three commits after fe34075).\nVerified: cd web && CI=true pnpm exec vue-tsc -b clean; CI=true pnpm exec vitest run 94 files / 879 tests passed (new: chartPicker.test.ts, contextChart.test.ts incl. Goods receipt line case). Not run: the browser harness at 375/768/1280/1440 in both themes (no seeded sample Workspace available to the harness, same as FEAT-003); the final pass should check the charts visually on a throwaway sample Workspace. No Go changes.\nWhat changed:\n- components/charts/chartPicker.ts: pickChart(ChartData) returns {kind, reason}; shapes series, categories, measures, progress, trend, distribution, few; helpers topWithOther, toBarItems, histogramBins. ChartFor.vue takes ChartData and draws the pick (line/area via LineChart, donut, ranked bars, GroupedBars, ProgressBar, Sparkline, Histogram, figure text, empty line). DonutChart gained centerText and Slice.text. All colours are --chart-*.\n- Home: trends (worthDrawing now asks the picker), Records by list and the choice donuts go through ChartFor; a split with fewer than two real parts is dropped. ReportsPage has no charts, so nothing to route. The second trend no longer takes --chart-2 (ChartFor uses chart-1).\n- components/records/contextChart.ts: buildContextChart replaces the old inline logic in RecordsPage.vue. Measure is a line amount else quantity x unit price/cost; lines must equal the parent's total field (no total field on the parent means no check); more than one page of lines means no chart; slices named by label field, Link names (resolved with resolveRecords), then Text, never unit or id; donut centre shows glyph plus grouped total; 3+ dates give a running-total area. ContextChart type moved from RecordContext.vue to contextChart.ts.\n- Docs: design system section 2.5 (choosing a chart), context column Charts section.\nLater steps: sparkline and histogram exist but no screen uses them yet. Commit subjects keep the single 'type(scope):' colon the git guard requires."
+}

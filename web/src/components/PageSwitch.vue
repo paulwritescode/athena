@@ -13,21 +13,36 @@ import ActionButton from '@/components/ActionButton.vue'
 import RecordTypeCreateDialog from '@/components/record-types/RecordTypeCreateDialog.vue'
 import NotFoundPage from '@/pages/NotFoundPage.vue'
 import RecordsPage from '@/pages/RecordsPage.vue'
+import RecordHubPage from '@/pages/RecordHubPage.vue'
+import { tabTypes } from '@/components/hub/hubModel'
+import { useViewScope } from '@/composables/useViewScope'
 import RolePreviewPanel from '@/components/shell/RolePreviewPanel.vue'
 import { isEntryVisible, pageEntry, visibleBuildKeys, type PageContext } from '@/pages/registry'
 import type { DeskRoute } from '@/composables/useDeskRoute'
 import type { PreviewState } from '@/composables/usePreview'
 import type { NewRecordTypeInput, RecordTypeLibrary } from '@/composables/useRecordTypes'
+import { useSavedLists } from '@/composables/useSavedLists'
 import type { SessionState } from '@/composables/useSession'
 import type { Page, RecordType } from '@/types'
 
+const savedLists = useSavedLists()
+const viewScope = useViewScope()
 const props = defineProps<{ route: DeskRoute; session: SessionState; library: RecordTypeLibrary; preview: PreviewState }>()
 const { route, session, library, preview } = props
 
-const showRecords = computed(() => route.mode.value === 'view' && route.page.value !== 'queue' && route.page.value !== 'count')
+const showRecords = computed(() => route.mode.value === 'view' && route.page.value !== 'queue' && route.page.value !== 'count' && route.page.value !== 'home')
 // A named type that is not saved (renamed, deleted, mistyped) never falls
 // back to another type's list or form.
 const unknownType = computed(() => library.unknownSelectedType.value)
+// A saved record of a type that others link to is a hub: the scope type gets
+// the secondary sidebar, any other such type gets tabs.
+const hubKind = computed<'scope' | 'tabs' | null>(() => {
+  const type = library.viewRecordType.value
+  const id = route.recordRoute.value
+  if (!showRecords.value || !type || id === '' || id === 'new') return null
+  if (viewScope.scopeTypeKey.value === type.name) return 'scope'
+  return tabTypes(library.viewRecordTypes.value, type.name).some((tab) => tab.linkFields.length > 0) ? 'tabs' : null
+})
 const typesPending = computed(() => showRecords.value && !library.loaded.value && !library.loadFailed.value)
 
 function goViewHome() {
@@ -72,6 +87,8 @@ const ctx = computed<PageContext>(() => ({
   canSendLists: session.canSendLists.value,
   typesLoaded: library.loaded.value,
   typesLoadFailed: library.loadFailed.value,
+  viewRecordTypes: library.viewRecordTypes.value,
+  displayName: session.user.value?.displayName ?? '',
 }))
 
 const entryProps = computed<Record<string, unknown>>(() => entry.value?.props?.(ctx.value) ?? {})
@@ -129,6 +146,8 @@ const listeners = {
   openEditor: (key: string) => route.openRecordTypeEditor(key),
   closeEditor: () => route.openBuildPage('record-types'),
   viewRecords: (key: string) => route.openRecordType(key),
+  openType: (key: string) => route.openRecordType(key),
+  openList: (list: { id: string; recordTypeKey: string }) => { savedLists.request(list.id); route.openRecordType(list.recordTypeKey) },
   openRules: () => route.openBuildPage('rules'),
   reloadRecordTypes: () => { void library.load() },
   addField: () => library.addField(),
@@ -157,11 +176,11 @@ function createFromDialog(input: NewRecordTypeInput, complete: (saved: boolean) 
 </script>
 
 <template>
-  <div data-page-main class="min-w-0 flex-1 p-4 pb-20 sm:p-6 lg:p-8">
+  <div data-page-main class="min-w-0 flex-1 p-4 pb-20 sm:min-h-0 sm:overflow-y-auto sm:p-5 lg:p-6">
     <!-- The persistent Build caption (§7): quiet, always there in Build so
     the mode is never ambiguous. Hidden from assistive tech: the mode
     switch already announces the mode. -->
-    <p v-if="route.mode.value === 'build'" aria-hidden="true" class="text-muted-foreground mb-4 text-caption">Building</p>
+    <p v-if="route.mode.value === 'build' && session.canBuild.value" aria-hidden="true" class="text-muted-foreground mb-4 text-caption">Building</p>
     <!-- An active Role preview replaces the page until the builder exits it. -->
     <RolePreviewPanel
       v-if="preview.previewing.value && preview.role.value"
@@ -181,6 +200,21 @@ function createFromDialog(input: NewRecordTypeInput, complete: (saved: boolean) 
       </template>
     </EmptyState>
     <LoadingSkeleton v-else-if="typesPending" />
+    <RecordHubPage
+      v-else-if="hubKind && library.viewRecordType.value"
+      v-model:record-id="route.recordRoute.value"
+      v-model:related="route.relatedRoute.value"
+      :record-type="library.viewRecordType.value"
+      :record-types="library.viewRecordTypes.value"
+      :kind="hubKind"
+      :username="session.user.value?.username ?? ''"
+      :can-build="session.canBuild.value"
+      :can-ledger="session.canLedger.value"
+      :can-write-ledger="session.canWriteLedger.value"
+      :can-stock="session.canStock.value"
+      @changed="library.load()"
+      @back="route.setMode('build')"
+    />
     <RecordsPage
       v-else-if="showRecords"
       v-model:record-id="route.recordRoute.value"
@@ -190,6 +224,8 @@ function createFromDialog(input: NewRecordTypeInput, complete: (saved: boolean) 
       :username="session.user.value?.username ?? ''"
       :can-build="session.canBuild.value"
       :can-ledger="session.canLedger.value"
+      :can-write-ledger="session.canWriteLedger.value"
+      :can-stock="session.canStock.value"
       @back="route.setMode('build')"
     />
     <PermissionDenied v-else-if="denied" :page-title="deniedTitle" @go-home="goHome" />

@@ -6,7 +6,18 @@ option go_package = "athena-erp/gen/athena/v1;athenav1";
 // that belongs to its Record Type.
 service RecordService {
   rpc ListRecords(ListRecordsRequest) returns (ListRecordsResponse);
+  // AggregateRecords counts Records, or sums one number or money field, by day,
+  // week or month of a date field (or of when the Record was created). The Desk
+  // draws its line charts from it. It follows the caller's read scope and never
+  // groups or sums a field the caller may not read.
+  rpc AggregateRecords(AggregateRecordsRequest) returns (AggregateRecordsResponse);
   rpc GetRecord(GetRecordRequest) returns (GetRecordResponse);
+  // GetRecordSummary returns one Record as GetRecord does, with a short
+  // summary of the Record Types that link to it: how many Records, the latest
+  // date, a split by status and a monthly series. It needs the same read Grant
+  // as GetRecord, skips related types the caller may not read, and applies no
+  // view scope. ADR-0038, Proposed.
+  rpc GetRecordSummary(GetRecordSummaryRequest) returns (GetRecordSummaryResponse);
   rpc CreateRecord(CreateRecordRequest) returns (CreateRecordResponse);
   rpc UpdateRecord(UpdateRecordRequest) returns (UpdateRecordResponse);
   // DeleteRecord soft-deletes a Master Record (it keeps its row and is no
@@ -37,6 +48,27 @@ service RecordService {
   // EvaluateExpression type-checks an expression against a Record Type and,
   // when a Record ID is given, evaluates it for that Record.
   rpc EvaluateExpression(EvaluateExpressionRequest) returns (EvaluateExpressionResponse);
+  // RunRecordAction runs one of the Record Type's actions on a Record: it
+  // creates the linked Record, fills the link, and submits it when the action
+  // says so. A refused submit leaves no draft behind. A repeat with the same
+  // operation_id returns the first result. ADR-0037, Proposed.
+  rpc RunRecordAction(RunRecordActionRequest) returns (RunRecordActionResponse);
+}
+message RunRecordActionRequest {
+  // The Record Type that owns the action and the Record it runs on.
+  string record_type_key = 1;
+  string id = 2;
+  string action_key = 3;
+  // Values for the action's fields, by the created Record Type's field keys.
+  map<string, FieldValue> values = 4;
+  // A UUID that names this attempt. A repeat returns the same created Record.
+  string operation_id = 5;
+}
+message RunRecordActionResponse {
+  // The Record the action created (submitted when the action submits).
+  Record record = 1;
+  // True when operation_id had already run and nothing new was written.
+  bool replayed = 2;
 }
 
 // FieldValue carries one typed field value. Number and Currency use exact
@@ -121,12 +153,22 @@ message ListRecordsRequest {
   // Case-insensitive text matched against the Record label and its text
   // fields. Empty lists everything.
   string query = 7;
+  // When true the response also carries the number of Records that match the
+  // parent, filter, query and read scope, ignoring paging. The Desk shows it
+  // as the table's quick metrics.
+  bool include_total = 8;
+  // Limits the result to Records that reach this Record of the Workspace's
+  // view scope type within 3 links (view scope, ADR-0036). Empty is the
+  // combined view. Types with no path to the scope type stay unfiltered.
+  string view_scope_record_id = 9;
 }
 
 message ListRecordsResponse {
   repeated Record records = 1;
   // Empty when there are no more Records.
   string next_page_token = 2;
+  // Matching Records across all pages; set only when include_total was asked.
+  int64 total = 3;
 }
 
 message GetRecordRequest {
@@ -136,6 +178,38 @@ message GetRecordRequest {
 
 message GetRecordResponse {
   Record record = 1;
+}
+
+message GetRecordSummaryRequest {
+  string record_type_key = 1;
+  string id = 2;
+}
+
+message StatusCount {
+  // The status as the Desk shows it: an enum value, or draft, submitted or
+  // cancelled for a document without a status field.
+  string status = 1;
+  int64 count = 2;
+}
+
+message RelatedSummary {
+  // A Record Type the caller may read that links to the summarised Record.
+  string record_type_key = 1;
+  // The field of that Record Type that holds the link (parent_id for a child).
+  string link_field = 2;
+  int64 count = 3;
+  // The latest value of the first readable Date field, or of when the Record
+  // was created; YYYY-MM-DD, empty with no Records.
+  string last_date = 4;
+  repeated StatusCount by_status = 5;
+  // Counts per month, oldest first, newest 12 months at most.
+  repeated AggregatePoint series = 6;
+}
+
+message GetRecordSummaryResponse {
+  Record record = 1;
+  // At most 4 related types, in label order.
+  repeated RelatedSummary related = 2;
 }
 
 message CreateRecordRequest {
@@ -313,6 +387,10 @@ message LookupRecordsRequest {
   // are returned whatever their state. A picker uses it to label the value a
   // Record already holds.
   repeated string ids = 5;
+  // Limits a search (not an ids lookup) to Records that reach this Record of the Workspace's
+  // view scope type within 3 links (view scope, ADR-0036). Empty is the
+  // combined view. Types with no path to the scope type stay unfiltered.
+  string view_scope_record_id = 6;
 }
 // LookupItem is one Record as a picker shows it. The ID is the stored value;
 // people see the label.
@@ -380,4 +458,35 @@ message EvaluateExpressionResponse {
   // True when the expression can run in the database (a ListRecords filter).
   bool sql_translatable = 7;
   string sql_reason = 8;
+}
+
+message AggregateRecordsRequest {
+  string record_type_key = 1;
+  // A Date field to group by. Empty groups by the day the Record was created.
+  string group_field = 2;
+  // day, week (starting Monday) or month. Defaults to month.
+  string bucket = 3;
+  // A Number, Currency, Quantity or Money field to sum. Empty counts Records.
+  string measure_field = 4;
+  // Optional expression, as for ListRecords.
+  string filter = 5;
+  // Optional inclusive YYYY-MM-DD bounds on the grouped date.
+  string from = 6;
+  string to = 7;
+  // Limits the result to Records that reach this Record of the Workspace's
+  // view scope type within 3 links (view scope, ADR-0036). Empty is the
+  // combined view. Types with no path to the scope type stay unfiltered.
+  string view_scope_record_id = 8;
+}
+
+message AggregatePoint {
+  // The first day of the bucket, YYYY-MM-DD.
+  string bucket = 1;
+  // A count, or an exact decimal sum.
+  string value = 2;
+}
+
+message AggregateRecordsResponse {
+  // Oldest first; buckets with no Records are left out (the Desk fills gaps).
+  repeated AggregatePoint points = 1;
 }

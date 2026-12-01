@@ -10,6 +10,7 @@
 import type { Component } from 'vue'
 import { icon } from '@/icons'
 import { FileText } from '@/icons'
+import { recordTypeVisual } from './recordTypeVisuals'
 import type { Page, RecordType } from '@/types'
 
 // The data a registry page may need, assembled by the page switch from desk
@@ -28,6 +29,8 @@ export type PageContext = {
   canSendLists: boolean
   typesLoaded: boolean
   typesLoadFailed: boolean
+  viewRecordTypes: RecordType[]
+  displayName: string
 }
 
 export type PageEntry = {
@@ -63,6 +66,12 @@ export const pageEntries: PageEntry[] = [
     props: (ctx) => ({ recordTypes: ctx.recordTypes, currentRecordType: ctx.currentRecordType, databaseState: ctx.databaseState, typesLoaded: ctx.typesLoaded, typesLoadFailed: ctx.typesLoadFailed, username: ctx.username }),
   },
   {
+    key: 'labels', title: 'Labels', shortTitle: 'Labels', blurb: 'Group Record Types in the sidebar.', icon: icon('tag'),
+    modes: ['build'], gate: { build: true }, nav: true, group: 'build',
+    load: () => import('@/pages/LabelsPage.vue'),
+    props: (ctx) => ({ recordTypes: ctx.recordTypes, typesLoaded: ctx.typesLoaded, typesLoadFailed: ctx.typesLoadFailed }),
+  },
+  {
     key: 'packs', title: 'Packs', shortTitle: 'Packs', blurb: 'Installable bundles of Record Types.', icon: icon('package'),
     modes: ['build'], gate: { build: true }, nav: true, group: 'build',
     load: () => import('@/pages/PacksPage.vue'),
@@ -92,6 +101,12 @@ export const pageEntries: PageEntry[] = [
     props: (ctx) => ({ canWrite: ctx.canWriteLedger, username: ctx.username }),
   },
   {
+    key: 'stock-check', title: 'Stock check', shortTitle: 'Stock', blurb: 'Stock value against the books.', icon: icon('clipboard-check'),
+    modes: ['build'], gate: { anyPermission: ['stock:read'] }, nav: true, group: 'operate',
+    load: () => import('@/pages/StockCheckPage.vue'),
+    props: (ctx) => ({ permissions: ctx.permissions, username: ctx.username }),
+  },
+  {
     key: 'reports', title: 'Reports', shortTitle: 'Reports', blurb: 'Lists and totals from your Records.', icon: icon('chart-column'),
     modes: ['build'], gate: { anyPermission: ['build', 'lists:send'] }, nav: true, group: 'operate',
     load: () => import('@/pages/ReportsPage.vue'),
@@ -118,6 +133,12 @@ export const pageEntries: PageEntry[] = [
     key: 'queue', title: 'Work queue', shortTitle: 'My work', blurb: 'Your work across the workspace, in one list.', icon: icon('inbox'),
     modes: ['view'], gate: {}, nav: true,
     load: () => import('@/pages/WorkQueuePage.vue'),
+  },
+  {
+    key: 'home', title: 'Home', shortTitle: 'Home', blurb: 'Your workspace at a glance.', icon: icon('house'),
+    modes: ['view'], gate: {}, nav: false,
+    load: () => import('@/pages/HomePage.vue'),
+    props: (ctx) => ({ recordTypes: ctx.viewRecordTypes, username: ctx.username, displayName: ctx.displayName }),
   },
   {
     key: 'count', title: 'Count', shortTitle: 'Count', blurb: 'Stock counts and quick tallies.', icon: icon('clipboard-check'),
@@ -176,6 +197,23 @@ export function visibleViewStubs(): PageEntry[] {
 // Record Types are View nav items built from data, not registry entries; they
 // share the fallback icon until B3 gives the registry per-type icons.
 export { FileText as recordTypeIcon }
+// The sidebar tells Record Types apart by kind: a document is a page, a master
+// is a card, a child is its lines, a setting is a dial.
+// The icon and quiet tint of a Record Type come from pages/recordTypeVisuals.ts:
+// a Record Type is recognised by its words (invoice, guest, menu, stock, venue,
+// ...) and falls back to the icon of its kind.
+export function recordTypeIconFor(type: Pick<RecordType, 'name' | 'label' | 'kind'>): Component {
+  return recordTypeVisual(type).icon
+}
+// The tint as a class (text-tint-blue) and as a CSS value (var(--tint-blue)).
+// The class names are written out so the stylesheet keeps them.
+const tintClasses: Record<string, string> = { blue: 'text-tint-blue', teal: 'text-tint-teal', green: 'text-tint-green', amber: 'text-tint-amber', violet: 'text-tint-violet', rose: 'text-tint-rose' }
+export function recordTypeTint(type: Pick<RecordType, 'name' | 'label' | 'kind'>): string {
+  return tintClasses[recordTypeVisual(type).tint] ?? 'text-muted-foreground'
+}
+export function recordTypeTintVar(type: Pick<RecordType, 'name' | 'label' | 'kind'>): string {
+  return `var(--tint-${recordTypeVisual(type).tint})`
+}
 
 // Build sidebar groups in §15 order. Ungrouped entries (Overview) render
 // first without a heading; a group with no visible entry is skipped.

@@ -19,13 +19,14 @@ export function packLabel(packKey: string | undefined): string {
   return packKey || 'None'
 }
 
-export function filterRecordTypes(types: RecordType[], search: string, kinds: string[], packs: string[]): RecordType[] {
+export function filterRecordTypes(types: RecordType[], search: string, kinds: string[], packs: string[], labels: string[] = []): RecordType[] {
   const needle = search.trim().toLowerCase()
   return types.filter((type) => {
     if (kinds.length > 0 && !kinds.includes(type.kind || 'master')) return false
     if (packs.length > 0 && !packs.includes(type.pack_key || 'none')) return false
+    if (labels.length > 0 && !labels.some((label) => label === 'none' ? !(type.group_label ?? '').trim() : (type.group_label ?? '').trim().toLowerCase() === label.toLowerCase())) return false
     if (!needle) return true
-    return `${type.label} ${type.name} ${type.description}`.toLowerCase().includes(needle)
+    return `${type.label} ${type.name} ${type.description} ${type.group_label ?? ''}`.toLowerCase().includes(needle)
   })
 }
 

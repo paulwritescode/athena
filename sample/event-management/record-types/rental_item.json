@@ -1,0 +1,16 @@
+{
+  "key": "rental_item",
+  "label": "Rental item",
+  "description": "One rentable item such as chairs, tables, tents or sound gear.",
+  "kind": "master",
+  "groupLabel": "Vendors and rentals",
+  "labelField": "name",
+  "fields": [
+    {"key": "name", "label": "Name", "type": "Text", "required": true},
+    {"key": "vendor", "label": "Vendor", "type": "Link", "targetRecordTypeKey": "vendor"},
+    {"key": "daily_rate", "label": "Daily rate", "type": "Money", "required": true, "currency": "KES", "scale": 2},
+    {"key": "stock_total", "label": "Stock total", "type": "Number", "required": true, "min": "0"},
+    {"key": "unit", "label": "Unit", "type": "Text"},
+    {"key": "description", "label": "Description", "type": "Long text"}
+  ]
+}

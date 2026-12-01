@@ -48,7 +48,7 @@ func ruleRefs(d recordTypeDefinition) rules.Refs {
 	}
 	for _, field := range d.Fields {
 		refs.Doc[field.Name] = true
-		if field.Formula == "" {
+		if field.Formula == "" && field.Rollup == nil {
 			refs.Writable[field.Name] = true
 		}
 	}
@@ -266,7 +266,15 @@ func (r ruleRun) runBuilder(ctx context.Context) rules.Outcome {
 	if err != nil {
 		return fail("config", err.Error())
 	}
-	program, err := env.env.Compile(r.rule.ConditionExpr)
+	decls, err := hopDecls(ctx, r.tx, *r.def, r.rule.ConditionExpr)
+	if err != nil {
+		return fail("compile", err.Error())
+	}
+	extended, err := expr.NewEnv(append(append([]expr.Variable{}, env.vars...), decls...)...)
+	if err != nil {
+		return fail("compile", err.Error())
+	}
+	program, err := extended.Compile(r.rule.ConditionExpr)
 	if err != nil {
 		return fail("compile", err.Error())
 	}
@@ -277,17 +285,28 @@ func (r ruleRun) runBuilder(ctx context.Context) rules.Outcome {
 	if err != nil {
 		return fail("eval", err.Error())
 	}
+	hopValues, reads, err := hopScopeValues(ctx, r.tx, *r.def, r.doc.Values, program.Deps)
+	if err != nil {
+		var over *rules.HostError
+		if errors.As(err, &over) {
+			return fail(over.Code, over.Err.Error())
+		}
+		return fail("eval", err.Error())
+	}
+	for path, value := range hopValues {
+		evaluation.scope.Values[path] = value
+	}
 	holds, err := evaluation.runBool(program)
 	if err != nil {
 		return fail("eval", err.Error())
 	}
 	if r.rule.Type != rules.Derivation {
 		if holds {
-			return rules.Outcome{Status: rules.OK, Duration: ruleNow().UTC().Sub(start)}
+			return rules.Outcome{Status: rules.OK, Duration: ruleNow().UTC().Sub(start), Reads: reads}
 		}
-		return rules.Outcome{Status: rules.Rejected, Code: rules.CodeRejected, Message: r.rule.Message, Duration: ruleNow().UTC().Sub(start)}
+		return rules.Outcome{Status: rules.Rejected, Code: rules.CodeRejected, Message: r.rule.Message, Duration: ruleNow().UTC().Sub(start), Reads: reads}
 	}
-	out := rules.Outcome{Status: rules.OK, Duration: ruleNow().UTC().Sub(start)}
+	out := rules.Outcome{Status: rules.OK, Duration: ruleNow().UTC().Sub(start), Reads: reads}
 	if !holds {
 		return out
 	}
@@ -395,6 +414,7 @@ type namedPlan struct {
 	rule    string
 	version int64
 	plan    posting.Plan
+	stock   []rules.StockMove
 }
 
 // postingPlans runs the enabled posting Rules of one Record Type and returns
@@ -432,7 +452,7 @@ func (e ruleEngine) postingPlans(ctx context.Context, tx *sql.Tx, def recordType
 			return nil, connect.NewError(connect.CodeFailedPrecondition, fmt.Sprintf("The Rules %s and %s both post to book %q; merge them into one Rule", first, rule.Key, out.Plan.Book))
 		}
 		books[out.Plan.Book] = rule.Key
-		plans = append(plans, namedPlan{rule: rule.Key, version: rule.Version, plan: voucherPlan(def.Name, recordID, revision, out.Plan)})
+		plans = append(plans, namedPlan{rule: rule.Key, version: rule.Version, plan: voucherPlan(def.Name, recordID, revision, out.Plan), stock: out.Plan.Stock})
 	}
 	return plans, nil
 }
@@ -578,8 +598,8 @@ func (h *ruleHost) Set(key string, value any) error {
 	if hiddenFields(h.principal, *h.def)[key] {
 		return hostError("permission_denied", fmt.Errorf("you do not have permission to change %s", field.Label))
 	}
-	if field.Formula != "" {
-		return hostError("invalid_field", fmt.Errorf("%s is calculated by its formula", field.Label))
+	if field.Formula != "" || field.Rollup != nil {
+		return hostError("invalid_field", fmt.Errorf("%s is calculated by the kernel", field.Label))
 	}
 	fv, err := fieldFromRule(field, value)
 	if err != nil {

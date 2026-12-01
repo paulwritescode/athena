@@ -1,0 +1,16 @@
+{
+  "key": "ingredient",
+  "label": "Ingredient",
+  "description": "One stocked cooking ingredient. Quantities across recipe, order and stock lines share the unit named in stock_unit by convention.",
+  "kind": "master",
+  "groupLabel": "Catering",
+  "labelField": "name",
+  "fields": [
+    {"key": "name", "label": "Name", "type": "Text", "required": true},
+    {"key": "supplier", "label": "Preferred supplier", "type": "Link", "targetRecordTypeKey": "supplier"},
+    {"key": "stock_unit", "label": "Stock unit", "type": "Text", "required": true},
+    {"key": "perishable", "label": "Perishable", "type": "Checkbox"},
+    {"key": "shelf_life_days", "label": "Shelf life (days)", "type": "Number", "min": "0"},
+    {"key": "notes", "label": "Notes", "type": "Long text"}
+  ]
+}

@@ -1,0 +1,23 @@
+{
+ "id": "FEAT-004",
+ "type": "feat",
+ "description": "Home stat card facts and number/money formatting in the context column (items 1 and 8). Independent of the other FEATs.",
+ "status": "completed",
+ "steps": [
+  "Item 1: in web/src/pages/homeData.ts add a pure planner statFacts(type) choosing up to 2 facts from the Record Type's fields: top Enum choice (needs counts: query per choice or reuse the existing donut counts, pick the largest, text like '72 yes'), count of rows where the first Number field > 0 (filter doc.<field> > dec(\"0\")) and count of Checkbox true (filter doc.<field> == true). Return {kind, field, filter?} plans. In HomePage.vue (217 lines) load facts for the top 4 tiles (rankedByRecords(types, 4)) with the api.ts listRecords call using includeTotal true and pageSize 1, run in parallel, tolerate per-fact failure silently (omit the fact), and render them in 12px/11px muted text under the count inside the tile. Read the listRecords signature and filter syntax in web/src/api.ts and the filter builders already used by the donut charts or RecordsPage before coding; reuse them. Tests in web/src/pages/homeData.test.ts for planner and text formatting (singular/plural, hidden counts via count_hidden skipped).",
+  "Item 8: create web/src/numberFormat.ts with formatNumber(value) grouping with U+00A0 (10 000, decimals kept: 10 000.00 for money), formatMoney(value, currency) returning {glyph, text} where glyph is $ for USD, the euro sign for EUR, the pound sign for GBP, 'KSh' for KES, else the ISO code, and formatQuantity(value, uom?) adding the uom suffix. Handle negative, strings from decimals.ts (see web/src/decimals.ts for the decimal-string conventions; do not use float maths on money), and empty. Add web/src/numberFormat.test.ts.",
+  "Item 8 wiring: in web/src/components/records/RecordContext.vue extend `ContextFact` (line 17) with optional `glyph?: string` and render it in place of the icon when present (small mono-width tabular box, same size as the icon). In web/src/pages/RecordsPage.vue contextFacts (line ~649) use formatNumber with the # icon for Number fields, formatMoney with the glyph for Money fields (currency from the field or the Record's currency field or Workspace base currency; read how Money fields carry currency in web/src/types.ts), and formatQuantity for Quantity fields. Extend web/src/pages/RecordsPage.test.ts."
+ ],
+ "acceptance_criteria": [
+  "Home tiles for the top 4 types show up to two small facts when derivable and nothing otherwise",
+  "Context column shows 10 000 style values with # for numbers and currency glyph for money",
+  "vue-tsc, vitest pass"
+ ],
+ "verification": [
+  "CI=true pnpm --dir web exec vue-tsc -b",
+  "CI=true pnpm --dir web run test",
+  "Browser harness at 375/768/1280/1440 in both themes: Home tiles show facts for an RSVP-like type, a Money record opens in the context column with $ or KSh and NBSP grouping"
+ ],
+ "blocked_reason": null,
+ "findings": "Home: statFacts/statFactText in homeData.ts; HomePage loads facts for top 4 tiles in parallel (top choice count via per-choice listRecords total, positive Number, checked Checkbox), failures omitted. numberFormat.ts: formatNumber (NBSP groups, string-based), currencyGlyph, formatMoney {glyph,text}, formatQuantity. ContextFact has glyph?; contextFact(field, record, linkLabels) is exported from the plain <script> block of RecordsPage.vue (setup block exports are impossible). Money currency = field.currency else a record value named 'currency'; Workspace base currency fallback NOT wired (no glyph then). Ran: vue-tsc -b clean; vitest 88 files 843 tests pass. No Go touched. Browser harness at 4 widths NOT run. Commits: feat(desk) small facts under the Home stat tiles; feat(desk) grouped numbers and currency glyphs in the context column. Other tables still use recordFieldText without grouping.\nIteration 1 integration: go build, go vet, go test ./... clean. vue-tsc -b clean. vitest 843 passed. vite build ok. Browser (Chrome, scratch DB, 375/768/1280/1440 light+dark): sign-in Enter, sidebar Build/View switch (user menu below 1024), user menu, Labels page and View Home all render; no console errors; no seam fixes needed."
+}

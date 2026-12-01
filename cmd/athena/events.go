@@ -17,7 +17,11 @@ const eventsUsage = `usage: athena events list|show|outbox|requeue|subscriptions
                                list outbox delivery rows, newest first
   requeue <outbox-id>            emit a dead delivery again as a fresh event;
                                the dead row stays as history
-  subscriptions [--type type]    list the declared consumer subscriptions`
+  subscriptions [--type type]    list the declared consumer subscriptions
+
+Examples:
+  athena events list --workspace demo
+  athena events subscriptions --workspace demo`
 
 func eventsCommand(args []string, out io.Writer) error {
 	if isHelp(args) {

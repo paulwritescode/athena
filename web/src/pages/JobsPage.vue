@@ -123,11 +123,11 @@ const jobColumns = [
     cell: ({ row }: { row: { original: Job } }) => h(Badge, { variant: tone(row.original.status) }, () => row.original.status),
   },
   {
-    id: 'attempts', header: 'Attempts', accessorFn: (job: Job) => job.attempts, meta: { label: 'Attempts', numeric: true, hideOnMobile: true },
+    id: 'attempts', header: 'Attempts', accessorFn: (job: Job) => job.attempts, meta: { label: 'Attempts', numeric: true },
     cell: ({ row }: { row: { original: Job } }) => `${row.original.attempts} of ${row.original.maxAttempts}`,
   },
   {
-    id: 'updated', header: 'Updated', accessorFn: (job: Job) => job.updatedAt, meta: { label: 'Updated', hideOnMobile: true },
+    id: 'updated', header: 'Updated', accessorFn: (job: Job) => job.updatedAt, meta: { label: 'Updated' },
     cell: ({ row }: { row: { original: Job } }) => formatWhen(row.original.updatedAt),
   },
 ]
@@ -220,11 +220,11 @@ const eventColumns = [
     cell: ({ row }: { row: { original: BusEvent } }) => h(PrimaryCell, { title: row.original.eventType, subtitle: `${row.original.subjectType} ${row.original.subjectId}` }),
   },
   {
-    id: 'sequence', header: 'Sequence', accessorFn: (event: BusEvent) => Number(event.sequence), meta: { label: 'Sequence', numeric: true, hideOnMobile: true },
+    id: 'sequence', header: 'Sequence', accessorFn: (event: BusEvent) => Number(event.sequence), meta: { label: 'Sequence', numeric: true },
     cell: ({ row }: { row: { original: BusEvent } }) => String(row.original.sequence),
   },
   {
-    id: 'actor', header: 'Actor', accessorFn: (event: BusEvent) => event.actor, meta: { label: 'Actor', hideOnMobile: true },
+    id: 'actor', header: 'Actor', accessorFn: (event: BusEvent) => event.actor, meta: { label: 'Actor' },
     cell: ({ row }: { row: { original: BusEvent } }) => row.original.actor || '—',
   },
   {
@@ -310,11 +310,11 @@ const outboxColumns = [
     cell: ({ row }: { row: { original: OutboxRow } }) => h(Badge, { variant: tone(row.original.status) }, () => row.original.status),
   },
   {
-    id: 'attempts', header: 'Attempts', accessorFn: (row: OutboxRow) => row.attempts, meta: { label: 'Attempts', numeric: true, hideOnMobile: true },
+    id: 'attempts', header: 'Attempts', accessorFn: (row: OutboxRow) => row.attempts, meta: { label: 'Attempts', numeric: true },
     cell: ({ row }: { row: { original: OutboxRow } }) => String(row.original.attempts),
   },
   {
-    id: 'error', header: 'Last error', accessorFn: (row: OutboxRow) => row.lastError, meta: { label: 'Last error', hideOnMobile: true },
+    id: 'error', header: 'Last error', accessorFn: (row: OutboxRow) => row.lastError, meta: { label: 'Last error' },
     cell: ({ row }: { row: { original: OutboxRow } }) => row.original.lastError || '—',
   },
 ]
@@ -391,7 +391,7 @@ const occurrenceColumns = [
     cell: ({ row }: { row: { original: Occurrence } }) => h(Badge, { variant: tone(row.original.status) }, () => row.original.status),
   },
   {
-    id: 'job', header: 'Job', accessorFn: (occurrence: Occurrence) => occurrence.jobId, meta: { label: 'Job', hideOnMobile: true },
+    id: 'job', header: 'Job', accessorFn: (occurrence: Occurrence) => occurrence.jobId, meta: { label: 'Job' },
     cell: ({ row }: { row: { original: Occurrence } }) => (row.original.jobId ? short(row.original.jobId) : '—'),
   },
 ]
@@ -431,7 +431,7 @@ const subscriptionColumns = [
     cell: ({ row }: { row: { original: Subscription } }) => row.original.eventType,
   },
   {
-    id: 'action', header: 'Action', accessorFn: (sub: Subscription) => sub.action, meta: { label: 'Action', hideOnMobile: true },
+    id: 'action', header: 'Action', accessorFn: (sub: Subscription) => sub.action, meta: { label: 'Action' },
     cell: ({ row }: { row: { original: Subscription } }) => `${row.original.mode} · ${row.original.action}`,
   },
   {

@@ -1888,8 +1888,8 @@ var systemRoleSeeds = []struct {
 }{
 	{RolePlatformAdministrator, "Operates the core: build, rules, files and ledger setup. Holds no business grants.",
 		[]string{PermissionBuild, PermissionFilesRead, PermissionFilesWrite, PermissionRulesRead, PermissionRulesWrite, PermissionLedgerRead, PermissionLedgerWrite}, true},
-	{RoleInstanceOwner, "Owns the Workspace: ownership, users, assignments and recovery. Holds no business grants.",
-		[]string{PermissionAccessOwnership, PermissionAccessUsers, PermissionAccessAssign, PermissionAccessRecover}, true},
+	{RoleInstanceOwner, "Owns the Workspace: ownership, users, assignments, recovery and how the Workspace looks. Holds no business grants.",
+		[]string{PermissionAccessOwnership, PermissionAccessUsers, PermissionAccessAssign, PermissionAccessRecover, PermissionAppearance, PermissionWorkspace}, true},
 	{RoleSystemManager, "Administers users, roles, assignments and sessions.",
 		[]string{PermissionAccessUsers, PermissionAccessRoles, PermissionAccessAssign, PermissionAccessSessions}, true},
 	{"Receiving Clerk", "Records receipts. Gains Grants when Packs install.", nil, false},
@@ -1972,6 +1972,15 @@ func ensureSystemRolesTx(ctx context.Context, tx *sql.Tx) error {
 			newID(), seed.name, seed.description, permissions, "[]", seed.system)
 		if err != nil && !isDuplicate(err) {
 			return fmt.Errorf("seed system roles: %w", err)
+		}
+		// The platform Roles are defined by the core: a Workspace made before a
+		// permission joined one (the Instance Owner gained appearance) is brought
+		// up to date, and its description with it. Business templates are the
+		// Workspace's to change and are left alone.
+		if seed.system {
+			if _, err := tx.ExecContext(ctx, "UPDATE athena_roles SET description = ?, system_permissions = ? WHERE name = ? AND system = 1", seed.description, permissions, seed.name); err != nil {
+				return fmt.Errorf("refresh system roles: %w", err)
+			}
 		}
 	}
 	// The backfill only ever matches migration-era owners: flagged before

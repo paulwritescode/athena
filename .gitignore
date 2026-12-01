@@ -8,6 +8,8 @@ bin/
 .env
 .env.*
 !.env.example
+# The home folder, including its secrets/<slug> key files.
+/workspaces/
 .DS_Store
 .athena/
 

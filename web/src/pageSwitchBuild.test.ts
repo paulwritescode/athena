@@ -80,6 +80,7 @@ describe('PageSwitch build chrome', () => {
       canWriteFiles: ref(false),
       canLedger: ref(false),
       canWriteLedger: ref(false),
+      canStock: ref(false),
       canManageLists: ref(false),
       canSendLists: ref(false),
     }

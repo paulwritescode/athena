@@ -88,6 +88,7 @@ type session struct {
 	system    athenav1connect.SystemServiceClient
 	files     athenav1connect.FileServiceClient
 	rules     athenav1connect.RuleServiceClient
+	realtime  athenav1connect.RealtimeServiceClient
 	jar       *cookiejar.Jar
 	csrf      *string
 	base      string
@@ -102,7 +103,7 @@ func (f *accessFixture) browser(t *testing.T) *session {
 	token := ""
 	client := connect.NewClient(connecthttp.NewTransport(&http.Client{Jar: jar, Transport: csrfTransport{token: &token}}, f.url))
 	return &session{inbox: athenav1connect.NewNotificationServiceClient(client), workspace: athenav1connect.NewWorkspaceServiceClient(client), auth: athenav1connect.NewAuthServiceClient(client), records: athenav1connect.NewRecordServiceClient(client), types: athenav1connect.NewRecordTypeServiceClient(client),
-		system: athenav1connect.NewSystemServiceClient(client), files: athenav1connect.NewFileServiceClient(client), rules: athenav1connect.NewRuleServiceClient(client), jar: jar, csrf: &token, base: f.url}
+		system: athenav1connect.NewSystemServiceClient(client), files: athenav1connect.NewFileServiceClient(client), rules: athenav1connect.NewRuleServiceClient(client), realtime: athenav1connect.NewRealtimeServiceClient(client), jar: jar, csrf: &token, base: f.url}
 }
 
 func (s *session) login(t *testing.T, username string) {

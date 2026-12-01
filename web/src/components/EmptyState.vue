@@ -18,7 +18,7 @@ const figureKey = computed(() => {
 <template>
   <div class="flex flex-col items-center px-6 py-12 text-center">
     <ArtFigure v-if="figureKey" :art-key="figureKey" />
-    <div v-else-if="icon" class="bg-muted flex size-10 items-center justify-center rounded-lg border">
+    <div v-else-if="icon" class="bg-muted flex size-10 items-center justify-center rounded-control border">
       <component :is="icon" class="text-muted-foreground size-5" aria-hidden="true" />
     </div>
     <h2 :class="figureKey ? 'mt-8' : 'mt-4'">{{ title }}</h2>

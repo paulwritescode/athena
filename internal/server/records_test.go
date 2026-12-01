@@ -310,3 +310,72 @@ func TestRecordChangeAndHistoryShareATransaction(t *testing.T) {
 		t.Fatalf("a failed create left %d records", len(list.GetRecords()))
 	}
 }
+func TestRecordListTotalCountsEveryPageOfTheSameQuery(t *testing.T) {
+	ctx := context.Background()
+	recordTypes, records := newServices(t)
+	saveRecordType(t, recordTypes, "customer", customerFields...)
+	for i := range 5 {
+		newCustomer(t, records, fmt.Sprintf("Customer %d", i))
+	}
+	first, err := records.ListRecords(ctx, &athenav1.ListRecordsRequest{RecordTypeKey: "customer", PageSize: 2, IncludeTotal: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if first.GetTotal() != 5 || len(first.GetRecords()) != 2 {
+		t.Fatalf("first page: total %d, records %d", first.GetTotal(), len(first.GetRecords()))
+	}
+	// The total stays the same from a later page, and follows a text query.
+	later, err := records.ListRecords(ctx, &athenav1.ListRecordsRequest{RecordTypeKey: "customer", PageSize: 2, PageToken: first.GetNextPageToken(), IncludeTotal: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if later.GetTotal() != 5 {
+		t.Fatalf("later page total %d, want 5", later.GetTotal())
+	}
+	matched, err := records.ListRecords(ctx, &athenav1.ListRecordsRequest{RecordTypeKey: "customer", PageSize: 1, Query: "Customer 3", IncludeTotal: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if matched.GetTotal() != 1 {
+		t.Fatalf("query total %d, want 1", matched.GetTotal())
+	}
+	// Without the flag the count is not run.
+	plain, _ := records.ListRecords(ctx, &athenav1.ListRecordsRequest{RecordTypeKey: "customer", PageSize: 2})
+	if plain.GetTotal() != 0 {
+		t.Fatalf("total without include_total: %d", plain.GetTotal())
+	}
+}
+// The activity line once showed "Welcome allWelcome all" for a Notes edit. The
+// server must store exactly what was sent, so a repeat can only come from the
+// stored data or the form, never from an update appending to the old value.
+func TestRecordUpdateStoresTheSentTextAndAuditsIt(t *testing.T) {
+	ctx := context.Background()
+	recordTypes, records := newServices(t)
+	saveRecordType(t, recordTypes, "customer", customerFields...)
+	record := newCustomer(t, records, "Welcome all")
+	revision := record.GetRevision()
+	for _, sent := range []string{"Welcome all", "Welcome all\nand thanks", "Welcome all"} {
+		res, err := records.UpdateRecord(ctx, &athenav1.UpdateRecordRequest{RecordTypeKey: "customer", Id: record.GetId(), ExpectedRevision: revision, Values: map[string]*athenav1.FieldValue{"name": text(sent)}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := res.GetRecord().GetValues()["name"].GetStringValue(); got != sent {
+			t.Fatalf("stored %q after sending %q", got, sent)
+		}
+		revision = res.GetRecord().GetRevision()
+	}
+	history, err := records.ListRecordHistory(ctx, &athenav1.ListRecordHistoryRequest{RecordTypeKey: "customer", Id: record.GetId()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, event := range history.GetEvents() {
+		for _, change := range event.GetChanges() {
+			if event.GetAction() == "updated" && change.GetField() == "name" && change.NewValue != nil && len(change.GetNewValue()) > len("Welcome all\nand thanks") {
+				t.Fatalf("audit new value %q is longer than anything sent", change.GetNewValue())
+			}
+		}
+	}
+	if len(history.GetEvents()) != 3 {
+		t.Fatalf("expected a created row and two updates (the first send was unchanged), got %d", len(history.GetEvents()))
+	}
+}

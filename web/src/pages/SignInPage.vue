@@ -5,10 +5,8 @@ import { classify, describeFailure, type Failure } from '../apiErrors'
 import type { SessionInfo } from '../gen/athena/v1/auth_pb'
 import { challengeProblems, type ChallengeProblems, signInProblems, type SignInProblems } from '../signInRules'
 import ArtFigure from '@/art/ArtFigure.vue'
-import AsciiLogo from '@/art/AsciiLogo.vue'
 import ActionButton from '@/components/ActionButton.vue'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card'
 import CheckboxField from '@/components/fields/CheckboxField.vue'
 import TextField from '@/components/fields/TextField.vue'
 import WorkspaceMark from '@/components/WorkspaceMark.vue'
@@ -31,6 +29,8 @@ const rememberDevice = ref(false)
 const busy = ref(false)
 const problems = ref<SignInProblems>({})
 const formState = ref<Failure | null>(null)
+// formMessage repeats the last failed attempt under the form, after its toast.
+const formMessage = ref('')
 
 // First login and password reset share one completion screen: the user proves
 // the one-time challenge and chooses their own password, then signs straight
@@ -61,6 +61,7 @@ function validate() {
 
 async function signIn() {
   formState.value = null
+  formMessage.value = ''
   if (!validate()) return
   busy.value = true
   try {
@@ -71,8 +72,10 @@ async function signIn() {
     const failure = classify(err, { signIn: true, username: username.value.trim().toLowerCase() })
     password.value = ''
     if (failure.persistent) formState.value = failure
-    else if (failure.kind === 'wrong-credentials') toast.error(failure.message)
-    else toast.error(failure.kind === 'unexpected' ? describeFailure(failure) : failure.message)
+    else {
+      formMessage.value = failure.kind === 'unexpected' ? describeFailure(failure) : failure.message
+      toast.error(formMessage.value)
+    }
   } finally {
     busy.value = false
   }
@@ -110,14 +113,18 @@ async function complete() {
 <template>
   <main class="sign-in">
     <div class="sign-in-inner">
-      <ArtFigure art-key="signin" />
-      <Card class="sign-in-card">
-        <CardHeader class="items-center justify-items-center text-center">
-          <WorkspaceMark :height="48" />
-          <h1>{{ identity.displayName || 'Athena' }}</h1>
-          <CardDescription class="text-base">Sign in to continue.</CardDescription>
-        </CardHeader>
-        <CardContent>
+      <div class="sign-in-figure" aria-hidden="true">
+        <ArtFigure art-key="signin" />
+      </div>
+      <div class="sign-in-main">
+        <header class="sign-in-title">
+          <div class="sign-in-name">
+            <WorkspaceMark :height="40" />
+            <h1>{{ identity.displayName || 'Athena' }}</h1>
+          </div>
+          <p>Sign in to continue.</p>
+        </header>
+        <div class="sign-in-card">
           <div v-if="pageState" class="sign-in-state is-error" role="alert">
             <strong>{{ pageState.kind === 'database' ? 'Database not connected' : 'Server unreachable' }}</strong>
             <p>{{ pageState.message }}</p>
@@ -142,6 +149,7 @@ async function complete() {
             <TextField id="sign-in-password" label="Password" type="password" v-model="password" autocomplete="current-password" :error="problems.password" :disabled="busy" @update:model-value="problems.password = undefined" />
             <CheckboxField id="sign-in-remember" label="Keep me signed in on this device" v-model="rememberDevice" help="Stay signed in for 7 days. Builders and root always use shorter sessions." :disabled="busy" />
             <ActionButton type="submit" kind="primary" class="sign-in-submit" :label="busy ? 'Signing in…' : 'Sign in'" icon="key-round" :busy="busy" />
+            <p v-if="formMessage" class="sign-in-message" role="alert">{{ formMessage }}</p>
             <button type="button" class="sign-in-link" :disabled="busy" @click="screen = 'complete'">Have an invite or reset code? First login</button>
           </form>
           <form v-if="showForm && screen === 'complete'" class="sign-in-form" novalidate @submit.prevent="complete">
@@ -156,11 +164,8 @@ async function complete() {
             <ActionButton type="submit" kind="primary" class="sign-in-submit" :label="busy ? 'Signing in…' : 'Choose password and sign in'" icon="check" :busy="busy" />
             <button type="button" class="sign-in-link" :disabled="busy" @click="screen = 'signin'">Back to sign in</button>
           </form>
-        </CardContent>
-      </Card>
-      <footer class="sign-in-footer">
-        <AsciiLogo art-key="signin-logo" />
-      </footer>
+        </div>
+      </div>
     </div>
   </main>
 </template>

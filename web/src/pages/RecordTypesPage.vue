@@ -1,5 +1,5 @@
 // The Record Types list (§19): a DataTable of every saved type on desktop
-// and tablet, stacked rows with a summary drawer on phones. Row taps open
+// and tablet, the same compact table with a summary drawer on phones. Row taps open
 // the editor, except on phones where they open the summary drawer first.
 <script setup lang="ts">
 import { computed, h, ref, watch } from 'vue'
@@ -9,10 +9,11 @@ import DataTable, { type TableFilter } from '@/components/DataTable.vue'
 import PageHeader from '@/components/PageHeader.vue'
 import PullToRefresh from '@/components/PullToRefresh.vue'
 import RecordTypeSummaryDrawer from '@/components/record-types/RecordTypeSummaryDrawer.vue'
+import { existingLabels } from '@/components/record-types/groupLabels'
 import { filterRecordTypes, kindLabel, kindOptions, listSortValues, packLabel } from '@/components/record-types/recordTypeList'
 import { Badge } from '@/components/ui/badge'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
-import { recordTypeIcon as fallbackIcon } from '@/pages/registry'
+import { recordTypeIcon as fallbackIcon, recordTypeIconFor, recordTypeTintVar } from '@/pages/registry'
 import { formatWhen, formatWhenFull } from '@/times'
 import type { RecordType } from '@/types'
 
@@ -27,6 +28,7 @@ const emit = defineEmits<{
 const search = ref('')
 const kindSelected = ref<string[]>([])
 const packSelected = ref<string[]>([])
+const labelSelected = ref<string[]>([])
 const drawerRow = ref<RecordType | null>(null)
 const drawerOpen = ref(false)
 const isPhone = useMediaQuery('(max-width: 639px)')
@@ -46,14 +48,20 @@ const filters = computed<TableFilter[]>(() => {
       options: [{ value: 'none', label: 'None' }, ...packs.map((pack) => ({ value: pack, label: pack }))],
       selected: packSelected.value,
     },
+    {
+      id: 'label', label: 'Label',
+      options: [{ value: 'none', label: 'No label' }, ...existingLabels(props.recordTypes).map((label) => ({ value: label, label }))],
+      selected: labelSelected.value,
+    },
   ]
 })
-const filtered = computed(() => filterRecordTypes(props.recordTypes, search.value, kindSelected.value, packSelected.value))
-const hasActiveFilters = computed(() => search.value.trim() !== '' || kindSelected.value.length > 0 || packSelected.value.length > 0)
+const filtered = computed(() => filterRecordTypes(props.recordTypes, search.value, kindSelected.value, packSelected.value, labelSelected.value))
+const hasActiveFilters = computed(() => search.value.trim() !== '' || kindSelected.value.length > 0 || packSelected.value.length > 0 || labelSelected.value.length > 0)
 
 function onFiltersChanged(next: TableFilter[]) {
   kindSelected.value = next.find((filter) => filter.id === 'kind')?.selected ?? []
   packSelected.value = next.find((filter) => filter.id === 'pack')?.selected ?? []
+  labelSelected.value = next.find((filter) => filter.id === 'label')?.selected ?? []
 }
 
 function onRowClick(row: RecordType) {
@@ -77,10 +85,10 @@ function muted(text: string) {
 const columns = [
   {
     id: 'name', header: 'Name', accessorFn: (type: RecordType) => listSortValues.name(type), meta: { label: 'Name' },
-    cell: ({ row }: { row: { original: RecordType } }) => h('span', { class: 'flex items-center gap-2' }, [h(fallbackIcon, { class: 'text-muted-foreground size-4 shrink-0', 'aria-hidden': true }), h('span', { class: 'font-medium' }, row.original.label || 'Untitled')]),
+    cell: ({ row }: { row: { original: RecordType } }) => h('span', { class: 'flex items-center gap-2' }, [h(recordTypeIconFor(row.original), { class: 'size-4 shrink-0', style: { color: recordTypeTintVar(row.original) }, 'aria-hidden': true }), h('span', { class: 'font-medium' }, row.original.label || 'Untitled')]),
   },
   {
-    id: 'description', header: 'Description', accessorFn: (type: RecordType) => listSortValues.description(type), meta: { label: 'Description', hideOnMobile: true },
+    id: 'description', header: 'Description', accessorFn: (type: RecordType) => listSortValues.description(type), meta: { label: 'Description' },
     cell: ({ row }: { row: { original: RecordType } }) => muted(row.original.description),
   },
   {
@@ -88,11 +96,15 @@ const columns = [
     cell: ({ row }: { row: { original: RecordType } }) => h(Badge, { variant: 'secondary' }, () => kindLabel(row.original.kind || 'master')),
   },
   {
+    id: 'label', header: 'Label', accessorFn: (type: RecordType) => (type.group_label ?? '').trim(), meta: { label: 'Label' },
+    cell: ({ row }: { row: { original: RecordType } }) => ((row.original.group_label ?? '').trim() ? h(Badge, { variant: 'outline' }, () => (row.original.group_label ?? '').trim()) : muted('—')),
+  },
+  {
     id: 'fields', header: 'Fields', accessorFn: (type: RecordType) => listSortValues.fields(type), meta: { label: 'Fields', numeric: true },
     cell: ({ row }: { row: { original: RecordType } }) => h('span', { class: 'tabular-nums' }, String(row.original.fields.length)),
   },
   {
-    id: 'records', header: 'Records', accessorFn: (type: RecordType) => listSortValues.records(type), meta: { label: 'Records', numeric: true, hideOnMobile: true },
+    id: 'records', header: 'Records', accessorFn: (type: RecordType) => listSortValues.records(type), meta: { label: 'Records', numeric: true },
     cell: ({ row }: { row: { original: RecordType } }) => {
       if (!row.original.count_hidden) return h('span', { class: 'tabular-nums' }, String(row.original.record_count ?? 0))
       return h(Tooltip, null, {
@@ -102,11 +114,11 @@ const columns = [
     },
   },
   {
-    id: 'pack', header: 'Pack', accessorFn: (type: RecordType) => listSortValues.pack(type), meta: { label: 'Pack', hideOnMobile: true },
+    id: 'pack', header: 'Pack', accessorFn: (type: RecordType) => listSortValues.pack(type), meta: { label: 'Pack' },
     cell: ({ row }: { row: { original: RecordType } }) => (row.original.pack_key ? row.original.pack_key : muted(packLabel(row.original.pack_key))),
   },
   {
-    id: 'updated', header: 'Last changed', accessorFn: (type: RecordType) => listSortValues.updated(type), meta: { label: 'Last changed', hideOnMobile: true },
+    id: 'updated', header: 'Last changed', accessorFn: (type: RecordType) => listSortValues.updated(type), meta: { label: 'Last changed' },
     cell: ({ row }: { row: { original: RecordType } }) => {
       if (!row.original.updated_at) return muted('—')
       return h(Tooltip, null, {
@@ -116,7 +128,7 @@ const columns = [
     },
   },
   {
-    id: 'changedBy', header: 'Changed by', accessorFn: (type: RecordType) => listSortValues.changedBy(type), meta: { label: 'Changed by', hideOnMobile: true },
+    id: 'changedBy', header: 'Changed by', accessorFn: (type: RecordType) => listSortValues.changedBy(type), meta: { label: 'Changed by' },
     cell: ({ row }: { row: { original: RecordType } }) => (row.original.updated_by ? row.original.updated_by : muted('—')),
   },
 ]

@@ -18,6 +18,9 @@ type requestInfo struct {
 const (
 	sourceAPI = "api"
 	sourceCLI = "cli"
+	// sourcePublic marks a write a guest made through a signed public link
+	// (the RSVP page). It carries no principal and no session.
+	sourcePublic = "public"
 )
 
 // requestIDHeader carries the correlation ID in both directions.

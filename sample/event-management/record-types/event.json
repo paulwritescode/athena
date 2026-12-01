@@ -1,0 +1,35 @@
+{
+  "key": "event",
+  "label": "Event",
+  "description": "One event Circle Space organises, with its schedule as child lines.",
+  "kind": "document",
+  "groupLabel": "Events",
+  "class": "non_posting",
+  "labelField": "name",
+  "fields": [
+    {"key": "name", "label": "Name", "type": "Text", "required": true},
+    {"key": "client", "label": "Client", "type": "Link", "required": true, "targetRecordTypeKey": "client"},
+    {"key": "venue", "label": "Venue", "type": "Link", "required": true, "targetRecordTypeKey": "venue"},
+    {
+      "key": "event_type", "label": "Type", "type": "Enum", "required": true,
+      "enumValues": [
+        {"value": "corporate", "label": "Corporate"},
+        {"value": "social", "label": "Social"}
+      ]
+    },
+    {
+      "key": "status", "label": "Status", "type": "Enum", "required": true, "defaultValue": "planned",
+      "enumValues": [
+        {"value": "planned", "label": "Planned"},
+        {"value": "confirmed", "label": "Confirmed"},
+        {"value": "done", "label": "Done"},
+        {"value": "cancelled", "label": "Cancelled"}
+      ]
+    },
+    {"key": "start_date", "label": "Start date", "type": "Date", "required": true},
+    {"key": "end_date", "label": "End date", "type": "Date"},
+    {"key": "expected_guests", "label": "Expected guests", "type": "Number", "min": "0"},
+    {"key": "budget", "label": "Budget", "type": "Money", "currency": "KES", "scale": 2},
+    {"key": "notes", "label": "Notes", "type": "Long text"}
+  ]
+}

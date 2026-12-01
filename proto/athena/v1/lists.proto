@@ -19,7 +19,9 @@ service ListService {
   // GetList returns one list. Needs read on its Record Type.
   rpc GetList(GetListRequest) returns (GetListResponse);
   // ListLists returns the Record Type's lists, newest first, with keyset
-  // paging over the list id. Needs read on the Record Type.
+  // paging over the list id. Needs read on the Record Type. An empty
+  // record_type_key returns the lists of every Record Type the caller can
+  // read (the Desk sidebar).
   rpc ListLists(ListListsRequest) returns (ListListsResponse);
   // DeleteList removes a list (expected_revision must match). Needs build.
   rpc DeleteList(DeleteListRequest) returns (DeleteListResponse);
@@ -49,6 +51,8 @@ message SavedList {
   repeated string columns = 6;
   string owner = 7;
   int64 revision = 8;
+  // True shows the list as a count tile on the Home page.
+  bool show_on_home = 9;
 }
 
 message SaveListRequest {
@@ -59,6 +63,7 @@ message SaveListRequest {
   string condition_tree = 4;
   repeated string columns = 5;
   int64 expected_revision = 6;
+  bool show_on_home = 7;
 }
 
 message SaveListResponse {
@@ -96,6 +101,10 @@ message RunListRequest {
   string id = 1;
   int32 page_size = 2;
   string page_token = 3;
+  // Limits the result to Records that reach this Record of the Workspace's
+  // view scope type within 3 links (view scope, ADR-0036). Empty is the
+  // combined view. Types with no path to the scope type stay unfiltered.
+  string view_scope_record_id = 4;
 }
 
 message RunListResponse {

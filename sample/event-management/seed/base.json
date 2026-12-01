@@ -1,0 +1,1682 @@
+{
+ "records": [
+  {
+   "type": "dietary_requirement",
+   "ref": "none",
+   "values": {
+    "name": "No special requirement",
+    "description": "The guest has no dietary need.",
+    "needs_consent": false
+   }
+  },
+  {
+   "type": "dietary_requirement",
+   "ref": "vegetarian",
+   "values": {
+    "name": "Vegetarian",
+    "description": "No meat or fish.",
+    "needs_consent": true
+   }
+  },
+  {
+   "type": "dietary_requirement",
+   "ref": "vegan",
+   "values": {
+    "name": "Vegan",
+    "description": "No animal products.",
+    "needs_consent": true
+   }
+  },
+  {
+   "type": "dietary_requirement",
+   "ref": "halal",
+   "values": {
+    "name": "Halal",
+    "description": "Halal-certified meat only.",
+    "needs_consent": true
+   }
+  },
+  {
+   "type": "dietary_requirement",
+   "ref": "gluten_free",
+   "values": {
+    "name": "Gluten free",
+    "description": "No wheat, barley or rye.",
+    "needs_consent": true
+   }
+  },
+  {
+   "type": "dietary_requirement",
+   "ref": "nut_allergy",
+   "values": {
+    "name": "Nut allergy",
+    "description": "Allergic to nuts; avoid any dish that contains them.",
+    "needs_consent": true
+   }
+  },
+  {
+   "type": "dietary_requirement",
+   "ref": "lactose",
+   "values": {
+    "name": "Lactose intolerant",
+    "description": "No milk-based dishes.",
+    "needs_consent": true
+   }
+  },
+  {
+   "type": "dietary_requirement",
+   "ref": "shellfish",
+   "values": {
+    "name": "Shellfish allergy",
+    "description": "Allergic to shellfish; avoid any dish that contains them.",
+    "needs_consent": true
+   }
+  },
+  {
+   "type": "client",
+   "ref": "zuri",
+   "values": {
+    "name": "Zuri Tech Solutions Ltd",
+    "contact_person": "Wanjiru Kariuki",
+    "email": "events@zuritech.example.com",
+    "phone": "+254700100001",
+    "address": "4th Floor, Mara Towers, Westlands, Nairobi",
+    "tax_pin": "P051000001A"
+   }
+  },
+  {
+   "type": "client",
+   "ref": "kamau",
+   "values": {
+    "name": "Kamau and Wanjiru Wedding Committee",
+    "contact_person": "Joseph Kamau",
+    "email": "committee@kamauwedding.example.com",
+    "phone": "+254700100002",
+    "address": "Karen, Nairobi",
+    "tax_pin": ""
+   }
+  },
+  {
+   "type": "venue",
+   "ref": "riverside",
+   "values": {
+    "name": "Riverside Garden Pavilion",
+    "area": "Riverside, Nairobi",
+    "address": "Riverside Drive, Nairobi",
+    "capacity": "150",
+    "contact_phone": "+254700200001"
+   }
+  },
+  {
+   "type": "venue",
+   "ref": "karen_hills",
+   "values": {
+    "name": "Karen Hills Gardens",
+    "area": "Karen, Nairobi",
+    "address": "Karen Road, Nairobi",
+    "capacity": "120",
+    "contact_phone": "+254700200002"
+   }
+  },
+  {
+   "type": "venue",
+   "ref": "lavington",
+   "values": {
+    "name": "Lavington Glasshouse",
+    "area": "Lavington, Nairobi",
+    "address": "James Gichuru Road, Nairobi",
+    "capacity": "80",
+    "contact_phone": "+254700200003"
+   }
+  },
+  {
+   "type": "event",
+   "ref": "launch",
+   "values": {
+    "name": "Zuri Tech Product Launch",
+    "client": "@client:zuri",
+    "venue": "@venue:riverside",
+    "event_type": "corporate",
+    "status": "done",
+    "start_date": "2026-10-22",
+    "end_date": "2026-10-22",
+    "expected_guests": "70",
+    "budget": "900000.00",
+    "notes": "Evening launch with a product demo, dinner and a DJ set."
+   },
+   "children": {
+    "event_schedule_item": [
+     {
+      "start_time": "17:00",
+      "title": "Guest arrival and registration",
+      "details": "Welcome drinks on the lawn.",
+      "location": "Main entrance"
+     },
+     {
+      "start_time": "18:00",
+      "title": "Welcome and keynote",
+      "details": "Opening remarks and the product reveal.",
+      "location": "Pavilion hall"
+     },
+     {
+      "start_time": "18:45",
+      "title": "Product demonstrations",
+      "details": "Stations around the hall.",
+      "location": "Pavilion hall"
+     },
+     {
+      "start_time": "19:30",
+      "title": "Dinner is served",
+      "details": "Buffet dinner.",
+      "location": "Garden marquee"
+     },
+     {
+      "start_time": "21:00",
+      "title": "DJ set and networking",
+      "details": "Music until late.",
+      "location": "Pavilion hall"
+     },
+     {
+      "start_time": "23:00",
+      "title": "Close",
+      "details": "Guests depart; parking marshals on duty.",
+      "location": "Main entrance"
+     }
+    ]
+   }
+  },
+  {
+   "type": "event",
+   "ref": "wedding",
+   "values": {
+    "name": "Kamau and Wanjiru Wedding Reception",
+    "client": "@client:kamau",
+    "venue": "@venue:karen_hills",
+    "event_type": "social",
+    "status": "confirmed",
+    "start_date": "2026-12-12",
+    "end_date": "2026-12-12",
+    "expected_guests": "50",
+    "budget": "700000.00",
+    "notes": "Afternoon reception with a sit-down lunch, speeches and a live band."
+   },
+   "children": {
+    "event_schedule_item": [
+     {
+      "start_time": "12:00",
+      "title": "Guest arrival",
+      "details": "Ushers will seat you.",
+      "location": "Garden lawn"
+     },
+     {
+      "start_time": "13:00",
+      "title": "Bride and groom arrive",
+      "details": "Toasts follow.",
+      "location": "Garden lawn"
+     },
+     {
+      "start_time": "13:30",
+      "title": "Lunch is served",
+      "details": "Sit-down lunch.",
+      "location": "Main marquee"
+     },
+     {
+      "start_time": "15:00",
+      "title": "Speeches and cake",
+      "details": "",
+      "location": "Main marquee"
+     },
+     {
+      "start_time": "16:00",
+      "title": "Live band and dancing",
+      "details": "",
+      "location": "Main marquee"
+     },
+     {
+      "start_time": "19:00",
+      "title": "Send-off",
+      "details": "",
+      "location": "Garden lawn"
+     }
+    ]
+   }
+  },
+  {
+   "type": "supplier",
+   "ref": "fresh",
+   "values": {
+    "name": "Nairobi Fresh Produce Ltd",
+    "contact_person": "Peter Mwangi",
+    "email": "orders@nairobifresh.example.com",
+    "phone": "+254700300001",
+    "address": "Wakulima Market, Nairobi",
+    "tax_pin": "P051000101B"
+   }
+  },
+  {
+   "type": "supplier",
+   "ref": "dry",
+   "values": {
+    "name": "Unga Wholesale Traders",
+    "contact_person": "Fatuma Ali",
+    "email": "sales@ungawholesale.example.com",
+    "phone": "+254700300002",
+    "address": "Industrial Area, Nairobi",
+    "tax_pin": "P051000102C"
+   }
+  },
+  {
+   "type": "supplier",
+   "ref": "dairy",
+   "values": {
+    "name": "Rift Valley Dairy Co-op",
+    "contact_person": "Daniel Koech",
+    "email": "orders@riftdairy.example.com",
+    "phone": "+254700300003",
+    "address": "Naivasha Road, Nairobi",
+    "tax_pin": "P051000103D"
+   }
+  },
+  {
+   "type": "caterer",
+   "ref": "njeri",
+   "values": {
+    "name": "Mama Njeri's Kitchen",
+    "contact_person": "Njeri Gitau",
+    "email": "njeri@mamanjeris.example.com",
+    "phone": "+254700400001",
+    "specialty": "Kenyan buffets"
+   }
+  },
+  {
+   "type": "caterer",
+   "ref": "savannah",
+   "values": {
+    "name": "Savannah Feast Caterers",
+    "contact_person": "Hassan Abdi",
+    "email": "hello@savannahfeast.example.com",
+    "phone": "+254700400002",
+    "specialty": "Plated weddings"
+   }
+  },
+  {
+   "type": "vendor",
+   "ref": "dj_beats",
+   "values": {
+    "name": "DJ Mwangaza",
+    "category": "dj",
+    "contact_person": "Brian Otieno",
+    "email": "djbeats@vendors.example.com",
+    "phone": "+254700500001",
+    "rate_hint": "60000.00"
+   }
+  },
+  {
+   "type": "vendor",
+   "ref": "dj_vibes",
+   "values": {
+    "name": "DJ Pwani Vibes",
+    "category": "dj",
+    "contact_person": "Salim Juma",
+    "email": "djvibes@vendors.example.com",
+    "phone": "+254700500002",
+    "rate_hint": "55000.00"
+   }
+  },
+  {
+   "type": "vendor",
+   "ref": "mc_amani",
+   "values": {
+    "name": "Amani the MC",
+    "category": "mc",
+    "contact_person": "Amani Wekesa",
+    "email": "mcamani@vendors.example.com",
+    "phone": "+254700500003",
+    "rate_hint": "35000.00"
+   }
+  },
+  {
+   "type": "vendor",
+   "ref": "mc_zawadi",
+   "values": {
+    "name": "Zawadi Hosts",
+    "category": "mc",
+    "contact_person": "Zawadi Mutua",
+    "email": "mczawadi@vendors.example.com",
+    "phone": "+254700500004",
+    "rate_hint": "40000.00"
+   }
+  },
+  {
+   "type": "vendor",
+   "ref": "photo",
+   "values": {
+    "name": "Picha Moja Studio",
+    "category": "photographer",
+    "contact_person": "Kevin Rotich",
+    "email": "photo@vendors.example.com",
+    "phone": "+254700500005",
+    "rate_hint": "80000.00"
+   }
+  },
+  {
+   "type": "vendor",
+   "ref": "decor",
+   "values": {
+    "name": "Maua Decor",
+    "category": "decorator",
+    "contact_person": "Atieno Owino",
+    "email": "decor@vendors.example.com",
+    "phone": "+254700500006",
+    "rate_hint": "120000.00"
+   }
+  },
+  {
+   "type": "vendor",
+   "ref": "sound",
+   "values": {
+    "name": "Sauti Kubwa Audio",
+    "category": "sound",
+    "contact_person": "Ibrahim Salim",
+    "email": "sound@vendors.example.com",
+    "phone": "+254700500007",
+    "rate_hint": "70000.00"
+   }
+  },
+  {
+   "type": "vendor",
+   "ref": "band",
+   "values": {
+    "name": "Safari Strings Band",
+    "category": "other",
+    "contact_person": "Chebet Langat",
+    "email": "band@vendors.example.com",
+    "phone": "+254700500008",
+    "rate_hint": "90000.00"
+   }
+  },
+  {
+   "type": "ingredient",
+   "ref": "rice",
+   "values": {
+    "name": "Basmati rice",
+    "supplier": "@supplier:dry",
+    "stock_unit": "kg",
+    "perishable": false
+   }
+  },
+  {
+   "type": "ingredient",
+   "ref": "beef",
+   "values": {
+    "name": "Beef",
+    "supplier": "@supplier:fresh",
+    "stock_unit": "kg",
+    "perishable": true,
+    "shelf_life_days": "3"
+   }
+  },
+  {
+   "type": "ingredient",
+   "ref": "chicken",
+   "values": {
+    "name": "Chicken",
+    "supplier": "@supplier:fresh",
+    "stock_unit": "kg",
+    "perishable": true,
+    "shelf_life_days": "3"
+   }
+  },
+  {
+   "type": "ingredient",
+   "ref": "tilapia",
+   "values": {
+    "name": "Tilapia fillet",
+    "supplier": "@supplier:fresh",
+    "stock_unit": "kg",
+    "perishable": true,
+    "shelf_life_days": "2"
+   }
+  },
+  {
+   "type": "ingredient",
+   "ref": "potatoes",
+   "values": {
+    "name": "Potatoes",
+    "supplier": "@supplier:fresh",
+    "stock_unit": "kg",
+    "perishable": false
+   }
+  },
+  {
+   "type": "ingredient",
+   "ref": "tomatoes",
+   "values": {
+    "name": "Tomatoes",
+    "supplier": "@supplier:fresh",
+    "stock_unit": "kg",
+    "perishable": true,
+    "shelf_life_days": "5"
+   }
+  },
+  {
+   "type": "ingredient",
+   "ref": "onions",
+   "values": {
+    "name": "Onions",
+    "supplier": "@supplier:fresh",
+    "stock_unit": "kg",
+    "perishable": false
+   }
+  },
+  {
+   "type": "ingredient",
+   "ref": "kale",
+   "values": {
+    "name": "Sukuma wiki (kale)",
+    "supplier": "@supplier:fresh",
+    "stock_unit": "kg",
+    "perishable": true,
+    "shelf_life_days": "4"
+   }
+  },
+  {
+   "type": "ingredient",
+   "ref": "flour",
+   "values": {
+    "name": "Wheat flour",
+    "supplier": "@supplier:dry",
+    "stock_unit": "kg",
+    "perishable": false
+   }
+  },
+  {
+   "type": "ingredient",
+   "ref": "oil",
+   "values": {
+    "name": "Cooking oil",
+    "supplier": "@supplier:dry",
+    "stock_unit": "l",
+    "perishable": false
+   }
+  },
+  {
+   "type": "ingredient",
+   "ref": "milk",
+   "values": {
+    "name": "Fresh milk",
+    "supplier": "@supplier:dairy",
+    "stock_unit": "l",
+    "perishable": true,
+    "shelf_life_days": "5"
+   }
+  },
+  {
+   "type": "ingredient",
+   "ref": "eggs",
+   "values": {
+    "name": "Eggs",
+    "supplier": "@supplier:fresh",
+    "stock_unit": "each",
+    "perishable": true,
+    "shelf_life_days": "14"
+   }
+  },
+  {
+   "type": "ingredient",
+   "ref": "cashews",
+   "values": {
+    "name": "Cashew nuts",
+    "supplier": "@supplier:dry",
+    "stock_unit": "kg",
+    "perishable": false
+   }
+  },
+  {
+   "type": "dish",
+   "ref": "pilau",
+   "values": {
+    "name": "Beef pilau",
+    "description": "Spiced rice with beef.",
+    "price_per_serving": "850.00"
+   },
+   "children": {
+    "recipe_line": [
+     {
+      "ingredient": "@ingredient:rice",
+      "quantity_per_serving": "0.120",
+      "unit": "kg"
+     },
+     {
+      "ingredient": "@ingredient:beef",
+      "quantity_per_serving": "0.100",
+      "unit": "kg"
+     },
+     {
+      "ingredient": "@ingredient:onions",
+      "quantity_per_serving": "0.030",
+      "unit": "kg"
+     },
+     {
+      "ingredient": "@ingredient:oil",
+      "quantity_per_serving": "0.010",
+      "unit": "l"
+     }
+    ]
+   }
+  },
+  {
+   "type": "dish",
+   "ref": "roast_chicken",
+   "values": {
+    "name": "Roast chicken and potatoes",
+    "description": "Quarter chicken with roast potatoes.",
+    "price_per_serving": "1100.00"
+   },
+   "children": {
+    "recipe_line": [
+     {
+      "ingredient": "@ingredient:chicken",
+      "quantity_per_serving": "0.250",
+      "unit": "kg"
+     },
+     {
+      "ingredient": "@ingredient:potatoes",
+      "quantity_per_serving": "0.150",
+      "unit": "kg"
+     },
+     {
+      "ingredient": "@ingredient:oil",
+      "quantity_per_serving": "0.010",
+      "unit": "l"
+     }
+    ]
+   }
+  },
+  {
+   "type": "dish",
+   "ref": "tilapia",
+   "values": {
+    "name": "Grilled tilapia",
+    "description": "Whole fillet with a tomato sauce.",
+    "price_per_serving": "1200.00"
+   },
+   "children": {
+    "recipe_line": [
+     {
+      "ingredient": "@ingredient:tilapia",
+      "quantity_per_serving": "0.200",
+      "unit": "kg"
+     },
+     {
+      "ingredient": "@ingredient:tomatoes",
+      "quantity_per_serving": "0.050",
+      "unit": "kg"
+     },
+     {
+      "ingredient": "@ingredient:oil",
+      "quantity_per_serving": "0.010",
+      "unit": "l"
+     }
+    ]
+   }
+  },
+  {
+   "type": "dish",
+   "ref": "cashew_tilapia",
+   "values": {
+    "name": "Cashew-crusted tilapia",
+    "description": "Fillet in a cashew crust.",
+    "price_per_serving": "1350.00",
+    "allergen": "@dietary_requirement:nut_allergy"
+   },
+   "children": {
+    "recipe_line": [
+     {
+      "ingredient": "@ingredient:tilapia",
+      "quantity_per_serving": "0.200",
+      "unit": "kg"
+     },
+     {
+      "ingredient": "@ingredient:cashews",
+      "quantity_per_serving": "0.030",
+      "unit": "kg"
+     },
+     {
+      "ingredient": "@ingredient:oil",
+      "quantity_per_serving": "0.010",
+      "unit": "l"
+     }
+    ]
+   }
+  },
+  {
+   "type": "dish",
+   "ref": "sukuma",
+   "values": {
+    "name": "Sukuma wiki",
+    "description": "Sauteed kale with tomatoes.",
+    "price_per_serving": "300.00"
+   },
+   "children": {
+    "recipe_line": [
+     {
+      "ingredient": "@ingredient:kale",
+      "quantity_per_serving": "0.100",
+      "unit": "kg"
+     },
+     {
+      "ingredient": "@ingredient:tomatoes",
+      "quantity_per_serving": "0.030",
+      "unit": "kg"
+     },
+     {
+      "ingredient": "@ingredient:onions",
+      "quantity_per_serving": "0.020",
+      "unit": "kg"
+     }
+    ]
+   }
+  },
+  {
+   "type": "dish",
+   "ref": "chapati",
+   "values": {
+    "name": "Chapati",
+    "description": "Soft layered flatbread.",
+    "price_per_serving": "200.00"
+   },
+   "children": {
+    "recipe_line": [
+     {
+      "ingredient": "@ingredient:flour",
+      "quantity_per_serving": "0.080",
+      "unit": "kg"
+     },
+     {
+      "ingredient": "@ingredient:oil",
+      "quantity_per_serving": "0.015",
+      "unit": "l"
+     }
+    ]
+   }
+  },
+  {
+   "type": "dish",
+   "ref": "mandazi",
+   "values": {
+    "name": "Mandazi",
+    "description": "Sweet fried dough made with milk and eggs.",
+    "price_per_serving": "250.00",
+    "allergen": "@dietary_requirement:lactose"
+   },
+   "children": {
+    "recipe_line": [
+     {
+      "ingredient": "@ingredient:flour",
+      "quantity_per_serving": "0.060",
+      "unit": "kg"
+     },
+     {
+      "ingredient": "@ingredient:milk",
+      "quantity_per_serving": "0.050",
+      "unit": "l"
+     },
+     {
+      "ingredient": "@ingredient:eggs",
+      "quantity_per_serving": "1.000",
+      "unit": "each"
+     }
+    ]
+   }
+  },
+  {
+   "type": "dish",
+   "ref": "veg_curry",
+   "values": {
+    "name": "Vegetable curry",
+    "description": "Potato and tomato curry.",
+    "price_per_serving": "700.00"
+   },
+   "children": {
+    "recipe_line": [
+     {
+      "ingredient": "@ingredient:potatoes",
+      "quantity_per_serving": "0.150",
+      "unit": "kg"
+     },
+     {
+      "ingredient": "@ingredient:tomatoes",
+      "quantity_per_serving": "0.080",
+      "unit": "kg"
+     },
+     {
+      "ingredient": "@ingredient:onions",
+      "quantity_per_serving": "0.040",
+      "unit": "kg"
+     },
+     {
+      "ingredient": "@ingredient:oil",
+      "quantity_per_serving": "0.010",
+      "unit": "l"
+     }
+    ]
+   }
+  },
+  {
+   "type": "menu",
+   "ref": "launch_menu",
+   "values": {
+    "title": "Product launch buffet",
+    "event": "@event:launch",
+    "caterer": "@caterer:njeri",
+    "servings": "70",
+    "notes": "Buffet for the launch dinner."
+   },
+   "children": {
+    "menu_line": [
+     {
+      "dish": "@dish:pilau",
+      "note": ""
+     },
+     {
+      "dish": "@dish:roast_chicken",
+      "note": ""
+     },
+     {
+      "dish": "@dish:sukuma",
+      "note": ""
+     },
+     {
+      "dish": "@dish:chapati",
+      "note": ""
+     },
+     {
+      "dish": "@dish:veg_curry",
+      "note": ""
+     }
+    ]
+   }
+  },
+  {
+   "type": "menu",
+   "ref": "wedding_menu",
+   "values": {
+    "title": "Wedding sit-down lunch",
+    "event": "@event:wedding",
+    "caterer": "@caterer:savannah",
+    "servings": "50",
+    "notes": "Plated lunch with a nut-free option."
+   },
+   "children": {
+    "menu_line": [
+     {
+      "dish": "@dish:pilau",
+      "note": ""
+     },
+     {
+      "dish": "@dish:tilapia",
+      "note": ""
+     },
+     {
+      "dish": "@dish:cashew_tilapia",
+      "note": ""
+     },
+     {
+      "dish": "@dish:sukuma",
+      "note": ""
+     },
+     {
+      "dish": "@dish:mandazi",
+      "note": ""
+     }
+    ]
+   }
+  },
+  {
+   "type": "rental_item",
+   "ref": "chairs",
+   "values": {
+    "name": "Banquet chairs",
+    "vendor": "@vendor:decor",
+    "daily_rate": "150.00",
+    "stock_total": "200",
+    "unit": "each",
+    "description": "Padded banquet chairs."
+   }
+  },
+  {
+   "type": "rental_item",
+   "ref": "tables",
+   "values": {
+    "name": "Round tables (10 seats)",
+    "vendor": "@vendor:decor",
+    "daily_rate": "800.00",
+    "stock_total": "30",
+    "unit": "each",
+    "description": "Round tables with white linen."
+   }
+  },
+  {
+   "type": "rental_item",
+   "ref": "marquee",
+   "values": {
+    "name": "Garden marquee 10m x 20m",
+    "vendor": "@vendor:decor",
+    "daily_rate": "45000.00",
+    "stock_total": "2",
+    "unit": "each",
+    "description": "Waterproof marquee."
+   }
+  },
+  {
+   "type": "rental_item",
+   "ref": "pa",
+   "values": {
+    "name": "PA system",
+    "vendor": "@vendor:sound",
+    "daily_rate": "25000.00",
+    "stock_total": "3",
+    "unit": "each",
+    "description": "Speakers, mixer and two microphones."
+   }
+  },
+  {
+   "type": "rental_item",
+   "ref": "lights",
+   "values": {
+    "name": "Stage lighting set",
+    "vendor": "@vendor:sound",
+    "daily_rate": "18000.00",
+    "stock_total": "2",
+    "unit": "each",
+    "description": "LED stage lighting."
+   }
+  },
+  {
+   "type": "rental_item",
+   "ref": "generator",
+   "values": {
+    "name": "Standby generator 20kVA",
+    "vendor": "@vendor:sound",
+    "daily_rate": "12000.00",
+    "stock_total": "2",
+    "unit": "each",
+    "description": "Silent standby generator."
+   }
+  },
+  {
+   "type": "rental_booking",
+   "ref": "rb1",
+   "values": {
+    "rental_item": "@rental_item:chairs",
+    "event": "@event:launch",
+    "quantity": "80",
+    "booked_from": "2026-10-21",
+    "booked_to": "2026-10-23",
+    "total_amount": "36000.00",
+    "status": "returned"
+   }
+  },
+  {
+   "type": "rental_booking",
+   "ref": "rb2",
+   "values": {
+    "rental_item": "@rental_item:tables",
+    "event": "@event:launch",
+    "quantity": "8",
+    "booked_from": "2026-10-21",
+    "booked_to": "2026-10-23",
+    "total_amount": "12800.00",
+    "status": "returned"
+   }
+  },
+  {
+   "type": "rental_booking",
+   "ref": "rb3",
+   "values": {
+    "rental_item": "@rental_item:pa",
+    "event": "@event:launch",
+    "quantity": "2",
+    "booked_from": "2026-10-22",
+    "booked_to": "2026-10-22",
+    "total_amount": "50000.00",
+    "status": "returned"
+   }
+  },
+  {
+   "type": "rental_booking",
+   "ref": "rb4",
+   "values": {
+    "rental_item": "@rental_item:marquee",
+    "event": "@event:wedding",
+    "quantity": "1",
+    "booked_from": "2026-12-11",
+    "booked_to": "2026-12-13",
+    "total_amount": "135000.00",
+    "status": "confirmed"
+   }
+  },
+  {
+   "type": "rental_booking",
+   "ref": "rb5",
+   "values": {
+    "rental_item": "@rental_item:chairs",
+    "event": "@event:wedding",
+    "quantity": "60",
+    "booked_from": "2026-12-11",
+    "booked_to": "2026-12-13",
+    "total_amount": "27000.00",
+    "status": "confirmed"
+   }
+  },
+  {
+   "type": "rental_booking",
+   "ref": "rb6",
+   "values": {
+    "rental_item": "@rental_item:generator",
+    "event": "@event:wedding",
+    "quantity": "1",
+    "booked_from": "2026-12-12",
+    "booked_to": "2026-12-12",
+    "total_amount": "12000.00",
+    "status": "confirmed"
+   }
+  },
+  {
+   "type": "vendor_booking",
+   "ref": "vb1",
+   "values": {
+    "vendor": "@vendor:dj_beats",
+    "event": "@event:launch",
+    "role": "DJ",
+    "fee": "60000.00",
+    "booked_on": "2026-09-20",
+    "status": "done",
+    "notes": ""
+   }
+  },
+  {
+   "type": "vendor_booking",
+   "ref": "vb2",
+   "values": {
+    "vendor": "@vendor:mc_amani",
+    "event": "@event:launch",
+    "role": "MC",
+    "fee": "35000.00",
+    "booked_on": "2026-09-20",
+    "status": "done",
+    "notes": ""
+   }
+  },
+  {
+   "type": "vendor_booking",
+   "ref": "vb3",
+   "values": {
+    "vendor": "@vendor:photo",
+    "event": "@event:launch",
+    "role": "Photographer",
+    "fee": "80000.00",
+    "booked_on": "2026-09-22",
+    "status": "done",
+    "notes": ""
+   }
+  },
+  {
+   "type": "vendor_booking",
+   "ref": "vb4",
+   "values": {
+    "vendor": "@vendor:dj_vibes",
+    "event": "@event:wedding",
+    "role": "DJ",
+    "fee": "55000.00",
+    "booked_on": "2026-10-25",
+    "status": "confirmed",
+    "notes": ""
+   }
+  },
+  {
+   "type": "vendor_booking",
+   "ref": "vb5",
+   "values": {
+    "vendor": "@vendor:mc_zawadi",
+    "event": "@event:wedding",
+    "role": "MC",
+    "fee": "40000.00",
+    "booked_on": "2026-10-25",
+    "status": "confirmed",
+    "notes": ""
+   }
+  },
+  {
+   "type": "vendor_booking",
+   "ref": "vb6",
+   "values": {
+    "vendor": "@vendor:band",
+    "event": "@event:wedding",
+    "role": "Live band",
+    "fee": "90000.00",
+    "booked_on": "2026-10-28",
+    "status": "confirmed",
+    "notes": ""
+   }
+  },
+  {
+   "type": "vendor_booking",
+   "ref": "vb7",
+   "values": {
+    "vendor": "@vendor:decor",
+    "event": "@event:wedding",
+    "role": "Decorator",
+    "fee": "120000.00",
+    "booked_on": "2026-10-28",
+    "status": "confirmed",
+    "notes": ""
+   }
+  },
+  {
+   "type": "purchase_order",
+   "ref": "po1",
+   "values": {
+    "supplier": "@supplier:fresh",
+    "order_date": "2026-10-10",
+    "expected_on": "2026-10-14",
+    "notes": "Launch dinner ingredients."
+   },
+   "children": {
+    "purchase_order_line": [
+     {
+      "ingredient": "@ingredient:rice",
+      "quantity": "12.000",
+      "unit": "kg",
+      "unit_price": "210.00",
+      "amount": "2520.00"
+     },
+     {
+      "ingredient": "@ingredient:beef",
+      "quantity": "9.000",
+      "unit": "kg",
+      "unit_price": "780.00",
+      "amount": "7020.00"
+     },
+     {
+      "ingredient": "@ingredient:chicken",
+      "quantity": "20.000",
+      "unit": "kg",
+      "unit_price": "520.00",
+      "amount": "10400.00"
+     },
+     {
+      "ingredient": "@ingredient:potatoes",
+      "quantity": "25.000",
+      "unit": "kg",
+      "unit_price": "80.00",
+      "amount": "2000.00"
+     },
+     {
+      "ingredient": "@ingredient:tomatoes",
+      "quantity": "10.000",
+      "unit": "kg",
+      "unit_price": "90.00",
+      "amount": "900.00"
+     },
+     {
+      "ingredient": "@ingredient:onions",
+      "quantity": "7.000",
+      "unit": "kg",
+      "unit_price": "70.00",
+      "amount": "490.00"
+     },
+     {
+      "ingredient": "@ingredient:kale",
+      "quantity": "8.000",
+      "unit": "kg",
+      "unit_price": "60.00",
+      "amount": "480.00"
+     },
+     {
+      "ingredient": "@ingredient:flour",
+      "quantity": "10.000",
+      "unit": "kg",
+      "unit_price": "130.00",
+      "amount": "1300.00"
+     },
+     {
+      "ingredient": "@ingredient:oil",
+      "quantity": "4.000",
+      "unit": "l",
+      "unit_price": "320.00",
+      "amount": "1280.00"
+     }
+    ]
+   },
+   "submit": true
+  },
+  {
+   "type": "purchase_order",
+   "ref": "po2",
+   "values": {
+    "supplier": "@supplier:fresh",
+    "order_date": "2026-11-25",
+    "expected_on": "2026-11-27",
+    "notes": "Wedding lunch ingredients."
+   },
+   "children": {
+    "purchase_order_line": [
+     {
+      "ingredient": "@ingredient:rice",
+      "quantity": "3.000",
+      "unit": "kg",
+      "unit_price": "215.00",
+      "amount": "645.00"
+     },
+     {
+      "ingredient": "@ingredient:beef",
+      "quantity": "3.000",
+      "unit": "kg",
+      "unit_price": "780.00",
+      "amount": "2340.00"
+     },
+     {
+      "ingredient": "@ingredient:onions",
+      "quantity": "2.000",
+      "unit": "kg",
+      "unit_price": "70.00",
+      "amount": "140.00"
+     },
+     {
+      "ingredient": "@ingredient:oil",
+      "quantity": "1.000",
+      "unit": "l",
+      "unit_price": "320.00",
+      "amount": "320.00"
+     },
+     {
+      "ingredient": "@ingredient:tilapia",
+      "quantity": "20.000",
+      "unit": "kg",
+      "unit_price": "700.00",
+      "amount": "14000.00"
+     },
+     {
+      "ingredient": "@ingredient:tomatoes",
+      "quantity": "2.000",
+      "unit": "kg",
+      "unit_price": "95.00",
+      "amount": "190.00"
+     },
+     {
+      "ingredient": "@ingredient:cashews",
+      "quantity": "1.500",
+      "unit": "kg",
+      "unit_price": "1400.00",
+      "amount": "2100.00"
+     },
+     {
+      "ingredient": "@ingredient:kale",
+      "quantity": "4.000",
+      "unit": "kg",
+      "unit_price": "60.00",
+      "amount": "240.00"
+     },
+     {
+      "ingredient": "@ingredient:milk",
+      "quantity": "2.500",
+      "unit": "l",
+      "unit_price": "75.00",
+      "amount": "187.50"
+     },
+     {
+      "ingredient": "@ingredient:eggs",
+      "quantity": "50.000",
+      "unit": "each",
+      "unit_price": "18.00",
+      "amount": "900.00"
+     }
+    ]
+   },
+   "submit": true
+  },
+  {
+   "type": "goods_receipt",
+   "ref": "gr1",
+   "values": {
+    "purchase_order": "@purchase_order:po1",
+    "supplier": "@supplier:fresh",
+    "received_on": "2026-10-14",
+    "received_by": "Kitchen storekeeper"
+   },
+   "children": {
+    "goods_receipt_line": [
+     {
+      "ingredient": "@ingredient:rice",
+      "quantity": "12.000",
+      "unit": "kg",
+      "unit_cost": "210.00"
+     },
+     {
+      "ingredient": "@ingredient:beef",
+      "quantity": "9.000",
+      "unit": "kg",
+      "unit_cost": "780.00"
+     },
+     {
+      "ingredient": "@ingredient:chicken",
+      "quantity": "20.000",
+      "unit": "kg",
+      "unit_cost": "520.00"
+     },
+     {
+      "ingredient": "@ingredient:potatoes",
+      "quantity": "25.000",
+      "unit": "kg",
+      "unit_cost": "80.00"
+     },
+     {
+      "ingredient": "@ingredient:tomatoes",
+      "quantity": "10.000",
+      "unit": "kg",
+      "unit_cost": "90.00"
+     },
+     {
+      "ingredient": "@ingredient:onions",
+      "quantity": "7.000",
+      "unit": "kg",
+      "unit_cost": "70.00"
+     },
+     {
+      "ingredient": "@ingredient:kale",
+      "quantity": "8.000",
+      "unit": "kg",
+      "unit_cost": "60.00"
+     },
+     {
+      "ingredient": "@ingredient:flour",
+      "quantity": "10.000",
+      "unit": "kg",
+      "unit_cost": "130.00"
+     },
+     {
+      "ingredient": "@ingredient:oil",
+      "quantity": "4.000",
+      "unit": "l",
+      "unit_cost": "320.00"
+     }
+    ]
+   },
+   "submit": true
+  },
+  {
+   "type": "goods_receipt",
+   "ref": "gr2",
+   "values": {
+    "purchase_order": "@purchase_order:po2",
+    "supplier": "@supplier:fresh",
+    "received_on": "2026-11-27",
+    "received_by": "Kitchen storekeeper"
+   },
+   "children": {
+    "goods_receipt_line": [
+     {
+      "ingredient": "@ingredient:rice",
+      "quantity": "3.000",
+      "unit": "kg",
+      "unit_cost": "215.00"
+     },
+     {
+      "ingredient": "@ingredient:beef",
+      "quantity": "2.000",
+      "unit": "kg",
+      "unit_cost": "780.00"
+     },
+     {
+      "ingredient": "@ingredient:onions",
+      "quantity": "2.000",
+      "unit": "kg",
+      "unit_cost": "70.00"
+     },
+     {
+      "ingredient": "@ingredient:oil",
+      "quantity": "1.000",
+      "unit": "l",
+      "unit_cost": "320.00"
+     },
+     {
+      "ingredient": "@ingredient:tilapia",
+      "quantity": "14.000",
+      "unit": "kg",
+      "unit_cost": "700.00"
+     },
+     {
+      "ingredient": "@ingredient:tomatoes",
+      "quantity": "2.000",
+      "unit": "kg",
+      "unit_cost": "95.00"
+     },
+     {
+      "ingredient": "@ingredient:cashews",
+      "quantity": "1.500",
+      "unit": "kg",
+      "unit_cost": "1400.00"
+     },
+     {
+      "ingredient": "@ingredient:kale",
+      "quantity": "4.000",
+      "unit": "kg",
+      "unit_cost": "60.00"
+     },
+     {
+      "ingredient": "@ingredient:milk",
+      "quantity": "2.500",
+      "unit": "l",
+      "unit_cost": "75.00"
+     },
+     {
+      "ingredient": "@ingredient:eggs",
+      "quantity": "50.000",
+      "unit": "each",
+      "unit_cost": "18.00"
+     }
+    ]
+   },
+   "submit": true
+  },
+  {
+   "type": "stock_issue",
+   "ref": "si1",
+   "values": {
+    "event": "@event:launch",
+    "menu": "@menu:launch_menu",
+    "issued_on": "2026-10-21",
+    "issued_by": "Mama Njeri's Kitchen"
+   },
+   "children": {
+    "stock_issue_line": [
+     {
+      "ingredient": "@ingredient:rice",
+      "quantity": "8.400",
+      "unit": "kg"
+     },
+     {
+      "ingredient": "@ingredient:beef",
+      "quantity": "7.000",
+      "unit": "kg"
+     },
+     {
+      "ingredient": "@ingredient:chicken",
+      "quantity": "17.500",
+      "unit": "kg"
+     },
+     {
+      "ingredient": "@ingredient:potatoes",
+      "quantity": "21.000",
+      "unit": "kg"
+     },
+     {
+      "ingredient": "@ingredient:tomatoes",
+      "quantity": "7.700",
+      "unit": "kg"
+     },
+     {
+      "ingredient": "@ingredient:onions",
+      "quantity": "6.300",
+      "unit": "kg"
+     },
+     {
+      "ingredient": "@ingredient:kale",
+      "quantity": "7.000",
+      "unit": "kg"
+     },
+     {
+      "ingredient": "@ingredient:flour",
+      "quantity": "5.600",
+      "unit": "kg"
+     },
+     {
+      "ingredient": "@ingredient:oil",
+      "quantity": "3.150",
+      "unit": "l"
+     }
+    ]
+   },
+   "submit": true
+  },
+  {
+   "type": "purchase_invoice",
+   "ref": "pi1",
+   "values": {
+    "supplier": "@supplier:fresh",
+    "purchase_order": "@purchase_order:po1",
+    "issue_date": "2026-10-16",
+    "due_date": "2026-11-15",
+    "supplier_ref": "NFP-4471"
+   },
+   "children": {
+    "purchase_invoice_line": [
+     {
+      "description": "Launch dinner dry goods",
+      "quantity": "1",
+      "unit_price": "5100.00",
+      "vat_category": "standard"
+     },
+     {
+      "description": "Launch dinner fresh produce",
+      "quantity": "1",
+      "unit_price": "21290.00",
+      "vat_category": "zero_rated"
+     }
+    ]
+   },
+   "submit": true
+  },
+  {
+   "type": "purchase_invoice",
+   "ref": "pi2",
+   "values": {
+    "supplier": "@supplier:fresh",
+    "purchase_order": "@purchase_order:po2",
+    "issue_date": "2026-11-28",
+    "due_date": "2026-12-28",
+    "supplier_ref": "NFP-5120"
+   },
+   "children": {
+    "purchase_invoice_line": [
+     {
+      "description": "Wedding lunch dry goods received",
+      "quantity": "1",
+      "unit_price": "3065.00",
+      "vat_category": "standard"
+     },
+     {
+      "description": "Wedding lunch fresh produce received",
+      "quantity": "1",
+      "unit_price": "13017.50",
+      "vat_category": "zero_rated"
+     }
+    ]
+   },
+   "submit": true
+  },
+  {
+   "type": "sales_invoice",
+   "ref": "inv_launch_1",
+   "values": {
+    "client": "@client:zuri",
+    "event": "@event:launch",
+    "issue_date": "2026-09-15",
+    "due_date": "2026-09-30",
+    "notes": "Deposit for the launch."
+   },
+   "children": {
+    "sales_invoice_line": [
+     {
+      "description": "Event management fee",
+      "quantity": "1",
+      "unit_price": "250000.00",
+      "vat_category": "standard"
+     },
+     {
+      "description": "Sound and staging rental",
+      "quantity": "1",
+      "unit_price": "120000.00",
+      "vat_category": "standard"
+     }
+    ]
+   },
+   "submit": true
+  },
+  {
+   "type": "sales_invoice",
+   "ref": "inv_launch_2",
+   "values": {
+    "client": "@client:zuri",
+    "event": "@event:launch",
+    "issue_date": "2026-10-23",
+    "due_date": "2026-11-22",
+    "notes": "Balance for the launch."
+   },
+   "children": {
+    "sales_invoice_line": [
+     {
+      "description": "Catering for 70 guests",
+      "quantity": "70",
+      "unit_price": "3500.00",
+      "vat_category": "standard"
+     },
+     {
+      "description": "Guest transport",
+      "quantity": "1",
+      "unit_price": "20000.00",
+      "vat_category": "exempt"
+     }
+    ]
+   },
+   "submit": true
+  },
+  {
+   "type": "sales_invoice",
+   "ref": "inv_wedding_1",
+   "values": {
+    "client": "@client:kamau",
+    "event": "@event:wedding",
+    "issue_date": "2026-10-30",
+    "due_date": "2026-11-14",
+    "notes": "Planning deposit for the wedding."
+   },
+   "children": {
+    "sales_invoice_line": [
+     {
+      "description": "Wedding planning deposit",
+      "quantity": "1",
+      "unit_price": "200000.00",
+      "vat_category": "standard"
+     }
+    ]
+   },
+   "submit": true
+  },
+  {
+   "type": "sales_invoice",
+   "ref": "inv_wedding_2",
+   "values": {
+    "client": "@client:kamau",
+    "event": "@event:wedding",
+    "issue_date": "2026-11-27",
+    "due_date": "2026-12-10",
+    "notes": "Catering and entertainment for the wedding."
+   },
+   "children": {
+    "sales_invoice_line": [
+     {
+      "description": "Catering for 50 guests",
+      "quantity": "50",
+      "unit_price": "4200.00",
+      "vat_category": "standard"
+     },
+     {
+      "description": "DJ and MC",
+      "quantity": "1",
+      "unit_price": "85000.00",
+      "vat_category": "standard"
+     }
+    ]
+   },
+   "submit": true
+  },
+  {
+   "type": "payment",
+   "ref": "pay1",
+   "values": {
+    "direction": "received",
+    "method": "bank",
+    "amount": "429200.00",
+    "paid_on": "2026-09-28",
+    "client": "@client:zuri",
+    "sales_invoice": "@sales_invoice:inv_launch_1",
+    "reference": "RTGS-220981",
+    "notes": "Launch deposit paid in full."
+   },
+   "submit": true
+  },
+  {
+   "type": "payment",
+   "ref": "pay2",
+   "values": {
+    "direction": "received",
+    "method": "m_pesa",
+    "amount": "150000.00",
+    "paid_on": "2026-11-05",
+    "client": "@client:zuri",
+    "sales_invoice": "@sales_invoice:inv_launch_2",
+    "reference": "QKL7H2X9TA",
+    "notes": "Part payment of the launch balance."
+   },
+   "submit": true
+  },
+  {
+   "type": "payment",
+   "ref": "pay3",
+   "values": {
+    "direction": "received",
+    "method": "bank",
+    "amount": "232000.00",
+    "paid_on": "2026-11-12",
+    "client": "@client:kamau",
+    "sales_invoice": "@sales_invoice:inv_wedding_1",
+    "reference": "RTGS-221377",
+    "notes": "Wedding planning deposit paid in full."
+   },
+   "submit": true
+  },
+  {
+   "type": "payment",
+   "ref": "pay4",
+   "values": {
+    "direction": "received",
+    "method": "cash",
+    "amount": "100000.00",
+    "paid_on": "2026-11-28",
+    "client": "@client:kamau",
+    "sales_invoice": "@sales_invoice:inv_wedding_2",
+    "reference": "CASH-0007",
+    "notes": "Cash part payment at the office."
+   },
+   "submit": true
+  },
+  {
+   "type": "payment",
+   "ref": "pay5",
+   "values": {
+    "direction": "paid",
+    "method": "bank",
+    "amount": "27206.00",
+    "paid_on": "2026-11-10",
+    "supplier": "@supplier:fresh",
+    "purchase_invoice": "@purchase_invoice:pi1",
+    "reference": "RTGS-221100",
+    "notes": "Paid the launch produce invoice."
+   },
+   "submit": true
+  }
+ ]
+}

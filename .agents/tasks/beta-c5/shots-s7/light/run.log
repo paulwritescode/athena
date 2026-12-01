@@ -1,0 +1,124 @@
+ports: server 3052, cdp 3771
+shots: /tmp/c5s7-light
+db: test_athena_c5_settle
+build: make build
+ok   make build
+ok   throwaway database created
+ok   root reset issued (challenge captured, never printed)
+ok   server healthy
+ok   chrome up
+ok   sign-in page
+ok   challenge form
+ok   reset purpose picked
+ok   login to complete
+ok   signed in as administrator through the reset challenge
+ok   page for theme set
+ok   theme light applied
+ok   desk ready for the script
+ok   settle button at 375
+shot /tmp/c5s7-light/receipt-375.png
+ok   company prefilled at 375
+ok   prefill finished at 375
+ok   control account prefilled
+ok   currency prefilled
+ok   payment amount prefilled with 70
+ok   side sentence
+ok   no builder words in the settle sheet
+ok   read-only payment summary
+ok   option Njoroge Traders
+ok   two open invoices at 375
+ok   glossary words
+shot /tmp/c5s7-light/sheet-items-375.png
+ok   proportional split 42,28
+ok   explicit then proportional 50,20
+shot /tmp/c5s7-light/sheet-split-375.png
+ok   toolbar Settle at 375
+ok   receipt rows at 375
+shot /tmp/c5s7-light/toolbar-375.png
+ok   standalone sheet at 375
+shot /tmp/c5s7-light/standalone-375.png
+ok   customer rows at 375
+ok   no Settle toolbar button on a non-document type
+ok   no page errors
+ok   settle button at 768
+shot /tmp/c5s7-light/receipt-768.png
+ok   company prefilled at 768
+ok   prefill finished at 768
+ok   control account prefilled
+ok   currency prefilled
+ok   payment amount prefilled with 70
+ok   side sentence
+ok   no builder words in the settle sheet
+ok   read-only payment summary
+ok   option Njoroge Traders
+ok   two open invoices at 768
+ok   glossary words
+shot /tmp/c5s7-light/sheet-items-768.png
+ok   proportional split 42,28
+ok   explicit then proportional 50,20
+shot /tmp/c5s7-light/sheet-split-768.png
+ok   toolbar Settle at 768
+ok   receipt rows at 768
+shot /tmp/c5s7-light/toolbar-768.png
+ok   standalone sheet at 768
+shot /tmp/c5s7-light/standalone-768.png
+ok   customer rows at 768
+ok   no Settle toolbar button on a non-document type
+ok   no page errors
+ok   settle button at 1280
+shot /tmp/c5s7-light/receipt-1280.png
+ok   company prefilled at 1280
+ok   prefill finished at 1280
+ok   control account prefilled
+ok   currency prefilled
+ok   payment amount prefilled with 70
+ok   side sentence
+ok   no builder words in the settle sheet
+ok   read-only payment summary
+ok   option Customer
+ok   option Njoroge Traders
+ok   two open invoices at 1280
+ok   glossary words
+shot /tmp/c5s7-light/sheet-items-1280.png
+ok   proportional split 42,28
+ok   explicit then proportional 50,20
+shot /tmp/c5s7-light/sheet-split-1280.png
+ok   toolbar Settle at 1280
+ok   receipt rows at 1280
+shot /tmp/c5s7-light/toolbar-1280.png
+ok   standalone sheet at 1280
+shot /tmp/c5s7-light/standalone-1280.png
+ok   customer rows at 1280
+ok   no Settle toolbar button on a non-document type
+ok   no page errors
+ok   settle button at 1440
+shot /tmp/c5s7-light/receipt-1440.png
+ok   company prefilled at 1440
+ok   prefill finished at 1440
+ok   control account prefilled
+ok   currency prefilled
+ok   payment amount prefilled with 70
+ok   side sentence
+ok   no builder words in the settle sheet
+ok   read-only payment summary
+ok   option Customer
+ok   option Njoroge Traders
+ok   two open invoices at 1440
+ok   glossary words
+shot /tmp/c5s7-light/sheet-items-1440.png
+ok   proportional split 42,28
+ok   explicit then proportional 50,20
+shot /tmp/c5s7-light/sheet-split-1440.png
+ok   Settle enabled for the books writer
+ok   settled toast
+shot /tmp/c5s7-light/settled-1440.png
+ok   toolbar Settle at 1440
+ok   receipt rows at 1440
+shot /tmp/c5s7-light/toolbar-1440.png
+ok   standalone sheet at 1440
+shot /tmp/c5s7-light/standalone-1440.png
+ok   customer rows at 1440
+ok   no Settle toolbar button on a non-document type
+ok   no page errors
+PAGE_ERRORS: 0
+BROWSER PASS: shots in /tmp/c5s7-light

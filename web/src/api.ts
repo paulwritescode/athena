@@ -5,12 +5,14 @@ import { AuthService } from './gen/athena/v1/auth_pb'
 import { FileService } from './gen/athena/v1/files_pb'
 import { RuleService } from './gen/athena/v1/rules_pb'
 import { LedgerService } from './gen/athena/v1/ledger_pb'
-import { RecordService, type FieldValue } from './gen/athena/v1/records_pb'
+import { FieldValueSchema, RecordService, type FieldValue, type Record as RecordMessage } from './gen/athena/v1/records_pb'
 import { RecordTypeService, RecordTypeSchema, type MigrationStep, type RecordType as RecordTypeMessage, type RecordTypeField as RecordTypeFieldMessage } from './gen/athena/v1/record_types_pb'
 import { NotificationService } from './gen/athena/v1/notifications_pb'
 import { WorkspaceService } from './gen/athena/v1/workspace_pb'
 import { EventService, JobService } from './gen/athena/v1/events_pb'
 import { ListService } from './gen/athena/v1/lists_pb'
+import { StockService } from './gen/athena/v1/stock_pb'
+import { RealtimeService } from './gen/athena/v1/realtime_pb'
 import { create } from '@bufbuild/protobuf'
 import { Code, ConnectError } from '@connectrpc/connect'
 import { isStepUpRequired, sessionEndReason } from './apiErrors'
@@ -93,8 +95,23 @@ const csrfInterceptor: Interceptor = (next) => async (req) => {
   }
 }
 
+// The view scope pick (ADR-0036): the Record the person is looking at, or ''
+// for All. Every request that carries a view_scope_record_id gets it here, so
+// no page has to remember to send it.
+let viewScopeRecordId = ''
+/** Sets the view scope Record sent with scoped calls; '' means All. */
+export function setViewScopeRecordId(id: string) {
+  viewScopeRecordId = id
+}
+const viewScopeInterceptor: Interceptor = (next) => async (req) => {
+  const message: unknown = req.message
+  if (viewScopeRecordId && typeof message === 'object' && message !== null && 'viewScopeRecordId' in message && message.viewScopeRecordId === '') {
+    message.viewScopeRecordId = viewScopeRecordId
+  }
+  return await next(req)
+}
 // All ConnectRPC calls go through these clients on the same origin as the desk.
-const transport = createConnectTransport({ baseUrl: window.location.origin, interceptors: [csrfInterceptor] })
+const transport = createConnectTransport({ baseUrl: window.location.origin, interceptors: [viewScopeInterceptor, csrfInterceptor] })
 export const systemClient = createClient(SystemService, transport)
 export const authClient = createClient(AuthService, transport)
 export const recordClient = createClient(RecordService, transport)
@@ -134,6 +151,8 @@ function fieldFromMessage(field: RecordTypeFieldMessage): Field {
     ...(field.validate ? { validate: field.validate } : {}),
     ...(field.dependsOn ? { depends_on: field.dependsOn } : {}),
     ...(field.permissionLevel ? { permission_level: field.permissionLevel } : {}),
+    ...(field.rollup ? { rollup: { source_record_type: field.rollup.sourceRecordTypeKey, link_field: field.rollup.linkField, measure_field: field.rollup.measureField, ...(field.rollup.capField ? { cap_field: field.rollup.capField } : {}) } } : {}),
+    ...(field.live ? { live: true } : {}),
   }
 }
 
@@ -155,6 +174,7 @@ function fromMessage(recordType: RecordTypeMessage): RecordType {
     ...(recordType.tree ? { tree: true } : {}),
     ...(recordType.effectiveDated ? { effective_dated: true } : {}),
     ...(recordType.labelField ? { label_field: recordType.labelField } : {}),
+    ...(recordType.groupLabel ? { group_label: recordType.groupLabel } : {}),
     fields: recordType.fields.map(fieldFromMessage),
     ...(layout ? { layout } : {}),
     ...(recordType.access ? { access: { actions: recordType.access.actions, permission_level: recordType.access.permissionLevel } } : {}),
@@ -163,6 +183,21 @@ function fromMessage(recordType: RecordTypeMessage): RecordType {
     ...(recordType.updatedAt ? { updated_at: recordType.updatedAt } : {}),
     ...(recordType.updatedBy ? { updated_by: recordType.updatedBy } : {}),
     ...(recordType.packKey ? { pack_key: recordType.packKey } : {}),
+    ...(recordType.scopeReach ? { scope_reach: recordType.scopeReach } : {}),
+    ...(recordType.actions.length > 0 ? {
+      actions: recordType.actions.map((action) => ({
+        key: action.key,
+        label: action.label,
+        ...(action.icon ? { icon: action.icon } : {}),
+        creates_record_type: action.createsRecordTypeKey,
+        link_field: action.linkField,
+        fields: action.fields.map((item) => ({ target_field: item.targetField, label: item.label, ...(item.defaultExpression ? { default_expression: item.defaultExpression } : {}), ...(item.fixed ? { fixed: true } : {}) })),
+        ...(action.submit ? { submit: true } : {}),
+        ...(action.visibleIf ? { visible_if: action.visibleIf } : {}),
+        ...(action.disabledIf ? { disabled_if: action.disabledIf } : {}),
+        ...(action.disabledReason ? { disabled_reason: action.disabledReason } : {}),
+      })),
+    } : {}),
   }
 }
 
@@ -189,6 +224,7 @@ function toMessage(recordType: RecordType): RecordTypeMessage {
     tree: (recordType.kind === 'master' || recordType.kind === 'document') && (recordType.tree ?? false),
     effectiveDated: recordType.effective_dated ?? false,
     labelField: recordType.label_field ?? '',
+    groupLabel: (recordType.group_label ?? '').trim(),
     layout: layoutToMessage(recordType.layout),
     fields: recordType.fields.map((field) => ({
       key: field.name,
@@ -217,6 +253,20 @@ function toMessage(recordType: RecordType): RecordTypeMessage {
       validate: field.validate ?? '',
       dependsOn: field.depends_on ?? '',
       permissionLevel: field.permission_level ?? 0,
+      ...(field.rollup ? { rollup: { sourceRecordTypeKey: field.rollup.source_record_type, linkField: field.rollup.link_field, measureField: field.rollup.measure_field, capField: field.rollup.cap_field ?? '' } } : {}),
+      live: field.live ?? false,
+    })),
+    actions: (recordType.actions ?? []).map((action) => ({
+      key: action.key,
+      label: action.label,
+      icon: action.icon ?? '',
+      createsRecordTypeKey: action.creates_record_type,
+      linkField: action.link_field,
+      fields: action.fields.map((item) => ({ targetField: item.target_field, label: item.label, defaultExpression: item.default_expression ?? '', fixed: item.fixed ?? false })),
+      submit: action.submit ?? false,
+      visibleIf: action.visible_if ?? '',
+      disabledIf: action.disabled_if ?? '',
+      disabledReason: action.disabled_reason ?? '',
     })),
   })
 }
@@ -259,3 +309,36 @@ export async function deleteRecordType(recordType: RecordType): Promise<void> {
 export const eventClient = createClient(EventService, transport)
 export const jobClient = createClient(JobService, transport)
 export const listClient = createClient(ListService, transport)
+
+// Stock ledger reads and runs (ADR-0032, Proposed): bins, rows,
+// reservations, rebuilds and the stock-to-GL check.
+export const stockClient = createClient(StockService, transport)
+// Change notices (ADR-0041, Proposed): which Records changed, never their values.
+export const realtimeClient = createClient(RealtimeService, transport)
+
+/** What running a Record action returned: the Record it created, and whether the attempt was a replay. */
+export type RecordActionResult = { record: RecordMessage | undefined; replayed: boolean }
+/**
+ * Runs a Record action (ADR-0037) on one Record. `values` are plain text by
+ * the created Record Type's field keys; an empty value is left out so the
+ * server's default applies. One `operationId` per dialog submit, reused on retry.
+ */
+export async function runRecordAction(recordTypeKey: string, id: string, actionKey: string, values: Record<string, string>, operationId: string): Promise<RecordActionResult> {
+  const fieldValues: Record<string, FieldValue> = {}
+  for (const [key, text] of Object.entries(values)) {
+    if (text !== '') fieldValues[key] = create(FieldValueSchema, { kind: { case: 'stringValue', value: text } })
+  }
+  const res = await recordClient.runRecordAction({ recordTypeKey, id, actionKey, values: fieldValues, operationId })
+  return { record: res.record, replayed: res.replayed }
+}
+/** True or false for a Bool expression on one Record, as the server works it out; null when it cannot be told. */
+export async function evaluateRecordCondition(recordTypeKey: string, id: string, expression: string): Promise<boolean | null> {
+  if (expression.trim() === '') return null
+  try {
+    const res = await recordClient.evaluateExpression({ recordTypeKey, id, expression })
+    if (!res.evaluated || res.isNull) return null
+    return res.value === 'true' ? true : res.value === 'false' ? false : null
+  } catch {
+    return null
+  }
+}

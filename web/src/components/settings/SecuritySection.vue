@@ -133,8 +133,8 @@ async function save() {
     body="This Athena server does not offer them yet. Ask the person who runs it to update, then come back."
   />
   <div v-else-if="!loaded" class="settings-loading" aria-label="Loading security settings">
-    <div class="h-9 w-full animate-pulse rounded-3xl bg-muted" />
-    <div class="mt-3 h-9 w-full animate-pulse rounded-3xl bg-muted" />
+    <div class="h-9 w-full animate-pulse rounded-control bg-muted" />
+    <div class="mt-3 h-9 w-full animate-pulse rounded-control bg-muted" />
   </div>
   <div v-else-if="denied" class="empty-state">
     <p>You need the access or security permission to see these values.</p>

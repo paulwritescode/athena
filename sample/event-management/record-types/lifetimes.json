@@ -1,0 +1,17 @@
+{
+  "comment": "Z4 retention blocks (Kenya Data Protection Act 2019) carried by the sample's Record Types. The applier saves each block inside the type's journaled SaveRecordType call, through the kernel helper, because the ConnectRPC contract cannot express lifetimes yet (L3 adds the fields). Guest rows anonymise 90 days after creation; anonymisation itself needs field markers beta does not have yet, so disposal reports those candidates as exceptions until markers land.",
+  "lifetimes": {
+    "guest": {
+      "profile": "guest-90d",
+      "retentionTrigger": "created",
+      "retentionClass": "guest",
+      "disposalAction": "anonymise"
+    },
+    "rsvp": {
+      "profile": "guest-90d",
+      "retentionTrigger": "created",
+      "retentionClass": "guest",
+      "disposalAction": "anonymise"
+    }
+  }
+}

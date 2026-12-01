@@ -1,0 +1,13 @@
+{
+  "task_id": "desk-labels",
+  "task_description": "Desk Labels page, label column and type-ahead filters, sidebar mode switch and user-menu administer entries, auth page restyle, ASCII logo removal, context-column number and money formatting, Home stat facts, chart palette defaults to match",
+  "status": "pending",
+  "feature_order": [
+    "FEAT-001",
+    "FEAT-002",
+    "FEAT-003",
+    "FEAT-004",
+    "FEAT-005"
+  ],
+  "blocked_reason": null
+}

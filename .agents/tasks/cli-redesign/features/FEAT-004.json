@@ -1,0 +1,26 @@
+{
+  "id": "FEAT-004",
+  "type": "feat",
+  "description": "Slices 5 and 6a: backup, restore, drop, db shell using a temporary 0600 defaults file, athena build [web|binary], menu and completion coverage of all new commands. Plan items 6 and 7. Depends on FEAT-003.",
+  "status": "completed",
+  "steps": [
+    "Read /Users/iampaulking/projects/duchess/athena-erp/.agents/tasks/cli-redesign/plan.md (hard constraints, decisions, the matching Ordered plan items and the Digest) FIRST; it decides every design choice. Then:",
+    "Add cmd/athena/dbclient.go (temp defaults-extra-file writer, 0700 dir, removed after) and cmd/athena/backup.go with backup [--out] [--with-files], restore <file>, drop <slug> [--no-backup], db shell, following the plan decisions exactly (typed confirmation, terminal required, backup first, ID check, .trash).",
+    "Add cmd/athena/build.go; register all commands with usage and examples; fix menu_test counts; extend completion_test for use list status stop config backup restore drop build.",
+    "Tests per plan item 6 with a fake mariadb-dump on PATH recording argv and env; real round trip only on a throwaway database and skipped when the tool or server is absent.",
+    "Commit 'feat(cli): add backup restore drop and db shell' then 'feat(cli): add build and complete the new commands'."
+  ],
+  "acceptance_criteria": [
+    "The child process argv and environment never contain the fixture password; the defaults file is 0600 and removed",
+    "restore refuses a database with other tables, an ID mismatch or a missing ID; drop refuses without a terminal, a wrong typed slug, or a running Workspace",
+    "athena build runs make build, make web-build or go build only inside a source checkout",
+    "help, README, menu and completion tests pass"
+  ],
+  "verification": [
+    "go vet ./... && go build ./...",
+    "go test ./cmd/athena ./internal/workspace",
+    "go run ./cmd/athena completion zsh | grep status"
+  ],
+  "blocked_reason": null,
+  "findings": "Commits: e788c33 feat(cli) add backup restore drop and db shell; 79d92a4 feat(cli) add build and complete the new commands.\nVerified: go vet ./... and go build ./... ok; go test ./cmd/athena ./internal/workspace ok (about 100 s; DB tests run against throwaway test_athena_* databases); go test ./internal/server -run OldVocabulary ok; completion zsh lists status; GOOS=windows errors only in lock.go.\nFor later steps:\n- New commands in the registry and README table: backup, restore, drop, db (db shell), build. Files: cmd/athena/{dbclient.go,backup.go,build.go} and tests.\n- dbclient.go: writeDefaultsFile (0700 temp dir, 0600 client.cnf, removed by cleanup), clientCommand puts --defaults-extra-file first and strips env vars containing PASSWORD, SECRET, TOKEN, KEY, _URL, MYSQL_PWD.\n- backup --out is a directory. Files: <slug>-<UTC>.sql.gz, .athena.yaml sidecar, -files.tar.gz with --with-files. drop takes its backup inside the Workspace folder, so it moves to <home>/.trash with the folder. Order in drop: terminal, running check, backup, typed slug, drop database, move, clear .current.\n- restore: ID check runs before the DB check and before the terminal check; real mariadb-dump writes the athena_workspace VALUES on the line after INSERT, handled by dumpWorkspaceID.\n- A Workspace database name must equal its slug (manifest check), so DB tests name the slug after the throwaway database.\n- Docs still to do in slice 7: getting-started section 11 Back up (now has athena backup), cli-and-ai safe-command classes (restore, drop are destructive), CHANGELOG. README only got table rows and the backup sentence.\n- Not run: e2e scripts (slice 8). db shell is untested interactively (no terminal)."
+}

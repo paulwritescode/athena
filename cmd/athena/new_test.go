@@ -15,10 +15,13 @@ import (
 func newTestHome(t *testing.T, driver, serverURL string) {
 	t.Helper()
 	home := t.TempDir()
-	if err := workspace.InitHome(home, serverURL); err != nil {
-		t.Fatal(err)
-	}
-	if driver != workspace.DriverMariaDB {
+	if driver == workspace.DriverMariaDB {
+		initHomeFromDSN(t, home, serverURL)
+	} else {
+		// PostgreSQL has no separate settings, so the home keeps the legacy login.
+		if err := os.WriteFile(filepath.Join(home, ".env.local"), []byte("ATHENA_SERVER_URL='"+serverURL+"'\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
 		body := "format_version: 1\ndatabase:\n  driver: " + driver + "\n  credentials_env: ATHENA_SERVER_URL\n"
 		if err := os.WriteFile(filepath.Join(home, workspace.HomeFile), []byte(body), 0o644); err != nil {
 			t.Fatal(err)

@@ -40,6 +40,8 @@ type recordTypeDefinition struct {
 	GapFree         bool   `json:"gap_free,omitempty"`
 	AllowManualName bool   `json:"allow_manual_name,omitempty"`
 	LabelField      string `json:"label_field,omitempty"`
+	// GroupLabel groups the Record Type in the Desk sidebar (up to 40 characters).
+	GroupLabel string `json:"group_label,omitempty"`
 	// Tree organises rows into a hierarchy through tree_parent_id; the
 	// kernel stores tree_path and tree_depth. EffectiveDated gives rows an
 	// end-exclusive effective range (ADR-0029).
@@ -51,6 +53,9 @@ type recordTypeDefinition struct {
 	// archive_readers and hold keys.
 	Lifetime
 	Fields []recordTypeField `json:"fields"`
+	// Actions are buttons that create a linked Record from one of this type
+	// (ADR-0037).
+	Actions []recordAction `json:"actions,omitempty"`
 	// Layout arranges the form. Nil means definition order.
 	Layout *formLayout `json:"layout,omitempty"`
 	// Revision is the active revision. It is read from the revision column,
@@ -91,6 +96,43 @@ type recordTypeField struct {
 	// PermissionLevel (0 to 9) hides the field from users whose Grants reach
 	// a lower level (ADR-0014).
 	PermissionLevel int `json:"permission_level,omitempty"`
+	// Rollup makes the field a kernel-kept total over linked submitted
+	// Records. Live makes a formula field worked out at read time, never
+	// stored (ADR-0037).
+	Rollup *rollupSpec `json:"rollup,omitempty"`
+	Live   bool        `json:"live,omitempty"`
+}
+
+// rollupSpec says what a rollup field adds up: the Measure of the submitted
+// Records of Source whose LinkField points at this Record. Cap, when set,
+// names a field of this Record Type the total may not exceed.
+type rollupSpec struct {
+	Source  string `json:"source"`
+	Link    string `json:"link"`
+	Measure string `json:"measure"`
+	Cap     string `json:"cap,omitempty"`
+}
+
+// recordAction is a button that creates one linked Record (ADR-0037).
+type recordAction struct {
+	Key            string              `json:"key"`
+	Label          string              `json:"label"`
+	Icon           string              `json:"icon,omitempty"`
+	Creates        string              `json:"creates"`
+	LinkField      string              `json:"link_field"`
+	Fields         []recordActionField `json:"fields,omitempty"`
+	Submit         bool                `json:"submit,omitempty"`
+	VisibleIf      string              `json:"visible_if,omitempty"`
+	DisabledIf     string              `json:"disabled_if,omitempty"`
+	DisabledReason string              `json:"disabled_reason,omitempty"`
+}
+
+// recordActionField fills one field of the created Record.
+type recordActionField struct {
+	Target  string `json:"target"`
+	Label   string `json:"label,omitempty"`
+	Default string `json:"default,omitempty"`
+	Fixed   bool   `json:"fixed,omitempty"`
 }
 
 // enumValue is one permanent choice of an Enum field.
@@ -197,7 +239,7 @@ type recordTypeService struct {
 	db *sql.DB
 }
 
-func (s recordTypeService) ListRecordTypes(ctx context.Context, _ *athenav1.ListRecordTypesRequest) (*athenav1.ListRecordTypesResponse, error) {
+func (s recordTypeService) ListRecordTypes(ctx context.Context, req *athenav1.ListRecordTypesRequest) (*athenav1.ListRecordTypesResponse, error) {
 	if s.db == nil {
 		return nil, connect.NewError(connect.CodeUnavailable, "the database is not configured")
 	}
@@ -246,7 +288,7 @@ func (s recordTypeService) ListRecordTypes(ctx context.Context, _ *athenav1.List
 	if err := rows.Err(); err != nil {
 		return nil, internalError("list Record Types", err)
 	}
-	if err := s.enrichRecordTypes(ctx, p, res.RecordTypes, names); err != nil {
+	if err := s.enrichRecordTypes(ctx, p, res.RecordTypes, names, req.GetViewScopeRecordId()); err != nil {
 		return nil, err
 	}
 	return res, nil
@@ -255,15 +297,22 @@ func (s recordTypeService) ListRecordTypes(ctx context.Context, _ *athenav1.List
 // enrichRecordTypes fills the list-only columns: last save time and actor
 // from the journal, and Record counts for the Record Types the caller may
 // read. PackKey stays empty until Packs install in C3.
-func (s recordTypeService) enrichRecordTypes(ctx context.Context, p *auth.Principal, items []*athenav1.RecordType, names []string) error {
+func (s recordTypeService) enrichRecordTypes(ctx context.Context, p *auth.Principal, items []*athenav1.RecordType, names []string, scopeRecordID string) error {
 	if len(items) == 0 {
 		return nil
+	}
+	scope, err := resolveViewScope(ctx, s.db, scopeRecordID)
+	if err != nil {
+		return err
+	}
+	if err := scopeReaches(ctx, s.db, items); err != nil {
+		return err
 	}
 	saves, err := lastSaves(ctx, s.db)
 	if err != nil {
 		return internalError("read Record Type saves", err)
 	}
-	counts, err := recordCounts(ctx, s.db, p, items)
+	counts, err := recordCounts(ctx, s.db, p, items, scope)
 	if err != nil {
 		return internalError("count Records", err)
 	}
@@ -364,7 +413,7 @@ func unsettledMemberOps(ctx context.Context, db *sql.DB) (map[string]bool, error
 // caller may not read, or may read only in part, are absent from the map, so
 // the caller sees 0 with count_hidden rather than a number that mixes rows
 // they can and cannot open.
-func recordCounts(ctx context.Context, db *sql.DB, p *auth.Principal, items []*athenav1.RecordType) (map[string]int64, error) {
+func recordCounts(ctx context.Context, db *sql.DB, p *auth.Principal, items []*athenav1.RecordType, scope *viewScope) (map[string]int64, error) {
 	var targets []*athenav1.RecordType
 	for _, item := range items {
 		if p == nil {
@@ -389,7 +438,7 @@ func recordCounts(ctx context.Context, db *sql.DB, p *auth.Principal, items []*a
 			}
 			existing[item.GetKey()] = ok
 		}
-		return runCountQuery(ctx, db, targets, existing)
+		return runCountQuery(ctx, db, targets, existing, scope)
 	})
 }
 
@@ -417,7 +466,7 @@ func countMemberSQL(d store.Dialect, key, kind string) string {
 
 // runCountQuery counts each existing table once. Missing tables count 0:
 // the definition outlived its table, which List still shows.
-func runCountQuery(ctx context.Context, db *sql.DB, targets []*athenav1.RecordType, existing map[string]bool) (map[string]int64, error) {
+func runCountQuery(ctx context.Context, db *sql.DB, targets []*athenav1.RecordType, existing map[string]bool, scope *viewScope) (map[string]int64, error) {
 	counts := map[string]int64{}
 	var query strings.Builder
 	var args []any
@@ -429,8 +478,17 @@ func runCountQuery(ctx context.Context, db *sql.DB, targets []*athenav1.RecordTy
 		if len(args) > 0 {
 			query.WriteString(" UNION ALL ")
 		}
-		query.WriteString(countMemberSQL(dialect, item.GetKey(), item.GetKind()))
+		member := countMemberSQL(dialect, item.GetKey(), item.GetKind())
 		args = append(args, item.GetKey())
+		if w, a, ok := scope.predicate(scope.definition(item.GetKey())); ok {
+			if strings.Contains(member, " WHERE ") {
+				member += " AND " + w
+			} else {
+				member += " WHERE " + w
+			}
+			args = append(args, a...)
+		}
+		query.WriteString(member)
 	}
 	if len(args) == 0 {
 		return counts, nil
@@ -862,7 +920,10 @@ func validateRecordType(ctx context.Context, conn sqlConn, recordType recordType
 	if err := validateLayout(ctx, conn, recordType); err != nil {
 		return err
 	}
-	return validateExpressions(ctx, conn, recordType)
+	if err := validateExpressions(ctx, conn, recordType); err != nil {
+		return err
+	}
+	return validateDerived(ctx, conn, recordType)
 }
 
 // startOperation journals the operation and its definition before touching the schema.
@@ -1296,13 +1357,16 @@ func recordTypeFromProto(recordType *athenav1.RecordType) recordTypeDefinition {
 	definition := recordTypeDefinition{Name: recordType.GetKey(), Label: strings.TrimSpace(recordType.GetLabel()), Description: strings.TrimSpace(recordType.GetDescription()),
 		Kind: normalizeKind(recordType.GetKind()), Class: recordType.GetClass(), ParentRecordType: recordType.GetParentRecordTypeKey(), Submittable: recordType.GetSubmittable(), Amendable: recordType.GetAmendable(),
 		NamingSeries: strings.TrimSpace(recordType.GetNamingSeries()), GapFree: recordType.GetGapFree(), AllowManualName: recordType.GetAllowManualName(), LabelField: recordType.GetLabelField(),
-		Tree: recordType.GetTree(), EffectiveDated: recordType.GetEffectiveDated()}
+		GroupLabel: strings.TrimSpace(recordType.GetGroupLabel()), Tree: recordType.GetTree(), EffectiveDated: recordType.GetEffectiveDated()}
 	for _, field := range recordType.GetFields() {
 		out := recordTypeField{Name: field.GetKey(), Label: strings.TrimSpace(field.GetLabel()), Type: field.GetType(), Required: field.GetRequired(), TargetRecordType: field.GetTargetRecordTypeKey(),
 			Unique: field.GetUnique(), Default: field.GetDefaultValue(), Min: strings.TrimSpace(field.GetMin()), Max: strings.TrimSpace(field.GetMax()), Pattern: field.GetPattern(), MaxLength: int(field.GetMaxLength()),
 			ReadOnly: field.GetReadOnly(), SetOnce: field.GetSetOnce(), NoCopy: field.GetNoCopy(), AllowOnSubmit: field.GetAllowOnSubmit(), Index: field.GetIndex(), Currency: field.GetCurrency(), UoM: field.GetUom(),
 			Formula: strings.TrimSpace(field.GetFormula()), RequiredIf: strings.TrimSpace(field.GetRequiredIf()), ReadOnlyIf: strings.TrimSpace(field.GetReadOnlyIf()),
-			Validate: strings.TrimSpace(field.GetValidate()), DependsOn: strings.TrimSpace(field.GetDependsOn()), PermissionLevel: int(field.GetPermissionLevel())}
+			Validate: strings.TrimSpace(field.GetValidate()), DependsOn: strings.TrimSpace(field.GetDependsOn()), PermissionLevel: int(field.GetPermissionLevel()), Live: field.GetLive()}
+		if r := field.GetRollup(); r != nil {
+			out.Rollup = &rollupSpec{Source: r.GetSourceRecordTypeKey(), Link: r.GetLinkField(), Measure: r.GetMeasureField(), Cap: r.GetCapField()}
+		}
 		if field.Scale != nil {
 			scale := int(field.GetScale())
 			out.Scale = &scale
@@ -1312,6 +1376,14 @@ func recordTypeFromProto(recordType *athenav1.RecordType) recordTypeDefinition {
 		}
 		definition.Fields = append(definition.Fields, out)
 	}
+	for _, action := range recordType.GetActions() {
+		out := recordAction{Key: action.GetKey(), Label: strings.TrimSpace(action.GetLabel()), Icon: strings.TrimSpace(action.GetIcon()), Creates: action.GetCreatesRecordTypeKey(), LinkField: action.GetLinkField(),
+			Submit: action.GetSubmit(), VisibleIf: strings.TrimSpace(action.GetVisibleIf()), DisabledIf: strings.TrimSpace(action.GetDisabledIf()), DisabledReason: strings.TrimSpace(action.GetDisabledReason())}
+		for _, f := range action.GetFields() {
+			out.Fields = append(out.Fields, recordActionField{Target: f.GetTargetField(), Label: strings.TrimSpace(f.GetLabel()), Default: strings.TrimSpace(f.GetDefaultExpression()), Fixed: f.GetFixed()})
+		}
+		definition.Actions = append(definition.Actions, out)
+	}
 	definition.Layout = layoutFromProto(recordType.GetLayout(), definition.Fields)
 	return definition
 }
@@ -1319,12 +1391,15 @@ func recordTypeToProto(recordType recordTypeDefinition, revision int64) *athenav
 	result := &athenav1.RecordType{Key: recordType.Name, Label: recordType.Label, Description: recordType.Description, Revision: revision,
 		Kind: recordType.kind(), Class: recordType.Class, ParentRecordTypeKey: recordType.ParentRecordType, Submittable: recordType.Submittable, Amendable: recordType.Amendable,
 		NamingSeries: recordType.NamingSeries, GapFree: recordType.GapFree, AllowManualName: recordType.AllowManualName, LabelField: recordType.LabelField,
-		Tree: recordType.Tree, EffectiveDated: recordType.EffectiveDated}
+		GroupLabel: recordType.GroupLabel, Tree: recordType.Tree, EffectiveDated: recordType.EffectiveDated}
 	for _, field := range recordType.Fields {
 		out := &athenav1.RecordTypeField{Key: field.Name, Label: field.Label, Type: field.Type, Required: field.Required, TargetRecordTypeKey: field.TargetRecordType,
 			Unique: field.Unique, DefaultValue: field.Default, Min: field.Min, Max: field.Max, Pattern: field.Pattern, MaxLength: int32(field.MaxLength),
 			ReadOnly: field.ReadOnly, SetOnce: field.SetOnce, NoCopy: field.NoCopy, AllowOnSubmit: field.AllowOnSubmit, Index: field.Index, Currency: field.Currency, Uom: field.UoM,
-			Formula: field.Formula, RequiredIf: field.RequiredIf, ReadOnlyIf: field.ReadOnlyIf, Validate: field.Validate, DependsOn: field.DependsOn, PermissionLevel: int32(field.PermissionLevel)}
+			Formula: field.Formula, RequiredIf: field.RequiredIf, ReadOnlyIf: field.ReadOnlyIf, Validate: field.Validate, DependsOn: field.DependsOn, PermissionLevel: int32(field.PermissionLevel), Live: field.Live}
+		if r := field.Rollup; r != nil {
+			out.Rollup = &athenav1.RollupSpec{SourceRecordTypeKey: r.Source, LinkField: r.Link, MeasureField: r.Measure, CapField: r.Cap}
+		}
 		if field.Scale != nil {
 			scale := int32(*field.Scale)
 			out.Scale = &scale
@@ -1333,6 +1408,14 @@ func recordTypeToProto(recordType recordTypeDefinition, revision int64) *athenav
 			out.EnumValues = append(out.EnumValues, &athenav1.EnumValue{Value: v.Value, Label: v.Label})
 		}
 		result.Fields = append(result.Fields, out)
+	}
+	for _, action := range recordType.Actions {
+		out := &athenav1.RecordAction{Key: action.Key, Label: action.Label, Icon: action.Icon, CreatesRecordTypeKey: action.Creates, LinkField: action.LinkField,
+			Submit: action.Submit, VisibleIf: action.VisibleIf, DisabledIf: action.DisabledIf, DisabledReason: action.DisabledReason}
+		for _, f := range action.Fields {
+			out.Fields = append(out.Fields, &athenav1.RecordActionField{TargetField: f.Target, Label: f.Label, DefaultExpression: f.Default, Fixed: f.Fixed})
+		}
+		result.Actions = append(result.Actions, out)
 	}
 	result.Layout = layoutToProto(recordType.Layout)
 	return result

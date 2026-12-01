@@ -37,7 +37,11 @@ const rulesUsage = `usage: athena rules list|show|save|rm|versions|simulate|runs
                                 a diff of the fields the Rule would set
   runs                          print the Rule Run log, newest first: [--rule key] [--record-type key]
                                 [--record-id id] [--request-id id] [--outcome ok|rejected|error]
-                                [--limit n]`
+                                [--limit n]
+
+Examples:
+  athena rules list --workspace demo
+  athena rules show invoice_total --workspace demo`
 
 type valueFlags map[string]string
 

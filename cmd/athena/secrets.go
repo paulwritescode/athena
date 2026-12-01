@@ -10,9 +10,10 @@ import (
 )
 
 // keyDirEnv names the environment variable holding the key directory
-// when --key-dir is absent. The directory stays outside the Workspace
-// and its backups: key material is owner-held and never stored in the
-// database (ADR-0033, Z4).
+// when --key-dir is absent. The secrets.dir setting defaults to
+// <home>/secrets/<slug>, outside the Workspace folder and its backups (an
+// older <Workspace>/secrets is read when only that exists). Key material is
+// owner-held and never stored in the database (ADR-0033, Z4).
 const keyDirEnv = "ATHENA_SECRETS_DIR"
 
 const secretsUsage = `usage: athena secrets save|rotate [--workspace slug] [--json]
@@ -22,8 +23,13 @@ const secretsUsage = `usage: athena secrets save|rotate [--workspace slug] [--js
                                store new 32-byte key material and move the
                                key to a new active version, retiring the old
                                one; a first rotation bootstraps version 1.
-                               The key directory defaults to $ATHENA_SECRETS_DIR
-                               and must stay outside the Workspace`
+                               The key directory defaults to the secrets.dir
+                               setting ($ATHENA_SECRETS_DIR, else
+                               <home>/secrets/<slug>) and is never committed
+
+Examples:
+  athena secrets save --key backups --ref s3/prod-key --workspace demo
+  athena secrets rotate --key backups --from new.key --workspace demo`
 
 func secretsCommand(args []string, out io.Writer) error {
 	if isHelp(args) {
@@ -41,7 +47,7 @@ func secretsCommand(args []string, out io.Writer) error {
 	provider := flags.String("provider", "file", "provider name (save)")
 	locator := flags.String("ref", "", "provider-side locator (save)")
 	from := flags.String("from", "", "path holding the new 32-byte key material (rotate)")
-	keyDir := flags.String("key-dir", "", "key directory (rotate, defaults to $ATHENA_SECRETS_DIR)")
+	keyDir := flags.String("key-dir", "", "key directory (rotate, defaults to the secrets.dir setting)")
 	if ok, err := parse(flags, rest); !ok {
 		return err
 	}
@@ -74,12 +80,12 @@ func secretsCommand(args []string, out io.Writer) error {
 		if *key == "" || *from == "" {
 			return fmt.Errorf("secrets rotate needs --key and --from")
 		}
-		dir := *keyDir
-		if dir == "" {
-			dir = os.Getenv(keyDirEnv)
+		dir, err := resolveKeyDir(*slug, *keyDir)
+		if err != nil {
+			return err
 		}
 		if dir == "" {
-			return fmt.Errorf("secrets rotate needs --key-dir or $%s pointing outside the Workspace", keyDirEnv)
+			return fmt.Errorf("secrets rotate needs --key-dir or the secrets.dir setting (athena config set secrets.dir)")
 		}
 		material, err := os.ReadFile(*from)
 		if err != nil {

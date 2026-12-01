@@ -33,9 +33,11 @@ type SavedList struct {
 	// Server-compiled expression; the only form ever executed.
 	ConditionExpr string `protobuf:"bytes,5,opt,name=condition_expr,json=conditionExpr,proto3" json:"condition_expr,omitempty"`
 	// Field names to show, in order; empty means the default columns.
-	Columns       []string `protobuf:"bytes,6,rep,name=columns,proto3" json:"columns,omitempty"`
-	Owner         string   `protobuf:"bytes,7,opt,name=owner,proto3" json:"owner,omitempty"`
-	Revision      int64    `protobuf:"varint,8,opt,name=revision,proto3" json:"revision,omitempty"`
+	Columns  []string `protobuf:"bytes,6,rep,name=columns,proto3" json:"columns,omitempty"`
+	Owner    string   `protobuf:"bytes,7,opt,name=owner,proto3" json:"owner,omitempty"`
+	Revision int64    `protobuf:"varint,8,opt,name=revision,proto3" json:"revision,omitempty"`
+	// True shows the list as a count tile on the Home page.
+	ShowOnHome    bool `protobuf:"varint,9,opt,name=show_on_home,json=showOnHome,proto3" json:"show_on_home,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -126,6 +128,13 @@ func (x *SavedList) GetRevision() int64 {
 	return 0
 }
 
+func (x *SavedList) GetShowOnHome() bool {
+	if x != nil {
+		return x.ShowOnHome
+	}
+	return false
+}
+
 type SaveListRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Empty creates; set updates (expected_revision must match).
@@ -135,6 +144,7 @@ type SaveListRequest struct {
 	ConditionTree    string   `protobuf:"bytes,4,opt,name=condition_tree,json=conditionTree,proto3" json:"condition_tree,omitempty"`
 	Columns          []string `protobuf:"bytes,5,rep,name=columns,proto3" json:"columns,omitempty"`
 	ExpectedRevision int64    `protobuf:"varint,6,opt,name=expected_revision,json=expectedRevision,proto3" json:"expected_revision,omitempty"`
+	ShowOnHome       bool     `protobuf:"varint,7,opt,name=show_on_home,json=showOnHome,proto3" json:"show_on_home,omitempty"`
 	unknownFields    protoimpl.UnknownFields
 	sizeCache        protoimpl.SizeCache
 }
@@ -209,6 +219,13 @@ func (x *SaveListRequest) GetExpectedRevision() int64 {
 		return x.ExpectedRevision
 	}
 	return 0
+}
+
+func (x *SaveListRequest) GetShowOnHome() bool {
+	if x != nil {
+		return x.ShowOnHome
+	}
+	return false
 }
 
 type SaveListResponse struct {
@@ -544,12 +561,16 @@ func (*DeleteListResponse) Descriptor() ([]byte, []int) {
 }
 
 type RunListRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	PageSize      int32                  `protobuf:"varint,2,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
-	PageToken     string                 `protobuf:"bytes,3,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	Id        string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	PageSize  int32                  `protobuf:"varint,2,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	PageToken string                 `protobuf:"bytes,3,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
+	// Limits the result to Records that reach this Record of the Workspace's
+	// view scope type within 3 links (view scope, ADR-0036). Empty is the
+	// combined view. Types with no path to the scope type stay unfiltered.
+	ViewScopeRecordId string `protobuf:"bytes,4,opt,name=view_scope_record_id,json=viewScopeRecordId,proto3" json:"view_scope_record_id,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *RunListRequest) Reset() {
@@ -599,6 +620,13 @@ func (x *RunListRequest) GetPageSize() int32 {
 func (x *RunListRequest) GetPageToken() string {
 	if x != nil {
 		return x.PageToken
+	}
+	return ""
+}
+
+func (x *RunListRequest) GetViewScopeRecordId() string {
+	if x != nil {
+		return x.ViewScopeRecordId
 	}
 	return ""
 }
@@ -926,7 +954,7 @@ var File_athena_v1_lists_proto protoreflect.FileDescriptor
 
 const file_athena_v1_lists_proto_rawDesc = "" +
 	"\n" +
-	"\x15athena/v1/lists.proto\x12\tathena.v1\x1a\x17athena/v1/records.proto\"\xf1\x01\n" +
+	"\x15athena/v1/lists.proto\x12\tathena.v1\x1a\x17athena/v1/records.proto\"\x93\x02\n" +
 	"\tSavedList\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12&\n" +
@@ -935,14 +963,18 @@ const file_athena_v1_lists_proto_rawDesc = "" +
 	"\x0econdition_expr\x18\x05 \x01(\tR\rconditionExpr\x12\x18\n" +
 	"\acolumns\x18\x06 \x03(\tR\acolumns\x12\x14\n" +
 	"\x05owner\x18\a \x01(\tR\x05owner\x12\x1a\n" +
-	"\brevision\x18\b \x01(\x03R\brevision\"\xcb\x01\n" +
+	"\brevision\x18\b \x01(\x03R\brevision\x12 \n" +
+	"\fshow_on_home\x18\t \x01(\bR\n" +
+	"showOnHome\"\xed\x01\n" +
 	"\x0fSaveListRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12&\n" +
 	"\x0frecord_type_key\x18\x03 \x01(\tR\rrecordTypeKey\x12%\n" +
 	"\x0econdition_tree\x18\x04 \x01(\tR\rconditionTree\x12\x18\n" +
 	"\acolumns\x18\x05 \x03(\tR\acolumns\x12+\n" +
-	"\x11expected_revision\x18\x06 \x01(\x03R\x10expectedRevision\"<\n" +
+	"\x11expected_revision\x18\x06 \x01(\x03R\x10expectedRevision\x12 \n" +
+	"\fshow_on_home\x18\a \x01(\bR\n" +
+	"showOnHome\"<\n" +
 	"\x10SaveListResponse\x12(\n" +
 	"\x04list\x18\x01 \x01(\v2\x14.athena.v1.SavedListR\x04list\" \n" +
 	"\x0eGetListRequest\x12\x0e\n" +
@@ -960,12 +992,13 @@ const file_athena_v1_lists_proto_rawDesc = "" +
 	"\x11DeleteListRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12+\n" +
 	"\x11expected_revision\x18\x02 \x01(\x03R\x10expectedRevision\"\x14\n" +
-	"\x12DeleteListResponse\"\\\n" +
+	"\x12DeleteListResponse\"\x8d\x01\n" +
 	"\x0eRunListRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1b\n" +
 	"\tpage_size\x18\x02 \x01(\x05R\bpageSize\x12\x1d\n" +
 	"\n" +
-	"page_token\x18\x03 \x01(\tR\tpageToken\"\x90\x01\n" +
+	"page_token\x18\x03 \x01(\tR\tpageToken\x12/\n" +
+	"\x14view_scope_record_id\x18\x04 \x01(\tR\x11viewScopeRecordId\"\x90\x01\n" +
 	"\x0fRunListResponse\x12(\n" +
 	"\x04list\x18\x01 \x01(\v2\x14.athena.v1.SavedListR\x04list\x12+\n" +
 	"\arecords\x18\x02 \x03(\v2\x11.athena.v1.RecordR\arecords\x12&\n" +

@@ -3,7 +3,7 @@
 // navigation. Route, session, Record Types and theme each live in a
 // composable; the page registry drives nav and the page switch.
 <script setup lang="ts">
-import { computed, onMounted, provide, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, provide, ref, watch } from 'vue'
 import { useMediaQuery } from '@vueuse/core'
 import { toast } from 'vue-sonner'
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
@@ -16,25 +16,33 @@ import PageSwitch from './components/PageSwitch.vue'
 import AppSidebar from './components/shell/AppSidebar.vue'
 import BottomNav from './components/shell/BottomNav.vue'
 import CommandPalette from './components/shell/CommandPalette.vue'
+import ContextColumn from './components/shell/ContextColumn.vue'
+import type { Crumb } from './components/shell/Crumbs.vue'
 import DeskTopBar from './components/shell/DeskTopBar.vue'
+import HubSidebar from './components/shell/HubSidebar.vue'
+import { useHubShell } from './composables/useHubShell'
 import { useDeskRoute } from './composables/useDeskRoute'
 import { useOnlineStatus } from './composables/useOnlineStatus'
 import { usePreview } from './composables/usePreview'
 import { useRecordTypes } from './composables/useRecordTypes'
+import { startChangeFeed, stopChangeFeed, subscribeChanges } from './changeFeed'
+import { useSavedLists } from './composables/useSavedLists'
 import { useSession } from './composables/useSession'
 import { useSwipeNav } from './composables/useSwipeNav'
 import { useTheme } from './composables/useTheme'
+import { useViewScope } from './composables/useViewScope'
+import { registerShortcut, unregisterShortcut } from './shortcuts'
 import OfflinePage from './pages/OfflinePage.vue'
 import SignInPage from './pages/SignInPage.vue'
 import type { NotificationTarget } from './notifications'
 import { sheetDepth } from './components/overlayPresence'
-import { visibleBuildEntries } from './pages/registry'
+import { pageEntry, recordTypeIconFor, recordTypeTint, visibleBuildEntries } from './pages/registry'
 import type { Page } from './types'
+import { House } from './icons'
 
 const route = useDeskRoute()
 const { online } = useOnlineStatus()
 const library = useRecordTypes(route)
-route.setDefaultTypeResolver(() => library.viewRecordTypes.value[0]?.name ?? '')
 const session = useSession(route, library)
 // Role preview ("Preview as") needs the full type universe (build) and the
 // Role list (access:roles); without either the control stays disabled with
@@ -55,9 +63,55 @@ watch(() => route.mode.value, (mode) => {
   if (mode !== 'build') preview.exit()
 })
 watch(online, (up) => { if (up) void session.recheck() })
+const sidebarLists = useSavedLists()
+// The View sidebar groups saved lists with the Record Types; load them once
+// signed in, and again each time View opens so a new list shows up.
+watch([() => session.authState.value, () => route.mode.value], ([auth, mode]) => {
+  if (auth === 'signed-in' && mode === 'view') void sidebarLists.load()
+}, { immediate: true })
+function openSavedList(list: { id: string; recordTypeKey: string }) {
+  sidebarLists.request(list.id)
+  route.openRecordType(list.recordTypeKey)
+}
 const theme = useTheme()
+// The view scope loads once signed in. A change reloads the Record Type
+// counts here and remounts the page below, so every list, tile and report
+// asks again with the new pick.
+const viewScope = useViewScope()
+watch(() => session.user.value?.username, (name) => {
+  if (name) void viewScope.load(name)
+  else viewScope.clear()
+}, { immediate: true })
+watch(() => [viewScope.scopeTypeKey.value, library.recordTypes.value] as const, ([key, types]) => {
+  viewScope.typeLabel.value = types.find((type) => type.name === key)?.label ?? ''
+}, { immediate: true })
+// Ctrl/Cmd+Shift+K opens the chip's picker.
+const openScopePickerCtrl = () => { if (viewScope.scopeTypeKey.value) viewScope.pickerOpen.value = true }
+const openScopePickerCmd = () => openScopePickerCtrl()
+onMounted(() => { registerShortcut('ctrl+shift+k', 'scope-chip', openScopePickerCtrl); registerShortcut('cmd+shift+k', 'scope-chip-mac', openScopePickerCmd) })
+onUnmounted(() => { unregisterShortcut(openScopePickerCtrl); unregisterShortcut(openScopePickerCmd) })
+watch(viewScope.epoch, () => { if (session.authState.value === 'signed-in') void library.load() })
+// Live changes (ADR-0041, Proposed): one stream per signed-in session. Pages
+// subscribe themselves; here the sidebar counts and Home's tile counts follow
+// Records another person adds or deletes.
+watch(() => session.authState.value, (auth) => {
+  if (auth === 'signed-in') startChangeFeed()
+  else stopChangeFeed()
+}, { immediate: true })
+const stopCountWatch = subscribeChanges('*', (notices) => {
+  if (notices.some((notice) => notice.source !== 'local' && (notice.kind === 'created' || notice.kind === 'deleted' || notice.kind === 'resync'))) void library.load()
+})
+onUnmounted(() => { stopCountWatch(); stopChangeFeed() })
+
 // The Appearance page offers the theme beside the Workspace choices.
 provide('athena-theme', theme)
+// Record hover cards read the library for type names and icons, and Open does
+// what the context column's Open does: select the type, then the record.
+provide('athena-record-types', library.recordTypes)
+provide('openRecordKey', (typeKey: string, id: string) => {
+  route.openRecordType(typeKey)
+  route.recordRoute.value = id
+})
 useSwipeNav()
 // Phones toast top-center below the header (§17); larger screens toast
 // bottom-right, or beside an open sheet through the body class in style.css.
@@ -81,24 +135,50 @@ function toggleSidebar() {
   sidebarOverride.value = !(sidebarOverride.value ?? isDesktop.value)
 }
 
+const {
+  hubRecordId, hubShown, hubSections, primaryViewTypes, primaryLists, hubBarTypes, scopeTypeLabel,
+  openHubType, openHubList, hubSidebarOpen, hubSidebarOverlay, toggleHubSidebar,
+} = useHubShell({
+  route,
+  viewScope,
+  types: library.viewRecordTypes,
+  lists: sidebarLists.lists,
+  requestList: sidebarLists.request,
+  sidebarOverride,
+  isDesktop,
+  isTablet,
+})
+
 const paletteOpen = ref(false)
 
 const buildEntries = computed(() => visibleBuildEntries(session.canBuild.value, session.user.value?.systemPermissions ?? []))
 // The selected Record Type while View shows Records, else null.
-const activeRecordType = computed(() => (route.mode.value === 'view' && route.page.value !== 'queue' && route.page.value !== 'count' ? route.selectedRecordType.value : null))
-// The top bar names nothing at depth 1 (the page h1 carries the one name);
-// an open Record adds its Record Type as the way back to the list.
-const breadcrumb = computed(() => {
-  if (route.mode.value !== 'view' || !route.recordRoute.value || !library.viewRecordType.value || library.unknownSelectedType.value) return null
-  const id = route.recordRoute.value
-  return {
-    parent: library.viewRecordType.value.label,
-    current: id === 'new' ? 'New record' : id.length > 12 ? `${id.slice(0, 8)}…` : id,
+const activeRecordType = computed(() => (route.mode.value === 'view' && route.page.value !== 'queue' && route.page.value !== 'count' && route.page.value !== 'home' ? route.selectedRecordType.value : null))
+// The top bar always says where you are: Build > page, or Records > Record
+// Type (> the open Record).
+const crumbs = computed<Crumb[]>(() => {
+  if (route.mode.value === 'build') {
+    const entry = pageEntry(route.page.value)
+    // Only builders are told they are in Build; everyone else sees plain places.
+    return [session.canBuild.value ? { label: 'Build' } : { label: 'Records', onClick: goHome }, ...(entry ? [{ label: entry.title, icon: entry.icon }] : [])]
   }
+  if (route.page.value === 'home') return [{ label: 'Home', icon: House }]
+  const stub = route.page.value === 'queue' || route.page.value === 'count' || route.page.value === 'reports' ? pageEntry(route.page.value) : undefined
+  if (stub) return [{ label: 'Home', onClick: goHome }, { label: stub.title, icon: stub.icon }]
+  const type = library.viewRecordType.value
+  if (!type || library.unknownSelectedType.value) return [{ label: 'Records' }]
+  const id = route.recordRoute.value
+  const list: Crumb = { label: type.label, icon: recordTypeIconFor(type), tint: recordTypeTint(type) }
+  if (!id) return [{ label: 'Home', onClick: goHome }, list]
+  return [
+    { label: 'Home', onClick: goHome },
+    { ...list, onClick: () => { route.recordRoute.value = '' } },
+    { label: id === 'new' ? 'New record' : id.length > 12 ? `${id.slice(0, 8)}…` : id },
+  ]
 })
 
 function go(key: Page) {
-  if (key === 'queue' || key === 'count') route.openViewStub(key)
+  if (key === 'queue' || key === 'count' || key === 'home') route.openViewStub(key)
   else route.openBuildPage(key)
 }
 
@@ -114,9 +194,10 @@ function goNotification(target: NotificationTarget) {
 // Home follows the mode: the Build overview, or the first Record Type list
 // in View.
 function goHome() {
+  // Someone without the build permission has one home, with their figures.
+  if (route.mode.value === 'build' && !session.canBuild.value) route.setMode('view')
   if (route.mode.value === 'view') {
-    const first = library.viewRecordTypes.value[0]
-    route.openRecordType(first?.name ?? '')
+    route.openViewStub('home')
   } else {
     route.openBuildPage('overview')
   }
@@ -159,39 +240,43 @@ onMounted(async () => {
       :can-build="session.canBuild.value"
       :permissions="session.user.value?.systemPermissions ?? []"
       :record-types="library.recordTypes.value"
-      :view-record-types="library.viewRecordTypes.value"
+      :view-record-types="primaryViewTypes"
       :active-record-type="activeRecordType"
       :workspace-name="session.workspaceName.value"
       :username="session.user.value?.username ?? ''"
       :preview="preview"
       :preview-allowed="previewAllowed"
       :preview-denied-reason="previewDeniedReason"
+      :saved-lists="primaryLists"
+      @saved-list="openSavedList"
       @home="goHome"
       @navigate="go"
+      @set-mode="route.setMode"
       @record-type="route.openRecordType"
       @toggle="toggleSidebar"
+      @open-palette="paletteOpen = true"
       @preview-select="preview.enter"
       @preview-exit="preview.exit"
       @preview-retry="preview.load"
     />
     <SidebarInset class="min-w-0">
       <DeskTopBar
-        :breadcrumb="breadcrumb"
+        :sidebar-open="sidebarOpen"
+        :crumbs="crumbs"
         :mode="route.mode.value"
-        :can-build-desk="session.canBuildDesk.value"
+        :can-build-desk="session.canBuild.value"
         :user="session.user.value"
         :is-dark="theme.isDark.value"
         :theme-mode="theme.mode.value"
-        :theme-label="theme.modeLabel.value"
         :workspace-name="session.workspaceName.value"
         :preview="preview"
         :preview-allowed="previewAllowed"
         :preview-denied-reason="previewDeniedReason"
-        @parent-click="route.recordRoute.value = ''"
+        @toggle-sidebar="toggleSidebar"
         @set-mode="route.setMode"
         @open-palette="paletteOpen = true"
-        @toggle-theme="theme.toggle"
         @set-theme="theme.setMode"
+        @navigate="go"
         @navigate-notification="goNotification"
         @change-password="session.changingPassword.value = true"
         @sign-out="session.signOut"
@@ -199,16 +284,36 @@ onMounted(async () => {
         @preview-exit="preview.exit"
         @preview-retry="preview.load"
       />
-      <PageSwitch :route="route" :session="session" :library="library" :preview="preview" />
+      <div class="flex min-h-0 min-w-0 flex-1">
+        <HubSidebar
+          v-if="hubShown && (isDesktop || isTablet)"
+          :sections="hubSections"
+          :record-type-key="viewScope.scopeTypeKey.value"
+          :record-id="hubRecordId"
+          :active="route.relatedRoute.value"
+          :expanded="hubSidebarOpen"
+          :overlay="hubSidebarOverlay"
+          :back-label="`All ${scopeTypeLabel.toLowerCase()}`"
+          @pick="openHubType"
+          @saved-list="openHubList"
+          @toggle="toggleHubSidebar"
+          @back="route.openRecordType(viewScope.scopeTypeKey.value)"
+        />
+        <PageSwitch :key="viewScope.epoch.value" :route="route" :session="session" :library="library" :preview="preview" />
+        <ContextColumn />
+      </div>
     </SidebarInset>
     <BottomNav
       :mode="route.mode.value"
       :build-entries="buildEntries"
-      :view-record-types="library.viewRecordTypes.value"
+      :view-record-types="primaryViewTypes"
+      :hub-types="hubBarTypes"
+      :hub-active-type="route.relatedRoute.value"
       :active-page="route.page.value"
       :active-record-type="activeRecordType"
       @navigate="go"
       @record-type="route.openRecordType"
+      @hub-type="openHubType"
     />
     <CommandPalette
       v-model:open="paletteOpen"

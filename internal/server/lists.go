@@ -65,6 +65,9 @@ func (s listService) SaveList(ctx context.Context, req *v1.SaveListRequest) (_ *
 	if err := json.Unmarshal([]byte(req.GetConditionTree()), &tree); err != nil {
 		return nil, connect.NewError(connect.CodeInvalidArgument, "the condition tree is not valid JSON")
 	}
+	if tree.UsesHops() {
+		return nil, connect.NewError(connect.CodeInvalidArgument, "lists cannot filter across links yet")
+	}
 	env, err := newExprEnvironment(ctx, s.db, recordType, nil)
 	if err != nil {
 		return nil, err
@@ -88,28 +91,28 @@ func (s listService) SaveList(ctx context.Context, req *v1.SaveListRequest) (_ *
 		return nil, err
 	}
 	if req.GetId() == "" {
-		return s.createList(ctx, name, recordType.Name, req.GetConditionTree(), compiled, columnsJSON)
+		return s.createList(ctx, name, recordType.Name, req.GetConditionTree(), compiled, columnsJSON, req.GetShowOnHome())
 	}
-	return s.updateList(ctx, req.GetId(), name, recordType.Name, req.GetConditionTree(), compiled, columnsJSON, req.GetExpectedRevision())
+	return s.updateList(ctx, req.GetId(), name, recordType.Name, req.GetConditionTree(), compiled, columnsJSON, req.GetShowOnHome(), req.GetExpectedRevision())
 }
 
-func (s listService) createList(ctx context.Context, name, recordTypeKey, tree, compiled string, columnsJSON []byte) (*v1.SaveListResponse, error) {
+func (s listService) createList(ctx context.Context, name, recordTypeKey, tree, compiled string, columnsJSON []byte, showOnHome bool) (*v1.SaveListResponse, error) {
 	id, err := uuid.NewV7()
 	if err != nil {
 		return nil, err
 	}
-	_, err = s.db.ExecContext(ctx, `INSERT INTO athena_lists (id, name, record_type_key, condition_tree, condition_expr, columns, owner, revision) VALUES (?, ?, ?, ?, ?, ?, ?, 1)`,
-		id.String(), name, recordTypeKey, tree, compiled, nullableColumns(columnsJSON), actorName(ctx))
+	_, err = s.db.ExecContext(ctx, `INSERT INTO athena_lists (id, name, record_type_key, condition_tree, condition_expr, columns, show_on_home, owner, revision) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)`,
+		id.String(), name, recordTypeKey, tree, compiled, nullableColumns(columnsJSON), showOnHome, actorName(ctx))
 	if err != nil {
 		if dialect.Classify(err) == store.ErrDuplicateKey {
 			return nil, connect.NewError(connect.CodeAlreadyExists, "a list named "+name+" already exists")
 		}
 		return nil, internalError("save list", err)
 	}
-	return &v1.SaveListResponse{List: &v1.SavedList{Id: id.String(), Name: name, RecordTypeKey: recordTypeKey, ConditionTree: tree, ConditionExpr: compiled, Columns: columnNames(columnsJSON), Owner: actorName(ctx), Revision: 1}}, nil
+	return &v1.SaveListResponse{List: &v1.SavedList{Id: id.String(), Name: name, RecordTypeKey: recordTypeKey, ConditionTree: tree, ConditionExpr: compiled, Columns: columnNames(columnsJSON), ShowOnHome: showOnHome, Owner: actorName(ctx), Revision: 1}}, nil
 }
 
-func (s listService) updateList(ctx context.Context, id, name, recordTypeKey, tree, compiled string, columnsJSON []byte, expected int64) (*v1.SaveListResponse, error) {
+func (s listService) updateList(ctx context.Context, id, name, recordTypeKey, tree, compiled string, columnsJSON []byte, showOnHome bool, expected int64) (*v1.SaveListResponse, error) {
 	doc, err := s.loadList(ctx, id)
 	if err != nil {
 		return nil, err
@@ -117,8 +120,8 @@ func (s listService) updateList(ctx context.Context, id, name, recordTypeKey, tr
 	if doc.Revision != expected {
 		return nil, connect.NewError(connect.CodeAborted, "someone else changed this list; reload it and try again")
 	}
-	res, err := s.db.ExecContext(ctx, `UPDATE athena_lists SET name = ?, record_type_key = ?, condition_tree = ?, condition_expr = ?, columns = ?, revision = revision + 1 WHERE id = ? AND revision = ?`,
-		name, recordTypeKey, tree, compiled, nullableColumns(columnsJSON), id, expected)
+	res, err := s.db.ExecContext(ctx, `UPDATE athena_lists SET name = ?, record_type_key = ?, condition_tree = ?, condition_expr = ?, columns = ?, show_on_home = ?, revision = revision + 1 WHERE id = ? AND revision = ?`,
+		name, recordTypeKey, tree, compiled, nullableColumns(columnsJSON), showOnHome, id, expected)
 	if err != nil {
 		if dialect.Classify(err) == store.ErrDuplicateKey {
 			return nil, connect.NewError(connect.CodeAlreadyExists, "a list named "+name+" already exists")
@@ -133,7 +136,7 @@ func (s listService) updateList(ctx context.Context, id, name, recordTypeKey, tr
 		return nil, connect.NewError(connect.CodeAborted, "someone else changed this list; reload it and try again")
 	}
 	doc.Name, doc.RecordTypeKey, doc.ConditionTree, doc.ConditionExpr = name, recordTypeKey, tree, compiled
-	doc.Columns, doc.Revision = columnNames(columnsJSON), doc.Revision+1
+	doc.Columns, doc.ShowOnHome, doc.Revision = columnNames(columnsJSON), showOnHome, doc.Revision+1
 	return &v1.SaveListResponse{List: doc}, nil
 }
 
@@ -154,8 +157,8 @@ func (s listService) loadList(ctx context.Context, id string) (*v1.SavedList, er
 	var doc v1.SavedList
 	var tree, compiled, columns string
 	var columnsNull sql.NullString
-	err := s.db.QueryRowContext(ctx, `SELECT id, name, record_type_key, condition_tree, condition_expr, columns, owner, revision FROM athena_lists WHERE id = ?`, id).
-		Scan(&doc.Id, &doc.Name, &doc.RecordTypeKey, &tree, &compiled, &columnsNull, &doc.Owner, &doc.Revision)
+	err := s.db.QueryRowContext(ctx, `SELECT id, name, record_type_key, condition_tree, condition_expr, columns, show_on_home, owner, revision FROM athena_lists WHERE id = ?`, id).
+		Scan(&doc.Id, &doc.Name, &doc.RecordTypeKey, &tree, &compiled, &columnsNull, &doc.ShowOnHome, &doc.Owner, &doc.Revision)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, connect.NewError(connect.CodeNotFound, "no such list")
 	}
@@ -195,10 +198,19 @@ func (s listService) GetList(ctx context.Context, req *v1.GetListRequest) (*v1.G
 }
 
 func (s listService) ListLists(ctx context.Context, req *v1.ListListsRequest) (*v1.ListListsResponse, error) {
-	if _, err := s.recordType(ctx, req.GetRecordTypeKey()); err != nil {
-		return nil, err
+	// An empty Record Type key lists every list the caller may read, for the
+	// Desk sidebar; a key lists that Record Type's lists and needs read on it.
+	all := req.GetRecordTypeKey() == ""
+	if !all {
+		if _, err := s.recordType(ctx, req.GetRecordTypeKey()); err != nil {
+			return nil, err
+		}
+		if err := canRead(ctx, req.GetRecordTypeKey()); err != nil {
+			return nil, err
+		}
 	}
-	if err := canRead(ctx, req.GetRecordTypeKey()); err != nil {
+	principal, err := accessFor(ctx)
+	if err != nil {
 		return nil, err
 	}
 	pageSize := int(req.GetPageSize())
@@ -207,23 +219,34 @@ func (s listService) ListLists(ctx context.Context, req *v1.ListListsRequest) (*
 	}
 	pageSize = min(pageSize, maxPageSize)
 	// UUIDv7 ids sort by creation time, so the key is the keyset cursor.
-	where, args := "record_type_key = ?", []any{req.GetRecordTypeKey()}
+	where, args := "1 = 1", []any{}
+	if !all {
+		where, args = "record_type_key = ?", []any{req.GetRecordTypeKey()}
+	}
 	if req.GetPageToken() != "" {
 		where += " AND id < ?"
 		args = append(args, req.GetPageToken())
 	}
-	rows, err := s.db.QueryContext(ctx, `SELECT id, name, record_type_key, condition_tree, condition_expr, columns, owner, revision FROM athena_lists WHERE `+where+` ORDER BY id DESC LIMIT ?`, append(args, pageSize+1)...)
+	// With no key the read check runs per row, so the cap is applied after it.
+	limit := pageSize + 1
+	if all {
+		limit = maxPageSize * 4
+	}
+	rows, err := s.db.QueryContext(ctx, `SELECT id, name, record_type_key, condition_tree, condition_expr, columns, show_on_home, owner, revision FROM athena_lists WHERE `+where+` ORDER BY id DESC LIMIT ?`, append(args, limit)...)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
 	var out []*v1.SavedList
-	for rows.Next() {
+	for rows.Next() && len(out) <= pageSize {
 		var doc v1.SavedList
 		var tree, compiled, columns string
 		var columnsNull sql.NullString
-		if err := rows.Scan(&doc.Id, &doc.Name, &doc.RecordTypeKey, &tree, &compiled, &columnsNull, &doc.Owner, &doc.Revision); err != nil {
+		if err := rows.Scan(&doc.Id, &doc.Name, &doc.RecordTypeKey, &tree, &compiled, &columnsNull, &doc.ShowOnHome, &doc.Owner, &doc.Revision); err != nil {
 			return nil, err
+		}
+		if all && principal != nil && !principal.Can(doc.RecordTypeKey, auth.ActionRead) {
+			continue
 		}
 		doc.ConditionTree, doc.ConditionExpr = tree, compiled
 		if columnsNull.Valid {
@@ -273,10 +296,11 @@ func (s listService) RunList(ctx context.Context, req *v1.RunListRequest) (*v1.R
 		return nil, err
 	}
 	listed, err := s.recordService.ListRecords(ctx, &v1.ListRecordsRequest{
-		RecordTypeKey: doc.GetRecordTypeKey(),
-		Filter:        doc.GetConditionExpr(),
-		PageSize:      req.GetPageSize(),
-		PageToken:     req.GetPageToken(),
+		RecordTypeKey:     doc.GetRecordTypeKey(),
+		Filter:            doc.GetConditionExpr(),
+		PageSize:          req.GetPageSize(),
+		PageToken:         req.GetPageToken(),
+		ViewScopeRecordId: req.GetViewScopeRecordId(),
 	})
 	if err != nil {
 		return nil, err
@@ -506,6 +530,9 @@ func (s listService) QueueMessages(ctx context.Context, req *v1.QueueMessagesReq
 		var tree expr.Tree
 		if err := json.Unmarshal([]byte(req.GetAudienceTree()), &tree); err != nil {
 			return nil, connect.NewError(connect.CodeInvalidArgument, "the audience tree is not valid JSON")
+		}
+		if tree.UsesHops() {
+			return nil, connect.NewError(connect.CodeInvalidArgument, "the audience cannot cross links yet")
 		}
 		audience, err := expr.CompileTree(tree, vars)
 		if err != nil {

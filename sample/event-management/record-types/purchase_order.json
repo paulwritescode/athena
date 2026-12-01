@@ -1,0 +1,15 @@
+{
+  "key": "purchase_order",
+  "label": "Purchase order",
+  "description": "One order of ingredients to a supplier. Submitting confirms it.",
+  "kind": "document",
+  "groupLabel": "Billing and stock",
+  "class": "non_posting",
+  "submittable": true,
+  "fields": [
+    {"key": "supplier", "label": "Supplier", "type": "Link", "required": true, "targetRecordTypeKey": "supplier"},
+    {"key": "order_date", "label": "Order date", "type": "Date", "required": true},
+    {"key": "expected_on", "label": "Expected on", "type": "Date"},
+    {"key": "notes", "label": "Notes", "type": "Long text"}
+  ]
+}

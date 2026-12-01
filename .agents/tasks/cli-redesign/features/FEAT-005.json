@@ -1,0 +1,29 @@
+{
+  "id": "FEAT-005",
+  "type": "test",
+  "description": "Slices 6b and 7: end-to-end script flow from the repository root and bin/, read-only live-home discovery check, and the full documentation sweep with every command verified against a throwaway home. Plan items 8 and 9. Depends on FEAT-004.",
+  "status": "completed",
+  "steps": [
+    "Read /Users/iampaulking/projects/duchess/athena-erp/.agents/tasks/cli-redesign/plan.md (hard constraints, decisions, the matching Ordered plan items and the Digest) FIRST; it decides every design choice. Then:",
+    "Extend scripts/e2e-cli.sh and update scripts/e2e-install.sh as plan item 8 describes (init, new, list, use, status, migrate, migrate --all, config set/get/list masking, run from root and bin with /healthz 200 then stop, backup) plus the guarded read-only athena status and list against REAL_HOME/athena; never write to it.",
+    "Run make build && ./scripts/e2e-cli.sh && ./scripts/e2e-install.sh against a throwaway database; record the output summary in findings, or record exactly why it could not run.",
+    "Commit 'test(cli): cover the repository-root flow in the e2e scripts'.",
+    "Documentation sweep exactly as plan item 9 lists (README, getting-started, cli-and-ai, operations-reference, AGENTS.md runtime shape and tests lines, architecture overview and implementation.yaml, docs/README.md, decision-log, ADR-0004 note, CHANGELOG Unreleased, web error strings that name ATHENA_DATABASE_URL); verify each doc command in a throwaway home or mark it '(not verified)'.",
+    "Run make generate (no diff), go vet, go build, make test, Terms test, the GOOS=windows check; commit 'docs(cli): document the repository-root commands and configuration'."
+  ],
+  "acceptance_criteria": [
+    "e2e-cli.sh and e2e-install.sh report no FAIL lines, or the findings say precisely why they were not run",
+    "The live-home checks used only athena status and athena list and wrote nothing to ~/athena",
+    "Docs name athena commands only (no make run) and keep ADR-0042 as Proposed",
+    "make generate leaves no diff; go vet, go build and make test pass"
+  ],
+  "verification": [
+    "make build && ./scripts/e2e-cli.sh && ./scripts/e2e-install.sh",
+    "make generate && git status --short gen web/src/gen",
+    "go vet ./... && go build ./... && make test",
+    "go test ./internal/server -run Terms",
+    "GOOS=windows go build ./internal/workspace/ 2>&1 (errors only in lock.go)"
+  ],
+  "blocked_reason": null,
+  "findings": "Commits: test(cli) cover the repository-root flow in the e2e scripts; docs(cli) document the repository-root commands and configuration (see git log).\nVerified: scripts/e2e-install.sh 29 passed 0 failed; scripts/e2e-cli.sh 175 passed 0 failed (includes the new repository-root flow: init no dir and --password-stdin, new twice with .current, list, use, status, bare migrate, migrate --all, config set/get/list masking, run from root and bin with /healthz 200 then stop, backup, and read-only status/list of ~/athena finding 'user-level home' and gravitus). make generate no diff; go vet, go build ok; make test exit 0 (Vitest 1033); go test ./internal/server -run OldVocabulary ok; GOOS=windows errors only in lock.go.\nLive home: only athena status --no-db and athena list were run with HOME=real home, nothing written to ~/athena. The scripts still read the live server login (home_dsn, sourced, never printed) as before.\nNotes: both scripts now read the login via home_dsn (legacy ATHENA_SERVER_URL in .env.local, or athena-home.yaml host/port/user plus .env ATHENA_DB_PASSWORD). e2e-cli.sh run section uses ADDR3 (127.0.0.1:3215). Docs: getting-started, cli-and-ai, operations-reference, AGENTS.md, overview.md, implementation.yaml, docs/README.md, README, decision-log, ADR-0004 note, CHANGELOG (Added/Changed/Deprecated), web error strings. restore, drop and db shell shown in docs are marked not verified by hand (need a terminal). make build removes internal/webui/dist/.gitkeep in the worktree; I restored it each time."
+}

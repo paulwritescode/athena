@@ -22,8 +22,8 @@ func TestLedgerServiceReadsDatesWithoutParseTime(t *testing.T) {
 	if strings.Contains(cfg.FormatDSN(), "parseTime=true") {
 		t.Fatal("test DSN still sets parseTime")
 	}
+	isolateHome(t)
 	t.Setenv("ATHENA_DATABASE_URL", cfg.FormatDSN())
-	t.Chdir(t.TempDir()) // no home here, so the DSN fallback applies
 	if err := migrateCommand([]string{"up"}, &bytes.Buffer{}); err != nil {
 		t.Fatalf("migrate up: %v", err)
 	}

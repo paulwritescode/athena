@@ -54,9 +54,16 @@ is a literal input or a same-typed field pick (field-to-field compare).
 Groups: a group holds conditions and groups joined by its own AND/OR
 toggle (Notion/Airtable nesting, not HubSpot's fixed DNF — `internal/expr`
 compiles both, and nesting serves F5's RSVP queries). Empty groups are
-refused at save with an inline error naming the group. Slice 1 is
-literals-only on the right side; same-record field compare plus one Link
-hop lands as the next slice before F5 needs it.
+refused at save with an inline error naming the group. Slice 1 was
+literals-only on the right side. Slice 4 adds same-record field compare
+(a Value/Field toggle on single-value comparisons; the mate picker offers
+same-kind fields, money narrowed to its currency) and Link hops, at most
+two links deep per the master's ruling (`doc.event.venue.capacity`).
+Rules run hops: the engine loads each linked record once per run, counts
+it against the Starlark read limit, and reads a missing or dangling link
+as null. Lists and the queue audience have no join, so they refuse hop
+trees at save ("lists cannot filter across links yet"); field compare
+runs everywhere.
 
 ### 2.2 Operators by Athena field type
 

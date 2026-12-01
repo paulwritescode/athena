@@ -1,0 +1,25 @@
+{
+  "id": "FEAT-002",
+  "type": "fix",
+  "description": "Tables have no inner vertical scrollbar (brief .agents/tasks/desk-batches/no-inner-vertical-scroll.md). Data table wrapper, expanded child rows, hub related tables, Labels and context column lists grow to their rows; the page is the only vertical scroller; horizontal scroll with first column pinned stays; sticky header sticks against the page. Independent of FEAT-003 and FEAT-004.",
+  "status": "completed",
+  "steps": [
+    "web/src/components/DataTable.vue line ~705: change the datatable-frame wrapper from overflow-auto to overflow-x-auto with overflow-y visible (a horizontal scroll container forces overflow-y to auto in CSS, so use overflow-x: clip-free approach: keep overflow-x:auto only on the inner table container and make sticky header stick against the page with position: sticky; top: var(--header-offset) where the sticky ancestor chain has no scroller; if a horizontal scroller makes sticky relative to itself, drop sticky on narrow viewports and keep it on desktop only where the table fits, and record the choice in findings).",
+    "web/src/style.css line ~404: delete the @media max-height rule on .datatable-frame; keep default page size 25; keep th[data-pinned]/td[data-pinned] first-column pinning.",
+    "Remove max-h and overflow-y-auto on RecordContext.vue (~176, child list: cap at 5 to 8 rows with a See all link) and LabelsPage.vue (~175); search web/src for overflow-y, max-h- and h-[ in ChildRecords.vue, components/hub and table components and fix each; ContextPanel.vue keeps its single column scroller.",
+    "Expanded child rows show up to the child page size (default 10) inline with a Show all link, never in a scrolling box.",
+    "Add a vitest guard in web/src/components/DataTable.test.ts (or a new tableScroll.test.ts) that no table component source contains overflow-y-auto, overflow-y-scroll or max-h on a table wrapper."
+  ],
+  "acceptance_criteria": [
+    "no table wrapper, child table, hub related table or context list has its own vertical scroller",
+    "page default size stays 25",
+    "horizontal scroll and pinned first column still work",
+    "vue-tsc -b and vitest pass"
+  ],
+  "verification": [
+    "cd /Users/iampaulking/projects/duchess/athena-erp/.worktrees/desk-low-glare/web && pnpm exec vue-tsc -b",
+    "cd /Users/iampaulking/projects/duchess/athena-erp/.worktrees/desk-low-glare/web && pnpm test"
+  ],
+  "blocked_reason": null,
+  "findings": "DataTable frame is overflow-x-auto with no max-height; the sticky header (top:0) was dropped on all viewports because a sideways scroller would stick it to the frame (pinned first column kept). RecordContext and LabelsPage max-h/overflow-y removed. ChildRecords shows 10 rows with an inline Show all button (up to 50). New web/src/components/tableScroll.test.ts guards this. One unrelated ledger period/year test failed once in a full run and passed on two reruns (flaky). vue-tsc clean, vitest 1048 passed. Harness check is in FEAT-005."
+}

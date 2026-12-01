@@ -134,7 +134,7 @@ describe('appearance colors', () => {
 
   it('derives each accent’s picker ramp from the accent itself', () => {
     // The ink ramp keeps the exact mixes the old hardcoded fallback showed.
-    expect([0, 1, 2, 3, 4].map((i) => rampFallbackHex(PRESET_ACCENTS.ink, i))).toEqual(['#18181b', '#3f3f42', '#616164', '#818183', '#9e9ea0'])
+    expect([0, 1, 2, 3, 4].map((i) => rampFallbackHex(PRESET_ACCENTS.ink, i))).toEqual(['#101828', '#383f4e', '#5b626e', '#7d828c', '#9a9ea7'])
     for (const { value } of ACCENT_PRESETS) {
       if (value === 'custom') continue
       const ramp = [0, 1, 2, 3, 4].map((i) => rampFallbackHex(PRESET_ACCENTS[value], i))
@@ -145,7 +145,7 @@ describe('appearance colors', () => {
       for (let i = 1; i < lightness.length; i++) expect(lightness[i]).toBeGreaterThan(lightness[i - 1])
     }
     // Unparseable accents read as ink rather than black.
-    expect(rampFallbackHex('nope', 0)).toBe('#18181b')
+    expect(rampFallbackHex('nope', 0)).toBe('#101828')
   })
 
   it('round-trips the per-workspace cache', () => {
@@ -182,18 +182,29 @@ describe('preset tokens in theme.css', () => {
   function prop(blockText: string, name: string): string {
     const m = new RegExp(`${name}:\\s*([^;]+);`).exec(blockText)
     if (!m) throw new Error(`missing ${name}`)
-    return m[1].trim()
+    return resolve(m[1].trim())
+  }
+  // The light ink preset points at the low-glare tokens: read through one var().
+  function resolve(value: string): string {
+    const v = /^var\((--[a-z-]+)\)$/.exec(value)
+    if (!v) return value
+    const m = new RegExp(`${v[1]}:\\s*([^;]+);`).exec(block(':root'))
+    return m && m[1].trim().startsWith('#') ? m[1].trim() : value
   }
 
-  it('lists the nine presets and six chart choices both sides share', () => {
+  it('lists the nine presets and seven chart choices both sides share', () => {
     expect(ACCENT_PRESETS.map((p) => p.value)).toEqual(['ink', 'slate', 'blue', 'sky', 'green', 'amber', 'orange', 'brown', 'red', 'custom'])
-    expect(CHART_PALETTES.map((p) => p.value)).toEqual(['match', 'neutral', 'earth', 'ocean', 'forest', 'custom'])
+    expect(CHART_PALETTES.map((p) => p.value)).toEqual(['match', 'vivid', 'neutral', 'earth', 'ocean', 'forest', 'custom'])
   })
 
   it('mirrors the light preset primaries for picker fallbacks', () => {
     for (const { value } of ACCENT_PRESETS) {
       if (value === 'custom') continue
-      expect(PRESET_ACCENTS[value], value).toBe(prop(block(`\\[data-accent="${value}"\\]`), '--primary'))
+      const token = prop(block(`\\[data-accent="${value}"\\]`), '--primary')
+      // Ink is the low-glare charcoal (a hex token); its picker fallback keeps the
+      // old oklch navy, which only seeds the picker ramp. Every other preset is exact.
+      if (token.startsWith('#')) expect(value).toBe('ink')
+      else expect(PRESET_ACCENTS[value], value).toBe(token)
     }
   })
 
@@ -202,6 +213,11 @@ describe('preset tokens in theme.css', () => {
       if (value === 'custom') continue
       const light = block(`\\[data-accent="${value}"\\]`)
       const dark = block(`\\.dark\\[data-accent="${value}"\\]`)
+      if (prop(light, '--primary').startsWith('#')) {
+        // Hex tokens (ink): lowGlareTokens.test.ts measures ink-on-dark on ink-primary.
+        expect(contrastOf(prop(dark, '--primary'), prop(dark, '--primary-foreground'))!).toBeGreaterThanOrEqual(4.5)
+        continue
+      }
       const lightRatio = contrastOf(prop(light, '--primary'), prop(light, '--primary-foreground'))
       const darkRatio = contrastOf(prop(dark, '--primary'), prop(dark, '--primary-foreground'))
       expect(lightRatio, `${value} light`).not.toBeNull()

@@ -1,0 +1,52 @@
+syntax = "proto3";
+package athena.v1;
+option go_package = "athena-erp/gen/athena/v1;athenav1";
+// RealtimeService tells a signed-in Desk that a Record changed, so it can
+// reload what it shows (ADR-0041, Proposed). Notices come from the Audit Log
+// by seq, are filtered by the caller's Grants and row Scope, and carry no
+// Record values. Local and loopback use only until hosted use is accepted.
+service RealtimeService {
+  // WatchChanges streams notices after after_seq. It sends a message with no
+  // changes every 15 seconds that carries head_seq, and ends when the session
+  // ends. after_seq 0 starts at the current head.
+  rpc WatchChanges(WatchChangesRequest) returns (stream WatchChangesResponse);
+  // ListChanges returns the notices after after_seq once. It is the fallback
+  // poll when the stream cannot stay open.
+  rpc ListChanges(ListChangesRequest) returns (ListChangesResponse);
+}
+// Change names one Record that changed and never holds a value.
+message Change {
+  // seq is the Audit Log sequence number, the resume id.
+  int64 seq = 1;
+  string record_type_key = 2;
+  string record_id = 3;
+  int64 revision = 4;
+  // kind is created, updated, deleted, submitted, cancelled or name_override.
+  string kind = 5;
+  // source is api, cli, rule, import or job.
+  string source = 6;
+}
+message WatchChangesRequest {
+  int64 after_seq = 1;
+}
+message WatchChangesResponse {
+  repeated Change changes = 1;
+  // head_seq is the Audit Log head when the message was made.
+  int64 head_seq = 2;
+  // next_seq is the seq to resume from. It passes the notices this caller
+  // may not see, so a resume does not read them again.
+  int64 next_seq = 3;
+}
+message ListChangesRequest {
+  int64 after_seq = 1;
+  // limit is capped at 200; 0 means 200.
+  int32 limit = 2;
+}
+message ListChangesResponse {
+  repeated Change changes = 1;
+  int64 head_seq = 2;
+  // more is true when the cap cut the list; ask again from the last seq.
+  bool more = 3;
+  // next_seq is the seq to ask from next.
+  int64 next_seq = 4;
+}

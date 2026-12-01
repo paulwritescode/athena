@@ -1,0 +1,11 @@
+{
+  "task_id": "task-record-hub-hover",
+  "task_description": "Record hover card (GetRecordSummary + RecordHoverCard) then record hub with secondary sidebar, both generic for any project type, proven with a second-domain fixture.",
+  "status": "pending",
+  "feature_order": [
+    "FEAT-001",
+    "FEAT-002",
+    "FEAT-003"
+  ],
+  "blocked_reason": null
+}

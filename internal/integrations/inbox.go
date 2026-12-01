@@ -7,7 +7,8 @@
 // checks the merchant, amount and identity claims, dedupes by provider
 // event id through the bus inbox, and maps each event to one
 // Operation_ID. The emitted bus event and its inbox row are the
-// evidence; the raw-body archive table lands with migration 25. There
+// evidence, and the verified raw body is archived in athena_provider_inbox
+// (migration 25) in the same transaction. There
 // is deliberately no "mark paid" path from a provider callback.
 package integrations
 
@@ -26,6 +27,8 @@ import (
 
 	"athena-erp/internal/events"
 	"athena-erp/internal/secrets"
+
+	"github.com/google/uuid"
 
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
@@ -168,6 +171,14 @@ func (in *Inbox) ingest(ctx context.Context, db *sql.DB, classifier events.Class
 	})
 	if err != nil {
 		return "", false, err
+	}
+	id, err := uuid.NewV7()
+	if err != nil {
+		return "", false, err
+	}
+	if _, err := tx.ExecContext(ctx, `INSERT INTO athena_provider_inbox (id, provider, provider_event_id, operation_id, key_version, signature, body)
+		VALUES (?, ?, ?, ?, ?, ?, ?)`, id.String(), req.Provider, req.EventID, operationID, version, strings.TrimPrefix(req.Signature, "sha256="), string(req.Body)); err != nil {
+		return "", false, fmt.Errorf("integrations: archive provider %s event %s: %w", req.Provider, req.EventID, err)
 	}
 	if err := tx.Commit(); err != nil {
 		return "", false, err

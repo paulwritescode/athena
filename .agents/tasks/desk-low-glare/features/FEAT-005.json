@@ -1,0 +1,25 @@
+{
+  "id": "FEAT-005",
+  "type": "docs",
+  "description": "Docs, ADR, harness scenario and visual pass. Depends on FEAT-001 to FEAT-004.",
+  "status": "completed",
+  "steps": [
+    "Update docs/design/athena-design-system.md, athena-desk-philosophy.md (Surfaces, Corners G2/G3 become the single squircle family), athena-context-column.md and .kiro/steering/athena-design.md to the new tokens, radii, shadow rule, monochrome sidebar icons and hover cue; record the primary-button reading, --squircle-smoothness as documentation only, the k = log2(n) conversion and the contrast report with failing pairs and nearest passing values for the sponsor (ink-faint, hairline and strong borders as control edges).",
+    "Add CHANGELOG.md Unreleased entries; add a decision-log row (next free D number, Proposed) and a new ADR from docs/decisions/adr-template.md (next free ADR number after 0041, Proposed); list it in docs/README.md if the docs map lists ADRs. On a rebase conflict with the CLI redesign keep both changes.",
+    "Copy the harness scenario from .agents/tasks/record-hub-hover/harness.js (see .agents/bin/browser-README.md) to /Users/iampaulking/projects/duchess/athena-erp/.agents/tasks/desk-low-glare/harness.js and update it to assert the new tokens (computed --bg-canvas, card radius, no box-shadow other than popover) and to count vertical scrollers.",
+    "Run through .agents/bin/suite on both the event sample and the workshop fixture, light and dark, at 375/768/1280/1440, and open the screenshots for: Home, list table, record detail in the context column, record form, hub page, Labels, Reports, Build pages (Record Types, Settings, Access), sign-in, dialogs and drawers, popovers and hover card, toasts, empty and error states, and Appearance in each preset. Fix defects; record failures in findings."
+  ],
+  "acceptance_criteria": [
+    "docs describe the new tokens and rules with no stale G2/G3 or tint statements",
+    "harness passes on both fixtures at all widths in both themes",
+    "each page has exactly one vertical scrollbar",
+    "vue-tsc -b and vitest pass"
+  ],
+  "verification": [
+    "cd /Users/iampaulking/projects/duchess/athena-erp/.worktrees/desk-low-glare/web && pnpm exec vue-tsc -b",
+    "cd /Users/iampaulking/projects/duchess/athena-erp/.worktrees/desk-low-glare/web && pnpm test",
+    "cd /Users/iampaulking/projects/duchess/athena-erp/.worktrees/desk-low-glare && .agents/bin/suite --label 'low-glare browser' -- /Users/iampaulking/projects/duchess/athena-erp/.agents/bin/browser /Users/iampaulking/projects/duchess/athena-erp/.agents/tasks/desk-low-glare/harness.js --shots /tmp/low-glare-shots"
+  ],
+  "blocked_reason": null,
+  "findings": "Docs updated (design system, philosophy, context column, steering), ADR-0043 (cli-redesign holds ADR-0042) with contrast report and open question O-013, decision-log row, docs/README entry, CHANGELOG. Harness at .agents/tasks/desk-low-glare/harness.js passed on event sample and workshop fixture, light and dark, 375/768/1280/1440 (home, list, form, hub, labels, reports, record types, settings, access, not-found, record context, hover card on shop, palette, presets): --bg-canvas, --radius-card 18px, no shadow except --shadow-popover, at most 1 vertical scroller. Defect fixed: Card and datatable frame used rounded-control; now rounded-card. Run the suite with `env -u ATHENA_TEST_DATABASE_URL` (the shell's value is rejected for root). Not covered by harness: toasts, error states and dialogs/drawers beyond the palette; shots in /tmp/low-glare-shots. vue-tsc clean, vitest 1075 passed."
+}

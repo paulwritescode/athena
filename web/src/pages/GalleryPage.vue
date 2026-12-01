@@ -101,9 +101,9 @@ const demoColumns = [
     meta: { label: 'Status' },
     cell: ({ row }: { row: { original: DemoCustomer } }) => h(StatusBadge, { status: row.original.status.toLowerCase(), label: row.original.status }),
   },
-  { accessorKey: 'plan', header: 'Plan', meta: { label: 'Plan', hideOnMobile: true } },
+  { accessorKey: 'plan', header: 'Plan', meta: { label: 'Plan' } },
   { accessorKey: 'seats', header: 'Seats', meta: { label: 'Seats', numeric: true } },
-  { accessorKey: 'updated', header: 'Updated', meta: { label: 'Updated', hideOnMobile: true } },
+  { accessorKey: 'updated', header: 'Updated', meta: { label: 'Updated' } },
 ]
 const demoRows = ref<DemoCustomer[]>(makeCustomers())
 const demoSearch = ref('')
@@ -176,7 +176,7 @@ function onPick(next: unknown) {
     <section aria-labelledby="gal-actions">
       <h2 id="gal-actions" class="text-lg font-medium">ActionButton</h2>
       <p class="text-muted-foreground mt-1 text-sm">One labelled action in six kinds, five densities, with busy and disabled-with-reason states. Hover the disabled one for its reason.</p>
-      <div class="mt-4 space-y-4 rounded-[var(--radius)] border p-4">
+      <div class="mt-4 space-y-4 rounded-control border p-4">
         <div class="flex flex-wrap items-center gap-2">
           <ActionButton kind="primary" label="Invite user" icon="plus" @press="toast.info('Invite (demo).')" />
           <ActionButton kind="secondary" label="Edit" icon="pencil" @press="toast.info('Edit (demo).')" />
@@ -205,7 +205,7 @@ function onPick(next: unknown) {
     <section aria-labelledby="gal-actiongroup">
       <h2 id="gal-actiongroup" class="text-lg font-medium">ActionGroup</h2>
       <p class="text-muted-foreground mt-1 text-sm">Actions grouped by kind: close within a kind, wider between kinds, a divider before destructive. Below 640 px the stacked group becomes full-width buttons.</p>
-      <div class="mt-4 space-y-4 rounded-[var(--radius)] border p-4">
+      <div class="mt-4 space-y-4 rounded-control border p-4">
         <ActionGroup :actions="demoActions" aria-label="User actions" @press="(id) => toast.info(`${id} (demo).`)" />
         <ActionGroup :actions="demoRestore" stack-on-phones aria-label="Restore actions" @press="(id) => toast.info(`${id} (demo).`)" />
       </div>
@@ -214,7 +214,7 @@ function onPick(next: unknown) {
     <section aria-labelledby="gal-pageheader">
       <h2 id="gal-pageheader" class="text-lg font-medium">PageHeader</h2>
       <p class="text-muted-foreground mt-1 text-sm">Title, one line of purpose, optional actions. This page's own header is the with-actions state.</p>
-      <div class="mt-4 rounded-[var(--radius)] border p-4">
+      <div class="mt-4 rounded-control border p-4">
         <PageHeader title="Without actions" description="Some pages need nothing on the right." />
       </div>
     </section>
@@ -222,7 +222,7 @@ function onPick(next: unknown) {
     <section aria-labelledby="gal-helphint">
       <h2 id="gal-helphint" class="text-lg font-medium">HelpHint</h2>
       <p class="text-muted-foreground mt-1 text-sm">One glossary term explained next to a section title: a popover on desktop, a drawer on touch. Never inside a sentence.</p>
-      <div class="mt-4 rounded-[var(--radius)] border p-4">
+      <div class="mt-4 rounded-control border p-4">
         <p class="text-sm font-medium">Period close <HelpHint term="hardClose" /></p>
         <p class="text-muted-foreground mt-1 text-sm">Nothing can be recorded or changed here again.</p>
       </div>
@@ -232,10 +232,10 @@ function onPick(next: unknown) {
       <h2 id="gal-emptystate" class="text-lg font-medium">EmptyState</h2>
       <p class="text-muted-foreground mt-1 text-sm">Nothing here yet: figure or icon, title, one helpful line, optional action.</p>
       <div class="mt-4 grid grid-cols-1 gap-4 min-[640px]:grid-cols-2">
-        <div class="rounded-[var(--radius)] border">
+        <div class="rounded-control border">
           <EmptyState :icon="Inbox" title="All caught up" body="Records assigned to you will show up here." />
         </div>
-        <div class="rounded-[var(--radius)] border">
+        <div class="rounded-control border">
           <EmptyState art="empty-reports" title="No reports yet" body="Build a report to rerun a list or total any time.">
             <template #action>
               <ActionButton kind="primary" density="row" label="New report" icon="plus" @press="toast.info('New report (demo).')" />
@@ -249,10 +249,10 @@ function onPick(next: unknown) {
       <h2 id="gal-errorstate" class="text-lg font-medium">ErrorState</h2>
       <p class="text-muted-foreground mt-1 text-sm">A page that failed, with a retry.</p>
       <div class="mt-4 grid grid-cols-1 gap-4 min-[640px]:grid-cols-2">
-        <div class="rounded-[var(--radius)] border">
+        <div class="rounded-control border">
           <ErrorState @retry="toast.info('Retry (demo).')" />
         </div>
-        <div class="rounded-[var(--radius)] border">
+        <div class="rounded-control border">
           <ErrorState title="Records did not load" message="The server took too long. Try again." @retry="toast.info('Retry (demo).')" />
         </div>
       </div>
@@ -261,7 +261,7 @@ function onPick(next: unknown) {
     <section aria-labelledby="gal-permissiondenied">
       <h2 id="gal-permissiondenied" class="text-lg font-medium">PermissionDenied</h2>
       <p class="text-muted-foreground mt-1 text-sm">A page the user must not see. The button below goes home for real.</p>
-      <div class="mt-4 rounded-[var(--radius)] border">
+      <div class="mt-4 rounded-control border">
         <PermissionDenied page-title="Ledger" @go-home="emit('goHome')" />
       </div>
     </section>
@@ -270,10 +270,10 @@ function onPick(next: unknown) {
       <h2 id="gal-loading" class="text-lg font-medium">LoadingSkeleton</h2>
       <p class="text-muted-foreground mt-1 text-sm">Holds the page shape while its code loads.</p>
       <div class="mt-4 grid grid-cols-1 gap-4 min-[640px]:grid-cols-2">
-        <div class="rounded-[var(--radius)] border p-4">
+        <div class="rounded-control border p-4">
           <LoadingSkeleton />
         </div>
-        <div class="rounded-[var(--radius)] border p-4">
+        <div class="rounded-control border p-4">
           <LoadingSkeleton :rows="5" />
         </div>
       </div>
@@ -338,7 +338,7 @@ function onPick(next: unknown) {
     <section aria-labelledby="gal-fieldrow">
       <h2 id="gal-fieldrow" class="text-lg font-medium">FieldRow</h2>
       <p class="text-muted-foreground mt-1 text-sm">Label left, control right on desktop; stacked on phones or on request.</p>
-      <div class="mt-4 rounded-[var(--radius)] border p-4">
+      <div class="mt-4 rounded-control border p-4">
         <div class="space-y-4">
           <FieldRow label="Workspace name" hint="Shown in the sidebar and the sign-in card.">
             <Input id="gallery-name" v-model="galleryName" placeholder="Acme" />

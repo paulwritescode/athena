@@ -13,7 +13,7 @@ import (
 // menu agree on what exists.
 func TestCommandRegistryIsUnique(t *testing.T) {
 	seen := map[string]bool{}
-	for _, cmd := range commands {
+	for _, cmd := range allCommands() {
 		if cmd.name == "" || cmd.short == "" || cmd.run == nil {
 			t.Fatalf("command entry %+v is incomplete", cmd)
 		}
@@ -40,7 +40,7 @@ func TestCommandAliases(t *testing.T) {
 		case "--help", "-h":
 			resolved = "help"
 		}
-		if resolved != name || lookupCommand(resolved) != lookupCommand(name) {
+		if resolved != name || lookupCommand(resolved).name != lookupCommand(name).name {
 			t.Fatalf("alias %q does not resolve to %q", alias, name)
 		}
 	}
@@ -62,10 +62,7 @@ func TestMenuListsEveryRegisteredCommand(t *testing.T) {
 	if !strings.Contains(out, "Athena ERP "+version) {
 		t.Fatalf("menu %q has no title with the version", out)
 	}
-	if !strings.Contains(out, asciiMark) {
-		t.Fatalf("menu %q has no F6 banner header", out)
-	}
-	for _, cmd := range commands {
+	for _, cmd := range allCommands() {
 		if !strings.Contains(out, cmd.name) || !strings.Contains(out, cmd.short) {
 			t.Fatalf("menu %q lists neither %q nor its summary", out, cmd.name)
 		}
@@ -91,8 +88,8 @@ func TestMenuInvalidChoiceReprompts(t *testing.T) {
 func TestMenuNumberAndNamePickTheSameCommand(t *testing.T) {
 	var name string
 	number := 0
-	for i := range commands {
-		if commands[i].name == "version" {
+	for i, cmd := range allCommands() {
+		if cmd.name == "version" {
 			name, number = "version", i+1
 		}
 	}

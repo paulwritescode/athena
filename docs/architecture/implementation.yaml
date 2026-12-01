@@ -26,7 +26,7 @@ implementation_progress:
     - Bind the unauthenticated development server to loopback on port 3000 by default.
     - Update the README, contributor guide, architecture status, and decision log to match the toolchain.
     - Derive an unsaved Record's key from its label, allow manual key edits until first save, and keep label renames after save.
-    - Require ATHENA_DATABASE_URL for make run so the served desk always has a database; send no-cache for the HTML entry point so rebuilds load.
+    - Require ATHENA_DATABASE_URL for make run (superseded by ADR-0042, Proposed: make run was removed, athena run uses the home's server login) so the served desk always has a database; send no-cache for the HTML entry point so rebuilds load.
     - Use Satori Medium for page headings and Satori Regular for section headings, loaded from locally installed fonts via local() and not bundled (Personal Use Only licence).
     - Simplify the sidebar, header and Overview page.
     - Add athena.v1.EntryService (list, get, create, update, delete) with UUIDv7 IDs, per-type validation, bound values, revision-checked updates and deletes, and Record-bound keyset cursors. Add the revision column to existing Record tables at startup.
@@ -37,7 +37,7 @@ implementation_progress:
     - Verified against local MariaDB 11.8: duplicate create, stale revision, four concurrent writers (one revision, three conflicts), DDL failure leaving the previous revision active, and resume of an interrupted save after restart.
     - Add shadcn-vue Sonner (vue-sonner) and show save, delete, conflict and load results as toasts in the bottom right; conflicts offer Reload and load failures offer Retry.
     - Give inputs and selects a transparent fill, an --input hairline border and 12px inner padding in both themes; align field-table headers with input text.
-    - Add make stop and make restart; stop only terminates an athena process on the configured port.
+    - Add make stop and make restart (removed under ADR-0042, Proposed; use athena stop); stop only terminates an athena process on the configured port.
     - Add RecordService.DeleteRecord: journaled (action delete), revision-checked, refused while other Records link to it, requires delete_entries when entries exist; DROP TABLE IF EXISTS then a compare-and-swap removal of the definition; resumed at startup. The desk confirms with a shadcn-vue alert dialog. Verified against local MariaDB, including resume after an interrupted delete.
     - Add Record migrations: PlanRecordSave reports add, remove, type-change, link-change and require steps with affected entry counts; SaveRecord needs confirm_data_loss for destructive steps and backfills for required fields; options are journaled and steps are idempotent. Verified against local MariaDB (Text to Number with one unconvertible value cleared, required field filled for existing entries, field removed).
     - Build asks for the plan before saving a saved Record. When it deletes values or needs fill-in values, a review dialog lists the steps (destructive ones in red), takes a typed fill-in value per required field and requires an explicit data-loss checkbox. Verified in the browser end to end.
@@ -58,6 +58,7 @@ implementation_progress:
 
 runtime:
   deploy: One Go executable serves Vue 3 and TypeScript assets built by Vite and ConnectRPC handlers on the same origin.
+  command_line: From the repository root, athena init creates ./workspaces, athena new creates a Workspace, athena run and athena stop start and end the server, and athena config shows layered settings (ADR-0042, Proposed). ATHENA_DATABASE_URL and athena serve are deprecated.
   startup: Read workspace configuration, resolve secrets, open a bounded MariaDB connection pool, ping the database and load published schema versions.
   storage: MariaDB is the first database. Each Workspace starts with its own development database. Its optional live deployment has a separate database, credentials, uploads and active release pointer. Multiple users share a deployment.
   database_access: Go owns parameterized queries, field-to-column mappings, deadlines, transactions and migrations. Keep credentials outside source control.

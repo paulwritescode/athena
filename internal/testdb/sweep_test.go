@@ -16,9 +16,8 @@ import (
 // databases. It skips when EnvURL is unset, like New.
 func openAdmin(t *testing.T) *sql.DB {
 	t.Helper()
-	dsn := os.Getenv(EnvURL)
 	if dsn == "" {
-		t.Skipf("%s is not set; skipping the MariaDB test", EnvURL)
+		t.Skip(skipMessage)
 	}
 	cfg, err := mysql.ParseDSN(dsn)
 	if err != nil {
@@ -159,7 +158,9 @@ func TestSweepStaleAgesPreTimestampDatabasesByTheirTables(t *testing.T) {
 }
 
 func TestSweepStaleWithoutDatabaseURLIsNothing(t *testing.T) {
-	t.Setenv(EnvURL, "")
+	saved := dsn
+	dsn = ""
+	t.Cleanup(func() { dsn = saved })
 	dropped, err := SweepStale(time.Hour)
 	if err != nil || dropped != nil {
 		t.Fatalf("SweepStale without %s = %v, %v", EnvURL, dropped, err)
@@ -207,5 +208,11 @@ func TestValidThrowawayName(t *testing.T) {
 		if got := validThrowawayName(tc.name); got != tc.ok {
 			t.Errorf("validThrowawayName(%q) = %v, want %v", tc.name, got, tc.ok)
 		}
+	}
+}
+
+func TestLoginStaysOutOfTheEnvironment(t *testing.T) {
+	if got := os.Getenv(EnvURL); got != "" {
+		t.Fatalf("%s is still in the process environment; children would inherit the login", EnvURL)
 	}
 }

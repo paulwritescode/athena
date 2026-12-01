@@ -1,0 +1,24 @@
+{
+  "id": "FEAT-003",
+  "type": "test",
+  "description": "Proof of generality and docs: workshop fixture (Customer, Job, Part, Bill, Payment) for Go and web tests, name-guard test, harness script, ADR-0038 and ADR-0039 (Proposed), decision log, AGENTS.md, README, design docs. Depends on FEAT-001 and FEAT-002. Items 11-13 of plan.md. The harness script is written here but run by the verify step.",
+  "status": "completed",
+  "steps": [
+    "Item 11: internal/server/testdata/workshop_types.json plus Go tests; web fixtures.ts plus hubModel, recordSummary and sidebar grouping tests on both domains; genericNames.test.ts.",
+    "Item 12: write .agents/tasks/record-hub-hover/harness.js (do not run it; the verify step runs it).",
+    "Item 13: docs, ADRs, decision log, docs/README.md, AGENTS.md, README.md.",
+    "Commit locally, subject only, no commas."
+  ],
+  "acceptance_criteria": [
+    "Workshop fixture passes the same hub, sidebar, strip and hover tests as the event shapes",
+    "genericNames.test.ts passes: no industry names in platform hub and hover code",
+    "ADR-0038 and ADR-0039 exist as Proposed and are in decision-log.md and docs/README.md",
+    "AGENTS.md and README.md describe hub, hover card, GetRecordSummary and the new route"
+  ],
+  "verification": [
+    "go test ./internal/server",
+    "make test"
+  ],
+  "blocked_reason": null,
+  "findings": "Shipped: internal/server/testdata/workshop_types.json (wk_customer scope, wk_job, wk_part, wk_bill with Paid rollup capped by Total and a Receive payment action, wk_bill_line child, wk_payment, wk_catalog shared; saved in two steps base then derived) loaded by loadWorkshopTypes in record_summary_test.go; TestRecordSummaryAndScopeReachOnTheWorkshopFixture covers GetRecordSummary on the customer (3 related) and a job (parts), plus ListRecordTypes reach and scoped counts. Fixed FEAT-001's TestRecordSummaryCountsRelatedTypesAndRespectsGrantsAndScope: field key 'owner' is reserved, renamed to 'holder' (it had only skipped before). Web: components/hub/fixtures.ts (eventDomain and workshopDomain), hubDomains.test.ts (describe.each over both: sidebar grouping and order, no duplicates across sidebars, tabs, creatable links, strip, effect sentence, hover footer), genericNames.test.ts guarding hubModel.ts, HubSidebar.vue, RecordHubPage.vue, RecordHoverCard.vue, RecordCardBody.vue, recordSummary.ts, record_summary.go (renamed two local 'part' variables in RecordHubPage.vue and recordSummary.ts to pass). Note: sub-groups order Lines after Documents, so the child line lists after the payment type. Docs: ADR-0038 and ADR-0039 (Proposed), decision-log rows, docs/README.md links, AGENTS.md (View scope line), README.md (route), desk philosophy, context column and design system notes. Harness (not run): .agents/tasks/record-hub-hover/harness.js in the main checkout task folder, also committed in the worktree at the same path. ROOT = process.cwd(), so run the driver from the worktree: cd worktree && /abs/main/.agents/bin/suite -- /abs/main/.agents/bin/browser /abs/worktree/.agents/tasks/record-hub-hover/harness.js --shots /abs/worktree/.agents/tasks/record-hub-hover/shots. It starts two athena run servers (event sample and a workshop Workspace saved from the fixture via athena record-types save and athena workspace scope set) in throwaway homes and test_athena_hub_* databases. Selectors are guesses from code reading (data-hub-sidebar, data-hub-entry, data-record-hub, data-hub-change, data-record-card with data-phase, data-slot=hover-card-trigger in tbody, Receive payment in a role=dialog form, records list/create --json printing ids); the verify step should expect to adjust them. Verified: go test ./internal/server ok (DB tests skip without the URL); make test exit 0 (Go with DB from .env.local all ok, vitest 101 files 936 tests passed); vue-tsc -b clean."
+}

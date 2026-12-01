@@ -1,0 +1,14 @@
+{
+  "key": "seating_table",
+  "label": "Seating table",
+  "description": "One table in an event's seating plan, with seat assignments as child lines.",
+  "kind": "master",
+  "groupLabel": "Guests",
+  "labelField": "name",
+  "fields": [
+    {"key": "name", "label": "Name", "type": "Text", "required": true},
+    {"key": "event", "label": "Event", "type": "Link", "required": true, "targetRecordTypeKey": "event"},
+    {"key": "seats", "label": "Seats", "type": "Number", "required": true, "min": "1"},
+    {"key": "location", "label": "Location", "type": "Text"}
+  ]
+}

@@ -1,0 +1,1 @@
+{"verdict":"APPROVED","findings":["Optional: doctor --addr is not config-aware (does not read server.addr).","Optional: ReadActive takes a brief shared flock that could make a concurrent Acquire report already running."]}

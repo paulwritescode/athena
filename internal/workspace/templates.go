@@ -30,7 +30,7 @@ const gitignoreTemplate = `# Private environment files. Commit placeholder value
 .env.*
 !.env.example
 
-# Credentials supplied as files. Store them in this private workspace directory.
+# Key files live in <home>/secrets/<slug> by default; this line covers the older <workspace>/secrets location.
 /secrets/
 
 # Business data and recovery copies. Back these up separately from Git.
@@ -57,15 +57,17 @@ Thumbs.db
 # generated Record Type Go source, handwritten hooks, Packs, Rules and View source.
 `
 
-const envExampleTemplate = `# Optional workspace-local settings. Copy to .env.local, which Git ignores.
-# The database server login normally lives in the home .env.local.
-# Set it here only to override the home login for this workspace.
-# MariaDB (the only tested engine):
+const envExampleTemplate = `# Optional workspace-local settings. Copy to .env, which Git ignores.
+# The database server login normally lives in the home (athena config list).
+# Set a value here only to override the home for this workspace.
+# ATHENA_DB_PASSWORD='change-me'
+# ATHENA_FILES_DIR=
+# ATHENA_SECRETS_DIR=
+# Legacy whole-login form, still read when set:
 # ATHENA_SERVER_URL='athena_user:change-me@tcp(127.0.0.1:3306)/'
 # PostgreSQL (implemented but untested; the home driver must say postgres):
 # ATHENA_SERVER_URL='postgres://athena_user:change-me@127.0.0.1:5432/'
 `
-
 const readmeTemplate = `# {{name}}
 
 An Athena workspace. Its identity is in athena.yaml and its data lives in the
@@ -92,9 +94,11 @@ time per user; a second launch reports the one already running.
 
 ## Environment
 
-The home .env.local holds ATHENA_SERVER_URL, the database server login
-without a database name. A workspace .env.local can override it. Both files are
-ignored by Git. .env.example lists the variables.
+The home holds the database server login: host, port and user in
+athena-home.yaml and the password in .env. A workspace .env or athena.yaml can
+override it. Run athena config list --sources to see every setting and where
+it comes from. The .env files are ignored by Git. .env.example lists the
+variables.
 
 ## Backup and restore
 

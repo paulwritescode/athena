@@ -1,0 +1,471 @@
+# 2026/11/29 15:40:07.547188 [TestStockValueEqualsGLProperty] [rapid] draw receipts: 0
+# 2026/11/29 15:40:07.547352 [TestStockValueEqualsGLProperty] [rapid] draw dateA: 11
+# 2026/11/29 15:40:07.547355 [TestStockValueEqualsGLProperty] [rapid] draw dateB: 3
+# 2026/11/29 15:40:07.547359 [TestStockValueEqualsGLProperty] [rapid] draw receiptQty: 34
+# 2026/11/29 15:40:07.547359 [TestStockValueEqualsGLProperty] [rapid] draw receiptCost: 101
+# 2026/11/29 15:40:07.558949 [TestStockValueEqualsGLProperty] [rapid] draw issues: 1
+# 2026/11/29 15:40:07.558956 [TestStockValueEqualsGLProperty] [rapid] draw dateA: 1
+# 2026/11/29 15:40:07.558957 [TestStockValueEqualsGLProperty] [rapid] draw dateB: 3
+# 2026/11/29 15:40:07.558964 [TestStockValueEqualsGLProperty] [rapid] draw issueQty: 3
+# 2026/11/29 15:40:07.572203 [TestStockValueEqualsGLProperty] [rapid] draw dateA: 8
+# 2026/11/29 15:40:07.572212 [TestStockValueEqualsGLProperty] [rapid] draw dateB: 1
+# 2026/11/29 15:40:07.572217 [TestStockValueEqualsGLProperty] [rapid] draw issueQty: 2
+# 2026/11/29 15:40:07.582673 [TestStockValueEqualsGLProperty] [rapid] draw dateA: 2
+# 2026/11/29 15:40:07.582678 [TestStockValueEqualsGLProperty] [rapid] draw dateB: 5
+# 2026/11/29 15:40:07.582684 [TestStockValueEqualsGLProperty] [rapid] draw returnOf: 0
+# 2026/11/29 15:40:07.582684 [TestStockValueEqualsGLProperty] [rapid] draw returnQty: 1
+# 2026/11/29 15:40:07.599547 [TestStockValueEqualsGLProperty] [rapid] draw extraReturn: 0
+# 2026/11/29 15:40:07.599552 [TestStockValueEqualsGLProperty] [rapid] draw deltas: 0
+# 2026/11/29 15:40:07.599553 [TestStockValueEqualsGLProperty] [rapid] draw dateA: 2
+# 2026/11/29 15:40:07.599556 [TestStockValueEqualsGLProperty] [rapid] draw dateB: 7
+# 2026/11/29 15:40:07.599557 [TestStockValueEqualsGLProperty] [rapid] draw deltaOf: 0
+# 2026/11/29 15:40:07.599557 [TestStockValueEqualsGLProperty] [rapid] draw deltaTotal: 5
+# 2026/11/29 15:40:07.607696 [TestStockValueEqualsGLProperty] [rapid] draw cancels: 1
+# 2026/11/29 15:40:07.607701 [TestStockValueEqualsGLProperty] [rapid] draw dateA: 11
+# 2026/11/29 15:40:07.607703 [TestStockValueEqualsGLProperty] [rapid] draw dateB: 8
+# 2026/11/29 15:40:07.607704 [TestStockValueEqualsGLProperty] [rapid] draw cancelOf: 0
+# 2026/11/29 15:40:07.612165 [TestStockValueEqualsGLProperty] [rapid] draw dateA: 1
+# 2026/11/29 15:40:07.612169 [TestStockValueEqualsGLProperty] [rapid] draw dateB: 2
+# 2026/11/29 15:40:07.612169 [TestStockValueEqualsGLProperty] [rapid] draw cancelOf: 3
+# 2026/11/29 15:40:07.621961 [TestStockValueEqualsGLProperty] [rapid] draw receipts: 1
+# 2026/11/29 15:40:07.621965 [TestStockValueEqualsGLProperty] [rapid] draw dateA: 10
+# 2026/11/29 15:40:07.621966 [TestStockValueEqualsGLProperty] [rapid] draw dateB: 6
+# 2026/11/29 15:40:07.621970 [TestStockValueEqualsGLProperty] [rapid] draw receiptQty: 6
+# 2026/11/29 15:40:07.621971 [TestStockValueEqualsGLProperty] [rapid] draw receiptCost: 100
+# 2026/11/29 15:40:07.633788 [TestStockValueEqualsGLProperty] [rapid] draw dateA: 3
+# 2026/11/29 15:40:07.633793 [TestStockValueEqualsGLProperty] [rapid] draw dateB: 10
+# 2026/11/29 15:40:07.633798 [TestStockValueEqualsGLProperty] [rapid] draw receiptQty: 3
+# 2026/11/29 15:40:07.633807 [TestStockValueEqualsGLProperty] [rapid] draw receiptCost: 640
+# 2026/11/29 15:40:07.644279 [TestStockValueEqualsGLProperty] [rapid] draw issues: 0
+# 2026/11/29 15:40:07.644285 [TestStockValueEqualsGLProperty] [rapid] draw dateA: 12
+# 2026/11/29 15:40:07.644287 [TestStockValueEqualsGLProperty] [rapid] draw dateB: 7
+# 2026/11/29 15:40:07.644293 [TestStockValueEqualsGLProperty] [rapid] draw issueQty: 7
+# 2026/11/29 15:40:07.652719 [TestStockValueEqualsGLProperty] [rapid] draw dateA: 1
+# 2026/11/29 15:40:07.652724 [TestStockValueEqualsGLProperty] [rapid] draw dateB: 6
+# 2026/11/29 15:40:07.652728 [TestStockValueEqualsGLProperty] [rapid] draw returnOf: 0
+# 2026/11/29 15:40:07.652728 [TestStockValueEqualsGLProperty] [rapid] draw returnQty: 2
+# 2026/11/29 15:40:07.670664 [TestStockValueEqualsGLProperty] [rapid] draw extraReturn: 1
+# 2026/11/29 15:40:07.670669 [TestStockValueEqualsGLProperty] [rapid] draw dateA: 2
+# 2026/11/29 15:40:07.670671 [TestStockValueEqualsGLProperty] [rapid] draw dateB: 7
+# 2026/11/29 15:40:07.670678 [TestStockValueEqualsGLProperty] [rapid] draw returnOf: 0
+# 2026/11/29 15:40:07.670678 [TestStockValueEqualsGLProperty] [rapid] draw returnQty: 3
+# 2026/11/29 15:40:07.703558 [TestStockValueEqualsGLProperty] [rapid] draw deltas: 1
+# 2026/11/29 15:40:07.703564 [TestStockValueEqualsGLProperty] [rapid] draw dateA: 12
+# 2026/11/29 15:40:07.703569 [TestStockValueEqualsGLProperty] [rapid] draw dateB: 5
+# 2026/11/29 15:40:07.703570 [TestStockValueEqualsGLProperty] [rapid] draw deltaOf: 0
+# 2026/11/29 15:40:07.703571 [TestStockValueEqualsGLProperty] [rapid] draw deltaTotal: 0
+# 2026/11/29 15:40:07.711002 [TestStockValueEqualsGLProperty] [rapid] draw dateA: 6
+# 2026/11/29 15:40:07.711009 [TestStockValueEqualsGLProperty] [rapid] draw dateB: 7
+# 2026/11/29 15:40:07.711010 [TestStockValueEqualsGLProperty] [rapid] draw deltaOf: 0
+# 2026/11/29 15:40:07.711011 [TestStockValueEqualsGLProperty] [rapid] draw deltaTotal: 3211
+# 2026/11/29 15:40:07.721789 [TestStockValueEqualsGLProperty] [rapid] draw cancels: 0
+# 2026/11/29 15:40:07.721795 [TestStockValueEqualsGLProperty] [rapid] draw dateA: 7
+# 2026/11/29 15:40:07.721796 [TestStockValueEqualsGLProperty] [rapid] draw dateB: 3
+# 2026/11/29 15:40:07.721796 [TestStockValueEqualsGLProperty] [rapid] draw cancelOf: 2
+# 2026/11/29 15:40:07.735277 [TestStockValueEqualsGLProperty] [rapid] draw receipts: 0
+# 2026/11/29 15:40:07.735282 [TestStockValueEqualsGLProperty] [rapid] draw dateA: 3
+# 2026/11/29 15:40:07.735283 [TestStockValueEqualsGLProperty] [rapid] draw dateB: 7
+# 2026/11/29 15:40:07.735287 [TestStockValueEqualsGLProperty] [rapid] draw receiptQty: 40
+# 2026/11/29 15:40:07.735287 [TestStockValueEqualsGLProperty] [rapid] draw receiptCost: 5000
+# 2026/11/29 15:40:07.747385 [TestStockValueEqualsGLProperty] [rapid] draw issues: 0
+# 2026/11/29 15:40:07.747390 [TestStockValueEqualsGLProperty] [rapid] draw dateA: 2
+# 2026/11/29 15:40:07.747392 [TestStockValueEqualsGLProperty] [rapid] draw dateB: 2
+# 2026/11/29 15:40:07.747398 [TestStockValueEqualsGLProperty] [rapid] draw issueQty: 36
+# 2026/11/29 15:40:07.766543 [TestStockValueEqualsGLProperty] [rapid] draw dateA: 9
+# 2026/11/29 15:40:07.766559 [TestStockValueEqualsGLProperty] [rapid] draw dateB: 2
+# 2026/11/29 15:40:07.766570 [TestStockValueEqualsGLProperty] [rapid] draw returnOf: 0
+# 2026/11/29 15:40:07.766571 [TestStockValueEqualsGLProperty] [rapid] draw returnQty: 2
+# 2026/11/29 15:40:07.781091 [TestStockValueEqualsGLProperty] [rapid] draw extraReturn: 0
+# 2026/11/29 15:40:07.781096 [TestStockValueEqualsGLProperty] [rapid] draw deltas: 1
+# 2026/11/29 15:40:07.781097 [TestStockValueEqualsGLProperty] [rapid] draw dateA: 12
+# 2026/11/29 15:40:07.781098 [TestStockValueEqualsGLProperty] [rapid] draw dateB: 9
+# 2026/11/29 15:40:07.781099 [TestStockValueEqualsGLProperty] [rapid] draw deltaOf: 0
+# 2026/11/29 15:40:07.781100 [TestStockValueEqualsGLProperty] [rapid] draw deltaTotal: 291
+# 2026/11/29 15:40:07.794884 [TestStockValueEqualsGLProperty] [rapid] draw dateA: 1
+# 2026/11/29 15:40:07.794889 [TestStockValueEqualsGLProperty] [rapid] draw dateB: 12
+# 2026/11/29 15:40:07.794891 [TestStockValueEqualsGLProperty] [rapid] draw deltaOf: 1
+# 2026/11/29 15:40:07.794892 [TestStockValueEqualsGLProperty] [rapid] draw deltaTotal: -1
+# 2026/11/29 15:40:07.803676 [TestStockValueEqualsGLProperty] [rapid] draw cancels: 1
+# 2026/11/29 15:40:07.803682 [TestStockValueEqualsGLProperty] [rapid] draw dateA: 10
+# 2026/11/29 15:40:07.803683 [TestStockValueEqualsGLProperty] [rapid] draw dateB: 2
+# 2026/11/29 15:40:07.803684 [TestStockValueEqualsGLProperty] [rapid] draw cancelOf: 0
+# 2026/11/29 15:40:07.807855 [TestStockValueEqualsGLProperty] [rapid] draw dateA: 9
+# 2026/11/29 15:40:07.807857 [TestStockValueEqualsGLProperty] [rapid] draw dateB: 6
+# 2026/11/29 15:40:07.807858 [TestStockValueEqualsGLProperty] [rapid] draw cancelOf: 2
+# 2026/11/29 15:40:07.815848 [TestStockValueEqualsGLProperty] [rapid] draw receipts: 0
+# 2026/11/29 15:40:07.815856 [TestStockValueEqualsGLProperty] [rapid] draw dateA: 1
+# 2026/11/29 15:40:07.815857 [TestStockValueEqualsGLProperty] [rapid] draw dateB: 9
+# 2026/11/29 15:40:07.815869 [TestStockValueEqualsGLProperty] [rapid] draw receiptQty: 7
+# 2026/11/29 15:40:07.815870 [TestStockValueEqualsGLProperty] [rapid] draw receiptCost: 392
+# 2026/11/29 15:40:07.826607 [TestStockValueEqualsGLProperty] [rapid] draw issues: 0
+# 2026/11/29 15:40:07.826611 [TestStockValueEqualsGLProperty] [rapid] draw dateA: 5
+# 2026/11/29 15:40:07.826613 [TestStockValueEqualsGLProperty] [rapid] draw dateB: 9
+# 2026/11/29 15:40:07.826616 [TestStockValueEqualsGLProperty] [rapid] draw issueQty: 2
+# 2026/11/29 15:40:07.836935 [TestStockValueEqualsGLProperty] [rapid] draw dateA: 3
+# 2026/11/29 15:40:07.836942 [TestStockValueEqualsGLProperty] [rapid] draw dateB: 7
+# 2026/11/29 15:40:07.836947 [TestStockValueEqualsGLProperty] [rapid] draw returnOf: 1
+# 2026/11/29 15:40:07.836947 [TestStockValueEqualsGLProperty] [rapid] draw returnQty: 2
+# 2026/11/29 15:40:07.853906 [TestStockValueEqualsGLProperty] [rapid] draw extraReturn: 1
+# 2026/11/29 15:40:07.853912 [TestStockValueEqualsGLProperty] [rapid] draw dateA: 7
+# 2026/11/29 15:40:07.853914 [TestStockValueEqualsGLProperty] [rapid] draw dateB: 10
+# 2026/11/29 15:40:07.853918 [TestStockValueEqualsGLProperty] [rapid] draw returnOf: 0
+# 2026/11/29 15:40:07.853919 [TestStockValueEqualsGLProperty] [rapid] draw returnQty: 2
+# 2026/11/29 15:40:07.871611 [TestStockValueEqualsGLProperty] [rapid] draw deltas: 1
+# 2026/11/29 15:40:07.871617 [TestStockValueEqualsGLProperty] [rapid] draw dateA: 7
+# 2026/11/29 15:40:07.871624 [TestStockValueEqualsGLProperty] [rapid] draw dateB: 3
+# 2026/11/29 15:40:07.871626 [TestStockValueEqualsGLProperty] [rapid] draw deltaOf: 0
+# 2026/11/29 15:40:07.871627 [TestStockValueEqualsGLProperty] [rapid] draw deltaTotal: -50
+# 2026/11/29 15:40:07.872747 [TestStockValueEqualsGLProperty] stock: inconsistent layers or bins: receipt layer residual 6.000001 is outside its original 6.000000
+# 
+v0.4.8#17027849935691490920
+0x1b38c11ee1a766
+0x12d975b2e9a276
+0x0
+0x413006a178c8c
+0x1b06e180890f1e
+0xa
+0xfdffa5b9e8743
+0x3ed8940a5e10b
+0x2
+0xaf9ad59fad563
+0x13f2f84768daa1
+0x21
+0x14a0bdbc24b971
+0x170d2e446e55d3
+0x1
+0x1f2979d2b755dd
+0x2ae6ce62f4254
+0x1
+0x1c435ec1533241
+0xe72a63fa9e34a
+0x0
+0x19404f91d373f4
+0x8ec309bce527d
+0x2
+0x157a2ae1d11496
+0x119bfe7c648b9d
+0x2
+0x1d6c91b804847c
+0xa834c095c4cac
+0x7
+0x877ee693bc942
+0x171f903cf64abf
+0x0
+0xcdefe30a37957
+0x1cd0853997ba4e
+0x1
+0x138d80e547d43
+0x1798dae894f2f0
+0x1
+0x145e0b481e3a58
+0xaba554ea7db76
+0x4
+0xe46c706921ee7
+0x138040a00dcf02
+0x0
+0x104a6eca34b582
+0x9a1dca28976b7
+0x0
+0xa2bfdbd0b5246
+0x15d947330d1eeb
+0x0
+0xafffdcf4d5fe4
+0x1ca47903841339
+0x0
+0xc725f1321b68b
+0x3c9ca8cb05d6
+0x1
+0xaeebcd6491d7d
+0x11ba561b57c313
+0x6
+0x1a7648ff3bdd83
+0x1018b4d3fa92d1
+0x0
+0x38f23949c944a
+0xa3d4566baae6c
+0x5
+0x1158b5ffb551eb
+0xb212bf47a37f1
+0x1
+0x115c071d190d5d
+0x14e5f21e48b72f
+0xa
+0xf65342b128655
+0x18930d75f40d14
+0x7
+0xee129eaaaf490
+0xc5251801940bc
+0x0
+0x141d4e8decc200
+0xeba9ae924da8
+0x0
+0xc35aaf01c4e13
+0x6e4bcfc210c5
+0x1
+0x1b6e095fd011a2
+0x65a126655925f
+0x3
+0x19dafde7531465
+0x13d5341591bea5
+0x1
+0x7ab5aa69899c4
+0x17f193fa38bc70
+0x9
+0x3dc420884a470
+0x165ff684d5f3b4
+0x5
+0xcf9e0909a49b4
+0x1e652c30724e80
+0x5
+0x38b8abd2759b7
+0x4ab422353129b
+0x0
+0xdb474fb242fb2
+0x1ad96aeacc8413
+0x2
+0x702781ab1d09c
+0x129ae28f471c78
+0x9
+0x182b3c64eda13c
+0x5239854bdd84b
+0x2
+0x88694e5089644
+0x13f9989660fcd3
+0x21c
+0x4fd36d7bd1486
+0x1b3f94c5931582
+0x0
+0x1c0bbce16311d9
+0xd23d5d0a7a768
+0xb
+0x1233e173dd1a5
+0x1cc62977afc2a4
+0x6
+0x12f4fea963359e
+0x1718000b8d4b7d
+0x6
+0x18ada4f60a0519
+0x5dab8820f52af
+0x0
+0xdd4d8ce999655
+0xd9782512345ec
+0x5
+0x6469d4c05980b
+0x6f3d9dffe15d6
+0x0
+0x8bba631f6a38f
+0x164ac58c76c0b5
+0x1
+0x178b71e31c50dd
+0x18a0ee7e431578
+0x1
+0x127181c69b2f31
+0x12dd6688d0d3c5
+0x1
+0xf10f4d6a97258
+0x72c9ca43a23f3
+0x6
+0x213f1375d8d80
+0xfe2b63ceb0c78
+0x0
+0x14b73d53586a1c
+0xa60a20e696ad7
+0x2
+0x1dba2dade33dbb
+0xeace7600aeecc
+0x1
+0x5efc73e611752
+0xa3ec1572b2c85
+0xb
+0x39190363bfb86
+0x1c988c768906ec
+0x4
+0x11a96bff2d0762
+0x414fec4b39c5d
+0x0
+0x7e7d24e6c7ce6
+0x19ed7ef2e01fe
+0x0
+0x58152a33cf32
+0x153d7cbcb31f7a
+0x5
+0x6a0fc01633dc9
+0x140551c4a2486a
+0x6
+0xf163e040f32b3
+0xf000abd7100cd
+0x0
+0x1b93272d01480
+0x17b344e5a640fe
+0xc8b
+0xe14cb22e60d87
+0xe9a66640c6f78
+0x0
+0x126c6b8daba0a7
+0x93b59c2ebf721
+0x6
+0xe304ff6efbf99
+0x1af5736382c0f0
+0x2
+0x1b6dc10881eca2
+0x6a5d6de71431d
+0x2
+0x1f8f7367a490f2
+0x860cfa9b6ca19
+0x0
+0x1e40bceebaec46
+0x1f1f2e02286053
+0x2
+0x372c00a6f32e9
+0x1be2e909bcc720
+0x6
+0x104c989314960a
+0x13a8660ab8ea3b
+0x27
+0x1f227dd65bec84
+0x1fa154491f9915
+0xffffffffffffffff
+0x12b81c23af3668
+0x1d84f76e18af39
+0x0
+0x1ac387bf6bb90a
+0x261e7251fd72e
+0x1
+0x1994c2b3d56caf
+0x1758cc8680b9d5
+0x1
+0x15af07e1a5eac
+0xf2e7b2642cd14
+0x23
+0x1ee22fea150fdd
+0x175ddd6ea14cb2
+0x8
+0x17f762ea3db7fd
+0x1b1a37ad1fd883
+0x1
+0x1c9d1130900a07
+0x177779be87639f
+0x0
+0x1371e48894d3bc
+0x5d555d31c83de
+0x1
+0x10bb18d0022a8c
+0x10b3e90db89605
+0x0
+0x12273ee0e75257
+0x48a08a916e30c
+0x1
+0x1065c8512729b2
+0xec5dce480cbcd
+0xb
+0x26d26a9b4009f
+0x15e4122a45a7ef
+0x8
+0xf74e65135852d
+0xa7e503be1524c
+0x0
+0x6797414031a09
+0x17840a3a889e4c
+0x123
+0x6b2ddd05e8245
+0x920efc86f6d3
+0x0
+0x13e463c826d1e
+0x18d4a7a01ca15e
+0xb
+0xf3e3239a7dcfc
+0x1a5baa8d681dbd
+0x1
+0x1132f1167bcb33
+0xb37161127488
+0x0
+0x19863b9367a8eb
+0x15dd15ddebb2d9
+0x1
+0xcf4dadb9ecf44
+0x1338f2ca6cbed8
+0x9
+0x75be3285d33a9
+0x1f7a2e6c3d7a
+0x1
+0x11bc055056c930
+0xe48d0c7279ee
+0x0
+0xdc7354493eed8
+0x13d485c5950432
+0x8
+0x1b1411ed8d54eb
+0x1ec837e44a79e7
+0x5
+0x97fc384ccd417
+0xb45ad92e60de5
+0x2
+0xe732091ed868a
+0x16d09399511ffd
+0x0
+0x19d396bd3ea768
+0xf0312e1a7902
+0x0
+0x2fd74c7119a77
+0x1cb8d80beb6403
+0x8
+0x12a005914b9538
+0xd5b9810851a70
+0x6
+0x156b7ce7662983
+0x148bb17c8a8417
+0x124
+0x2148f4af9c2f9
+0xfcf592d3dcc4d
+0x0
+0x1ffeabc2a96bf3
+0x1bcaf8fc83cf34
+0x4
+0x16c6bc9822decb
+0xc062379a310e5
+0x8
+0x47a2402143fef
+0x27b8cbbafd8b8
+0x1
+0x15ce1603a984c4
+0x3ffbc185d22ea
+0x2
+0x159bc302bf11f8
+0x1be72b67b6eda5
+0x6
+0x150c4aaff0fb29
+0x1a7167df4888a4
+0x1
+0x1d93adffaf1d5c
+0xb5e0bc4ba0672
+0x1
+0x1640448f28a03a
+0xb871844952555
+0x1
+0xaf00933b2428f
+0x7a8b48282d160
+0x6
+0x586b166982fed
+0xcf0d0fc2f42c2
+0x9
+0x5f4d5415b2159
+0x1de66a499fa74c
+0x0
+0x139aeb1cb6ec75
+0x18b8ba39ff156a
+0x1
+0xfb913b1f99afe
+0x18edcd812ce64
+0x1
+0x19f4c701eb5cbc
+0xc8136c0024897
+0x6
+0x13c0890db377d5
+0xc9f90bfe65074
+0x2
+0x169950118ccead
+0x175a5c95f9e3e9
+0x0
+0x1e2003d3265929
+0xe0d16d33680e0
+0x31

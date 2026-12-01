@@ -1,0 +1,9 @@
+2026/11/29 13:11:11 OpenTelemetry exporting traces and metrics to http://127.0.0.1:4318
+2026/11/29 13:11:11 MariaDB connected; metadata tables are ready
+2026/11/29 13:11:11 Athena ERP listening at http://127.0.0.1:3052
+2026/11/29 13:11:15 telemetry: forward browser traces (spans dropped): dial tcp 127.0.0.1:4318: connect: connection refused (repeats suppressed for a minute)
+2026/11/29 13:11:16 workers: enqueued the expired purge
+2026/11/29 13:11:31 workers: job: jobs: claim queued: context canceled
+2026/11/29 13:11:31 workers: event: events: claim outbox: context canceled
+2026/11/29 13:11:31 record service: load Record Type: context canceled
+2026/11/29 13:11:31 record service: open notifications: context canceled

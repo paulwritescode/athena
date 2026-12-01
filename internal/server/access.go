@@ -28,8 +28,14 @@ func actorName(ctx context.Context) string {
 	if p := auth.PrincipalFrom(ctx); p != nil {
 		return p.Username
 	}
+	if _, source := requestFrom(ctx); source == sourcePublic {
+		return publicLinkActor
+	}
 	return localActor
 }
+
+// publicLinkActor names who wrote through a signed public link.
+const publicLinkActor = "Guest (RSVP link)"
 
 // displayActor names who makes a change for people to read: the signed-in
 // display name (falling back to the username), or the operator for the
@@ -40,6 +46,9 @@ func displayActor(ctx context.Context) string {
 			return p.DisplayName
 		}
 		return p.Username
+	}
+	if _, source := requestFrom(ctx); source == sourcePublic {
+		return publicLinkActor
 	}
 	return localActor
 }

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest'
 import { Code, ConnectError } from '@connectrpc/connect'
-import { ledgerAmount, postingBlockedMessage, postingOutcomeLabel, postingPreviewBlocked } from './RecordsPage.vue'
+import { contextFact, ledgerAmount, postingBlockedMessage, postingOutcomeLabel, postingPreviewBlocked } from './RecordsPage.vue'
 
 // The books-entry words (G6.10) read through the shared helpers, without
 // mounting the page.
@@ -60,5 +60,23 @@ describe('blocked-preview messages', () => {
   it('returns null for other failures', () => {
     expect(postingPreviewBlocked(new Error('boom'))).toBeNull()
     expect(postingPreviewBlocked(new ConnectError('invoice is not a submittable document', Code.FailedPrecondition))).toBeNull()
+  })
+})
+
+describe('context facts', () => {
+  const rec = (values: Record<string, unknown>) => ({ values: Object.fromEntries(Object.entries(values).map(([k, v]) => [k, { kind: { case: 'stringValue', value: v } }])) }) as never
+  const f = (extra: object) => ({ name: 'x', label: 'X', required: false, ...extra }) as never
+  it('groups numbers and keeps the # icon', () => {
+    const fact = contextFact(f({ type: 'Number' }), rec({ x: '10000' }), {})
+    expect(fact.text).toBe('10\u00a0000')
+    expect(fact.glyph).toBeUndefined()
+  })
+  it('shows the currency glyph for money', () => {
+    expect(contextFact(f({ type: 'Money', currency: 'USD' }), rec({ x: '10000.00' }), {})).toMatchObject({ text: '10\u00a0000.00', glyph: '$' })
+    expect(contextFact(f({ type: 'Money' }), rec({ x: '5', currency: 'KES' }), {})).toMatchObject({ text: '5', glyph: 'KSh' })
+  })
+  it('adds the unit to quantities and leaves empty values empty', () => {
+    expect(contextFact(f({ type: 'Quantity', uom: 'kg' }), rec({ x: '1200' }), {}).text).toBe('1\u00a0200\u00a0kg')
+    expect(contextFact(f({ type: 'Money', currency: 'USD' }), rec({}), {}).text).toBe('')
   })
 })

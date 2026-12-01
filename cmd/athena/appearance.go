@@ -9,14 +9,25 @@ import (
 	v1 "athena-erp/gen/athena/v1"
 )
 
-const appearanceUsage = "usage: athena workspace appearance show | set (--preset ink|slate|blue|sky|green|amber|orange|brown|red|custom | --accent 'oklch(...)' [--chart1 ...] ... [--chart5 ...]) [--workspace slug]"
+const appearanceUsage = `usage: athena workspace appearance show | set (--preset ink|slate|blue|sky|green|amber|orange|brown|red|custom | --accent 'oklch(...)' [--charts vivid|match|neutral|earth|ocean|forest] [--chart1 ...] ... [--chart5 ...]) [--workspace slug]
 
-const identityUsage = "usage: athena workspace identity show | set [--name text] [--logo-light file] [--logo-dark file] [--workspace slug]"
+Examples:
+  athena workspace appearance show --workspace demo
+  athena workspace appearance set --preset ink --workspace demo`
+
+const identityUsage = `usage: athena workspace identity show | set [--name text] [--logo-light file] [--logo-dark file] [--workspace slug]
+
+Examples:
+  athena workspace identity show --workspace demo
+  athena workspace identity set --name "Acme" --workspace demo`
+
+const workspaceUsage = appearanceUsage + "\n" + identityUsage + "\n" + scopeUsage
 
 func workspaceCommand(args []string, out io.Writer) error {
 	if isHelp(args) {
 		fmt.Fprintln(out, appearanceUsage)
 		fmt.Fprintln(out, identityUsage)
+		fmt.Fprintln(out, scopeUsage)
 		return nil
 	}
 	switch args[0] {
@@ -24,8 +35,10 @@ func workspaceCommand(args []string, out io.Writer) error {
 		return appearanceCommand(args[1:], out)
 	case "identity":
 		return identityCommand(args[1:], out)
+	case "scope":
+		return scopeCommand(args[1:], out)
 	default:
-		return errors.New(appearanceUsage + "\n" + identityUsage)
+		return errors.New(workspaceUsage)
 	}
 }
 
@@ -44,6 +57,7 @@ func appearanceCommand(args []string, out io.Writer) error {
 	case "set":
 		f.StringVar(&a.Preset, "preset", "", "accent preset name")
 		f.StringVar(&a.Accent, "accent", "", "custom light-theme accent")
+		f.StringVar(&a.ChartPalette, "charts", "", "named chart palette (vivid, match, neutral, earth, ocean, forest)")
 		for i := range charts {
 			f.StringVar(&charts[i], fmt.Sprintf("chart%d", i+1), "", "custom chart color")
 		}

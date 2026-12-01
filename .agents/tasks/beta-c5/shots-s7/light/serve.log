@@ -1,0 +1,5 @@
+2026/11/29 13:07:54 OpenTelemetry exporting traces and metrics to http://127.0.0.1:4318
+2026/11/29 13:07:54 MariaDB connected; metadata tables are ready
+2026/11/29 13:07:54 Athena ERP listening at http://127.0.0.1:3052
+2026/11/29 13:07:59 telemetry: forward browser traces (spans dropped): dial tcp 127.0.0.1:4318: connect: connection refused (repeats suppressed for a minute)
+2026/11/29 13:07:59 workers: enqueued the expired purge

@@ -29,6 +29,8 @@ Committed facts must reach their consumers exactly once per consumer and effect,
 - Operators get Jobs, Events and Workflows pages plus `athena jobs|events|workflows` commands; invite and reset delivery moves to the outbox where a mail destination exists and keeps the manual code path otherwise.
 - Purge of expired Challenges and sessions runs as a job with a minimal Access Log event once the runner exists.
 
+## Note (2026-12-05)
+Live notices to the Desk read the Audit Log, not this outbox, because plain create, update and delete write no event envelope and the dispatcher ticks every 5 s. See ADR-0041 (Proposed).
 ## Revisit when
 
 The sponsor rules on Z4 (retention periods and key custody), G9 designs Report schedules on the runner, or G10 declares Pack subscriptions at install.

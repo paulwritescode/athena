@@ -1,0 +1,27 @@
+{
+  "key": "vendor",
+  "label": "Vendor",
+  "description": "One hired vendor such as a DJ, MC or photographer.",
+  "kind": "master",
+  "groupLabel": "Vendors and rentals",
+  "labelField": "name",
+  "fields": [
+    {"key": "name", "label": "Name", "type": "Text", "required": true},
+    {
+      "key": "category", "label": "Category", "type": "Enum", "required": true,
+      "enumValues": [
+        {"value": "dj", "label": "DJ"},
+        {"value": "mc", "label": "MC"},
+        {"value": "photographer", "label": "Photographer"},
+        {"value": "videographer", "label": "Videographer"},
+        {"value": "decorator", "label": "Decorator"},
+        {"value": "sound", "label": "Sound"},
+        {"value": "other", "label": "Other"}
+      ]
+    },
+    {"key": "contact_person", "label": "Contact person", "type": "Text"},
+    {"key": "email", "label": "Email", "type": "Email"},
+    {"key": "phone", "label": "Phone", "type": "Phone"},
+    {"key": "rate_hint", "label": "Rate hint", "type": "Money", "currency": "KES", "scale": 2}
+  ]
+}

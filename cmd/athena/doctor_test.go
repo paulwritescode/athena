@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"encoding/json"
 	"net"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -15,8 +17,8 @@ import (
 func doctorTestEnv(t *testing.T) {
 	t.Helper()
 	_, cfg := testdb.NewWithConfig(t)
+	isolateHome(t)
 	t.Setenv("ATHENA_DATABASE_URL", cfg.FormatDSN())
-	t.Chdir(t.TempDir()) // no home here, so the DSN fallback applies
 }
 
 func runDoctor(t *testing.T, args ...string) (string, error) {
@@ -26,16 +28,16 @@ func runDoctor(t *testing.T, args ...string) (string, error) {
 	return out.String(), err
 }
 
-// Against a live database the command runs all five checks, ends with the
+// Against a live database the command runs all twelve checks, ends with the
 // machine-readable line and exits successfully: a fresh test database has
 // pending migrations and this tree has no built UI, both warnings.
-func TestDoctorRunsFiveChecks(t *testing.T) {
+func TestDoctorRunsAllChecks(t *testing.T) {
 	doctorTestEnv(t)
 	out, err := runDoctor(t, "--addr", "127.0.0.1:0")
 	if err != nil {
 		t.Fatalf("doctor = %v\n%s", err, out)
 	}
-	for _, name := range []string{"mariadb", "migrations", "disk", "port", "frontend"} {
+	for _, name := range []string{"mariadb", "migrations", "realtime", "disk", "port", "frontend", "home", "env-files", "gitignore", "secrets", "identity", "lock", "env-vars"} {
 		if !strings.Contains(out, name) {
 			t.Fatalf("doctor output %q misses the %s check", out, name)
 		}
@@ -48,7 +50,7 @@ func TestDoctorRunsFiveChecks(t *testing.T) {
 	if !strings.HasPrefix(machine, "doctor status=") {
 		t.Fatalf("last line %q is not the machine line", machine)
 	}
-	for _, want := range []string{"checks=5", "ok=", "warn=", "fail=0"} {
+	for _, want := range []string{"checks=13", "ok=", "warn=", "fail=0"} {
 		if !strings.Contains(machine, want) {
 			t.Fatalf("machine line %q misses %q", machine, want)
 		}
@@ -66,10 +68,10 @@ func TestDoctorJSONParses(t *testing.T) {
 	if err := json.Unmarshal([]byte(out), &report); err != nil {
 		t.Fatalf("doctor --json = %q: %v", out, err)
 	}
-	if len(report.Checks) != 5 || report.Total != 5 {
+	if len(report.Checks) != 13 || report.Total != 13 {
 		t.Fatalf("report has %d checks: %+v", len(report.Checks), report)
 	}
-	wantNames := []string{"mariadb", "migrations", "disk", "port", "frontend"}
+	wantNames := []string{"mariadb", "migrations", "realtime", "disk", "port", "frontend", "home", "env-files", "gitignore", "secrets", "identity", "lock", "env-vars"}
 	ok, warn, fail := 0, 0, 0
 	for i, c := range report.Checks {
 		if c.Name != wantNames[i] {
@@ -95,6 +97,7 @@ func TestDoctorJSONParses(t *testing.T) {
 // the error ever carries the password from the DSN.
 func TestDoctorUnreachableDatabaseFailsWithoutSecrets(t *testing.T) {
 	t.Chdir(t.TempDir())
+	isolateHome(t)
 	t.Setenv("ATHENA_DATABASE_URL", "athena:doctor-s3cret@tcp(127.0.0.1:1)/nodb")
 	out, err := runDoctor(t, "--addr", "127.0.0.1:0")
 	if err == nil || !strings.Contains(err.Error(), "failed") {
@@ -117,6 +120,28 @@ func TestDoctorLiveOutputHasNoPassword(t *testing.T) {
 	if cfg.Passwd != "" && strings.Contains(out, cfg.Passwd) {
 		t.Fatal("doctor output contains the password")
 	}
+}
+
+// A migrated database reports the Audit Log head; a fresh one warns.
+func TestDoctorRealtimeReadsTheAuditHead(t *testing.T) {
+	sharedDSNEnv(t)
+	out, err := runDoctor(t, "--json", "--addr", "127.0.0.1:0")
+	if err != nil {
+		t.Fatalf("doctor --json = %v\n%s", err, out)
+	}
+	var report doctorReport
+	if err := json.Unmarshal([]byte(out), &report); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range report.Checks {
+		if c.Name == "realtime" {
+			if c.Status != doctorOK || !strings.Contains(c.Detail, "last seq") {
+				t.Fatalf("realtime check = %+v", c)
+			}
+			return
+		}
+	}
+	t.Fatal("no realtime check in the report")
 }
 
 func TestDoctorPortBusyWarns(t *testing.T) {
@@ -153,5 +178,35 @@ func TestDoctorHelp(t *testing.T) {
 func TestMenuListsDoctor(t *testing.T) {
 	if out := runMenuWith(t, "q\n"); !strings.Contains(out, "doctor") {
 		t.Fatalf("menu %q lists no doctor entry", out)
+	}
+}
+
+func TestDoctorSecretsWarnsOnKeysInsideTheWorkspaceAndOpenFiles(t *testing.T) {
+	home := useFixture(t, "acme")
+	target := inspectDoctorTarget("acme")
+	if c := checkDoctorSecrets(target, "acme"); c.Status != doctorOK {
+		t.Fatalf("no key folder: %+v", c)
+	}
+	fresh := filepath.Join(home, "secrets", "acme")
+	writeTestFile(t, filepath.Join(fresh, "k.v1"), "k")
+	if err := os.Chmod(filepath.Join(home, "secrets"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(fresh, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if c := checkDoctorSecrets(target, "acme"); c.Status != doctorOK || !strings.Contains(c.Detail, fresh) {
+		t.Fatalf("private keys: %+v", c)
+	}
+	if err := os.Chmod(filepath.Join(fresh, "k.v1"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if c := checkDoctorSecrets(target, "acme"); c.Status != doctorWarn || !strings.Contains(c.Detail, "0600") {
+		t.Fatalf("open key file: %+v", c)
+	}
+	t.Setenv("ATHENA_SECRETS_DIR", filepath.Join(home, "acme", "secrets"))
+	writeTestFile(t, filepath.Join(home, "acme", "secrets", "k.v1"), "k")
+	if c := checkDoctorSecrets(target, "acme"); c.Status != doctorWarn || !strings.Contains(c.Detail, "inside the Workspace folder") {
+		t.Fatalf("keys inside the Workspace: %+v", c)
 	}
 }

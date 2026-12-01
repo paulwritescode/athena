@@ -1,0 +1,27 @@
+{
+  "id": "FEAT-003",
+  "type": "feat",
+  "description": "Batch 3a: realtime server. ConnectRPC RealtimeService (WatchChanges stream and ListChanges poll) tailing athena_audit_log by seq through an internal/realtime broker, Grant and row-scope filtered, no Record values, session re-check, athena doctor check. Decisions 1-4 in plan.md. Must come before FEAT-004.",
+  "status": "completed",
+  "steps": [
+    "Add proto/athena/v1/realtime.proto, run make generate (needs buf on PATH; pnpm install through the Makefile target).",
+    "Create internal/realtime (shared head poller at 400 ms, Tail reading only seq, record_type_name, record_id, revision, action, source) and internal/server/realtime.go (realtimeService, per-notice levelOf and authorizeRecord read check, delete notices by type Grant only, 15 s heartbeat with head_seq, 30 s session re-check, 200 change cap, after_seq 0 starts at head).",
+    "Register in mountRPC (internal/server/server.go) and add both procedures to procedurePolicies (internal/server/gate.go, policySession).",
+    "Tests internal/server/realtime_test.go and internal/realtime tests: cross-user delivery, no Grant no notice, row scope, resume without replay, field set has no values, revoked session ends stream. No Record values in spans or logs.",
+    "cmd/athena/doctor.go: add a realtime check (audit head readable and last seq) with a test.",
+    "Docs for the server part are written in FEAT-004 (ADR-0041). Commit."
+  ],
+  "acceptance_criteria": [
+    "A write by one session appears on another session's stream within 1 s in tests.",
+    "Unreadable records never produce a notice.",
+    "TestEveryProcedureHasAPolicy passes with the new procedures.",
+    "make generate leaves no further diff."
+  ],
+  "verification": [
+    "make generate && git status --short gen web/src/gen",
+    "set -a; . ./.env.local; set +a; export ATHENA_TEST_DATABASE_URL=\"${ATHENA_TEST_DATABASE_URL:-$ATHENA_DATABASE_URL}\"; go test ./internal/server ./cmd/athena ./internal/sample ./internal/posting ./internal/auth ./internal/appearance ./internal/realtime",
+    "go vet ./..."
+  ],
+  "blocked_reason": null,
+  "findings": "Commands: make generate (new files only, second run no diff); go test ./internal/server ./cmd/athena ./internal/sample ./internal/posting ./internal/auth ./internal/appearance ./internal/realtime all ok; go vet ./... clean. For FEAT-004: RealtimeService.WatchChanges/ListChanges; Change{seq,record_type_key,record_id,revision,kind,source}; responses also carry head_seq and next_seq (resume from next_seq; it passes notices the caller may not see). WatchChanges sends an empty first message (stream open, head_seq) then heartbeats every 15 s with no changes. after_seq 0 means start at the head in both RPCs (ListChanges after 0 returns no changes and next_seq=head), so a client must hold a nonzero cursor; on an empty chain (head 0) a cursor of 0 cannot be told from unknown, only the first write could be missed. ListChanges limit capped 200 with more=true. Filter uses principal.Can(type, read) plus authorizeRecord (not levelOf, which is the field level); delete notices go by type Grant only. Session re-check every 30 s via AuthenticatePassive ends the stream with Unauthenticated; Grant changes take effect then. Both procedures are policySession and passiveProcedures (no last_seen move); rate class exempts 'Watch' prefix. Broker reads athena_audit_heads.head_seq every 400 ms only while a stream is open. Added doctor check 'realtime' (doctor now 6 checks; tests updated). Docs (ADR-0041, ADR-0028 note, decision log, AGENTS.md, README doctor line mention six checks and realtime) still to write in FEAT-004. Not verified: browser/real hosted use; no web client yet."
+}

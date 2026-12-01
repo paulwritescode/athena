@@ -54,7 +54,7 @@ function addFromNative(value: string) {
             type="button"
             :aria-label="`Remove ${labelFor(value)}`"
             :disabled="disabled"
-            class="-mr-1 rounded-full p-0.5 outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none"
+            class="-mr-1 rounded-pill p-0.5 outline-none hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring disabled:pointer-events-none"
             @click="toggle(value)"
           >
             <X class="size-3" aria-hidden="true" />

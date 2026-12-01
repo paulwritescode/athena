@@ -1,0 +1,427 @@
+{
+  "comment": "Saved lists (F4) the sample ships. A list has no join, so each filters one Record Type; the RSVP carries its own guest and event links for that reason. audience is the exclusion a send ANDs into the list: the Desk's send sheet takes it in the Audience exclusion builder, and QueueMessages takes it as audience_tree. A value \"@type:ref\" names a seeded record; the applier swaps in its id when it saves the list, as Rule fixtures do.",
+  "lists": [
+    {
+      "name": "RSVP yes, details missing",
+      "recordType": "rsvp",
+      "columns": [
+        "guest",
+        "event",
+        "response",
+        "dietary",
+        "needs_parking",
+        "vehicle_registration"
+      ],
+      "tree": {
+        "root": {
+          "all": true,
+          "conditions": [
+            {
+              "field": "doc.response",
+              "op": "is",
+              "values": [
+                "yes"
+              ]
+            }
+          ],
+          "groups": [
+            {
+              "all": false,
+              "conditions": [
+                {
+                  "field": "doc.dietary",
+                  "op": "is_empty"
+                }
+              ],
+              "groups": [
+                {
+                  "all": true,
+                  "conditions": [
+                    {
+                      "field": "doc.needs_parking",
+                      "op": "is_checked"
+                    },
+                    {
+                      "field": "doc.vehicle_registration",
+                      "op": "is_empty"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Invited, not responded",
+      "recordType": "rsvp",
+      "columns": [
+        "guest",
+        "event",
+        "response"
+      ],
+      "tree": {
+        "root": {
+          "all": true,
+          "conditions": [
+            {
+              "field": "doc.response",
+              "op": "is",
+              "values": [
+                "invited"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Day-of schedule send",
+      "recordType": "rsvp",
+      "columns": [
+        "guest",
+        "event",
+        "response"
+      ],
+      "tree": {
+        "root": {
+          "all": true,
+          "conditions": [
+            {
+              "field": "doc.response",
+              "op": "is_any_of",
+              "values": [
+                "yes",
+                "maybe",
+                "invited"
+              ]
+            }
+          ]
+        }
+      },
+      "audience": {
+        "label": "Guests who have not responded do not get the day-of schedule",
+        "tree": {
+          "root": {
+            "all": true,
+            "conditions": [
+              {
+                "field": "doc.response",
+                "op": "is_not",
+                "values": [
+                  "invited"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Guest list: yes",
+      "recordType": "rsvp",
+      "columns": [
+        "guest",
+        "event",
+        "plus_ones",
+        "dietary",
+        "needs_parking"
+      ],
+      "tree": {
+        "root": {
+          "all": true,
+          "conditions": [
+            {
+              "field": "doc.response",
+              "op": "is",
+              "values": [
+                "yes"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Guest list: no",
+      "recordType": "rsvp",
+      "columns": [
+        "guest",
+        "event",
+        "responded_on"
+      ],
+      "tree": {
+        "root": {
+          "all": true,
+          "conditions": [
+            {
+              "field": "doc.response",
+              "op": "is",
+              "values": [
+                "no"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Guest list: maybe",
+      "recordType": "rsvp",
+      "columns": [
+        "guest",
+        "event",
+        "responded_on"
+      ],
+      "tree": {
+        "root": {
+          "all": true,
+          "conditions": [
+            {
+              "field": "doc.response",
+              "op": "is",
+              "values": [
+                "maybe"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Dietary needs (consent given)",
+      "recordType": "rsvp",
+      "columns": [
+        "guest",
+        "event",
+        "dietary",
+        "allergies_note",
+        "meal_choice"
+      ],
+      "tree": {
+        "root": {
+          "all": true,
+          "conditions": [
+            {
+              "field": "doc.dietary",
+              "op": "is_not_empty"
+            },
+            {
+              "field": "doc.consent_given",
+              "op": "is_checked"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Launch: sales invoices",
+      "recordType": "sales_invoice",
+      "columns": [
+        "client",
+        "issue_date",
+        "due_date",
+        "total_amount"
+      ],
+      "tree": {
+        "root": {
+          "all": true,
+          "conditions": [
+            {
+              "field": "doc.event",
+              "op": "is",
+              "values": [
+                "@event:launch"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Wedding: sales invoices",
+      "recordType": "sales_invoice",
+      "columns": [
+        "client",
+        "issue_date",
+        "due_date",
+        "total_amount"
+      ],
+      "tree": {
+        "root": {
+          "all": true,
+          "conditions": [
+            {
+              "field": "doc.event",
+              "op": "is",
+              "values": [
+                "@event:wedding"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Launch: vendor bookings",
+      "recordType": "vendor_booking",
+      "columns": [
+        "vendor",
+        "role",
+        "fee",
+        "status"
+      ],
+      "tree": {
+        "root": {
+          "all": true,
+          "conditions": [
+            {
+              "field": "doc.event",
+              "op": "is",
+              "values": [
+                "@event:launch"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Wedding: vendor bookings",
+      "recordType": "vendor_booking",
+      "columns": [
+        "vendor",
+        "role",
+        "fee",
+        "status"
+      ],
+      "tree": {
+        "root": {
+          "all": true,
+          "conditions": [
+            {
+              "field": "doc.event",
+              "op": "is",
+              "values": [
+                "@event:wedding"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Launch: rental bookings",
+      "recordType": "rental_booking",
+      "columns": [
+        "rental_item",
+        "quantity",
+        "total_amount",
+        "status"
+      ],
+      "tree": {
+        "root": {
+          "all": true,
+          "conditions": [
+            {
+              "field": "doc.event",
+              "op": "is",
+              "values": [
+                "@event:launch"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Wedding: rental bookings",
+      "recordType": "rental_booking",
+      "columns": [
+        "rental_item",
+        "quantity",
+        "total_amount",
+        "status"
+      ],
+      "tree": {
+        "root": {
+          "all": true,
+          "conditions": [
+            {
+              "field": "doc.event",
+              "op": "is",
+              "values": [
+                "@event:wedding"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Invoices due before the wedding",
+      "recordType": "sales_invoice",
+      "columns": [
+        "client",
+        "event",
+        "due_date",
+        "total_amount"
+      ],
+      "tree": {
+        "root": {
+          "all": true,
+          "conditions": [
+            {
+              "field": "doc.due_date",
+              "op": "on_or_before",
+              "values": [
+                "2026-12-12"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Overdue invoices",
+      "recordType": "sales_invoice",
+      "showOnHome": true,
+      "columns": [
+        "client",
+        "due_date",
+        "total_amount",
+        "paid_amount",
+        "remaining"
+      ],
+      "tree": {
+        "root": {
+          "all": true,
+          "conditions": [
+            {
+              "field": "doc.docstate",
+              "op": "is",
+              "values": [
+                "1"
+              ]
+            },
+            {
+              "field": "doc.due_date",
+              "op": "before",
+              "values": [
+                "today"
+              ]
+            },
+            {
+              "field": "doc.remaining",
+              "op": "more_than",
+              "values": [
+                "0.00"
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

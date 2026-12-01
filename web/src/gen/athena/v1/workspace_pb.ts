@@ -10,7 +10,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file athena/v1/workspace.proto.
  */
 export const file_athena_v1_workspace: GenFile = /*@__PURE__*/
-  fileDesc("ChlhdGhlbmEvdjEvd29ya3NwYWNlLnByb3RvEglhdGhlbmEudjEiWQoKQXBwZWFyYW5jZRIOCgZwcmVzZXQYASABKAkSDgoGYWNjZW50GAIgASgJEhQKDGNoYXJ0X2NvbG9ycxgDIAMoCRIVCg1jaGFydF9wYWxldHRlGAQgASgJIhYKFEdldEFwcGVhcmFuY2VSZXF1ZXN0Im0KFUdldEFwcGVhcmFuY2VSZXNwb25zZRIpCgphcHBlYXJhbmNlGAEgASgLMhUuYXRoZW5hLnYxLkFwcGVhcmFuY2USEwoLZGFya19hY2NlbnQYAiABKAkSFAoMbGlnaHRfYWNjZW50GAMgASgJIkEKFFNldEFwcGVhcmFuY2VSZXF1ZXN0EikKCmFwcGVhcmFuY2UYASABKAsyFS5hdGhlbmEudjEuQXBwZWFyYW5jZSJtChVTZXRBcHBlYXJhbmNlUmVzcG9uc2USKQoKYXBwZWFyYW5jZRgBIAEoCzIVLmF0aGVuYS52MS5BcHBlYXJhbmNlEhMKC2RhcmtfYWNjZW50GAIgASgJEhQKDGxpZ2h0X2FjY2VudBgDIAEoCSJKChlBcHBlYXJhbmNlQ29udHJhc3RGYWlsdXJlEhgKEHN1Z2dlc3RlZF9hY2NlbnQYASABKAkSEwoLZGFya19hY2NlbnQYAiABKAkigAEKCElkZW50aXR5EhQKDGRpc3BsYXlfbmFtZRgBIAEoCRIWCg5sb2dvX2xpZ2h0X3VybBgCIAEoCRIVCg1sb2dvX2RhcmtfdXJsGAMgASgJEhYKDmZhdmljb25fMzJfdXJsGAQgASgJEhcKD2Zhdmljb25fMTgwX3VybBgFIAEoCSIUChJHZXRJZGVudGl0eVJlcXVlc3QiPAoTR2V0SWRlbnRpdHlSZXNwb25zZRIlCghpZGVudGl0eRgBIAEoCzITLmF0aGVuYS52MS5JZGVudGl0eSIvCgpMb2dvVXBsb2FkEg8KB2NvbnRlbnQYASABKAwSEAoIZmlsZW5hbWUYAiABKAkisgEKElNldElkZW50aXR5UmVxdWVzdBIUCgxkaXNwbGF5X25hbWUYASABKAkSKQoKbG9nb19saWdodBgCIAEoCzIVLmF0aGVuYS52MS5Mb2dvVXBsb2FkEigKCWxvZ29fZGFyaxgDIAEoCzIVLmF0aGVuYS52MS5Mb2dvVXBsb2FkEhgKEGNsZWFyX2xvZ29fbGlnaHQYBCABKAgSFwoPY2xlYXJfbG9nb19kYXJrGAUgASgIIjwKE1NldElkZW50aXR5UmVzcG9uc2USJQoIaWRlbnRpdHkYASABKAsyEy5hdGhlbmEudjEuSWRlbnRpdHky1gIKEFdvcmtzcGFjZVNlcnZpY2USUgoNR2V0QXBwZWFyYW5jZRIfLmF0aGVuYS52MS5HZXRBcHBlYXJhbmNlUmVxdWVzdBogLmF0aGVuYS52MS5HZXRBcHBlYXJhbmNlUmVzcG9uc2USUgoNU2V0QXBwZWFyYW5jZRIfLmF0aGVuYS52MS5TZXRBcHBlYXJhbmNlUmVxdWVzdBogLmF0aGVuYS52MS5TZXRBcHBlYXJhbmNlUmVzcG9uc2USTAoLR2V0SWRlbnRpdHkSHS5hdGhlbmEudjEuR2V0SWRlbnRpdHlSZXF1ZXN0Gh4uYXRoZW5hLnYxLkdldElkZW50aXR5UmVzcG9uc2USTAoLU2V0SWRlbnRpdHkSHS5hdGhlbmEudjEuU2V0SWRlbnRpdHlSZXF1ZXN0Gh4uYXRoZW5hLnYxLlNldElkZW50aXR5UmVzcG9uc2VCI1ohYXRoZW5hLWVycC9nZW4vYXRoZW5hL3YxO2F0aGVuYXYxYgZwcm90bzM");
+  fileDesc("ChlhdGhlbmEvdjEvd29ya3NwYWNlLnByb3RvEglhdGhlbmEudjEiWQoKQXBwZWFyYW5jZRIOCgZwcmVzZXQYASABKAkSDgoGYWNjZW50GAIgASgJEhQKDGNoYXJ0X2NvbG9ycxgDIAMoCRIVCg1jaGFydF9wYWxldHRlGAQgASgJIhYKFEdldEFwcGVhcmFuY2VSZXF1ZXN0Im0KFUdldEFwcGVhcmFuY2VSZXNwb25zZRIpCgphcHBlYXJhbmNlGAEgASgLMhUuYXRoZW5hLnYxLkFwcGVhcmFuY2USEwoLZGFya19hY2NlbnQYAiABKAkSFAoMbGlnaHRfYWNjZW50GAMgASgJIkEKFFNldEFwcGVhcmFuY2VSZXF1ZXN0EikKCmFwcGVhcmFuY2UYASABKAsyFS5hdGhlbmEudjEuQXBwZWFyYW5jZSJtChVTZXRBcHBlYXJhbmNlUmVzcG9uc2USKQoKYXBwZWFyYW5jZRgBIAEoCzIVLmF0aGVuYS52MS5BcHBlYXJhbmNlEhMKC2RhcmtfYWNjZW50GAIgASgJEhQKDGxpZ2h0X2FjY2VudBgDIAEoCSJKChlBcHBlYXJhbmNlQ29udHJhc3RGYWlsdXJlEhgKEHN1Z2dlc3RlZF9hY2NlbnQYASABKAkSEwoLZGFya19hY2NlbnQYAiABKAkigAEKCElkZW50aXR5EhQKDGRpc3BsYXlfbmFtZRgBIAEoCRIWCg5sb2dvX2xpZ2h0X3VybBgCIAEoCRIVCg1sb2dvX2RhcmtfdXJsGAMgASgJEhYKDmZhdmljb25fMzJfdXJsGAQgASgJEhcKD2Zhdmljb25fMTgwX3VybBgFIAEoCSIUChJHZXRJZGVudGl0eVJlcXVlc3QiPAoTR2V0SWRlbnRpdHlSZXNwb25zZRIlCghpZGVudGl0eRgBIAEoCzITLmF0aGVuYS52MS5JZGVudGl0eSIvCgpMb2dvVXBsb2FkEg8KB2NvbnRlbnQYASABKAwSEAoIZmlsZW5hbWUYAiABKAkisgEKElNldElkZW50aXR5UmVxdWVzdBIUCgxkaXNwbGF5X25hbWUYASABKAkSKQoKbG9nb19saWdodBgCIAEoCzIVLmF0aGVuYS52MS5Mb2dvVXBsb2FkEigKCWxvZ29fZGFyaxgDIAEoCzIVLmF0aGVuYS52MS5Mb2dvVXBsb2FkEhgKEGNsZWFyX2xvZ29fbGlnaHQYBCABKAgSFwoPY2xlYXJfbG9nb19kYXJrGAUgASgIIjwKE1NldElkZW50aXR5UmVzcG9uc2USJQoIaWRlbnRpdHkYASABKAsyEy5hdGhlbmEudjEuSWRlbnRpdHkiFQoTR2V0Vmlld1Njb3BlUmVxdWVzdCIvChRHZXRWaWV3U2NvcGVSZXNwb25zZRIXCg9yZWNvcmRfdHlwZV9rZXkYASABKAkiLgoTU2V0Vmlld1Njb3BlUmVxdWVzdBIXCg9yZWNvcmRfdHlwZV9rZXkYASABKAkiLwoUU2V0Vmlld1Njb3BlUmVzcG9uc2USFwoPcmVjb3JkX3R5cGVfa2V5GAEgASgJMvgDChBXb3Jrc3BhY2VTZXJ2aWNlElIKDUdldEFwcGVhcmFuY2USHy5hdGhlbmEudjEuR2V0QXBwZWFyYW5jZVJlcXVlc3QaIC5hdGhlbmEudjEuR2V0QXBwZWFyYW5jZVJlc3BvbnNlElIKDVNldEFwcGVhcmFuY2USHy5hdGhlbmEudjEuU2V0QXBwZWFyYW5jZVJlcXVlc3QaIC5hdGhlbmEudjEuU2V0QXBwZWFyYW5jZVJlc3BvbnNlEkwKC0dldElkZW50aXR5Eh0uYXRoZW5hLnYxLkdldElkZW50aXR5UmVxdWVzdBoeLmF0aGVuYS52MS5HZXRJZGVudGl0eVJlc3BvbnNlEkwKC1NldElkZW50aXR5Eh0uYXRoZW5hLnYxLlNldElkZW50aXR5UmVxdWVzdBoeLmF0aGVuYS52MS5TZXRJZGVudGl0eVJlc3BvbnNlEk8KDEdldFZpZXdTY29wZRIeLmF0aGVuYS52MS5HZXRWaWV3U2NvcGVSZXF1ZXN0Gh8uYXRoZW5hLnYxLkdldFZpZXdTY29wZVJlc3BvbnNlEk8KDFNldFZpZXdTY29wZRIeLmF0aGVuYS52MS5TZXRWaWV3U2NvcGVSZXF1ZXN0Gh8uYXRoZW5hLnYxLlNldFZpZXdTY29wZVJlc3BvbnNlQiNaIWF0aGVuYS1lcnAvZ2VuL2F0aGVuYS92MTthdGhlbmF2MWIGcHJvdG8z");
 
 /**
  * @generated from message athena.v1.Appearance
@@ -321,6 +321,74 @@ export const SetIdentityResponseSchema: GenMessage<SetIdentityResponse> = /*@__P
   messageDesc(file_athena_v1_workspace, 11);
 
 /**
+ * The view scope type is the Record Type whose Records the Desk switches
+ * between (for example the party every other Record belongs to). Empty means
+ * the Workspace has no view scope.
+ *
+ * @generated from message athena.v1.GetViewScopeRequest
+ */
+export type GetViewScopeRequest = Message<"athena.v1.GetViewScopeRequest"> & {
+};
+
+/**
+ * Describes the message athena.v1.GetViewScopeRequest.
+ * Use `create(GetViewScopeRequestSchema)` to create a new message.
+ */
+export const GetViewScopeRequestSchema: GenMessage<GetViewScopeRequest> = /*@__PURE__*/
+  messageDesc(file_athena_v1_workspace, 12);
+
+/**
+ * @generated from message athena.v1.GetViewScopeResponse
+ */
+export type GetViewScopeResponse = Message<"athena.v1.GetViewScopeResponse"> & {
+  /**
+   * @generated from field: string record_type_key = 1;
+   */
+  recordTypeKey: string;
+};
+
+/**
+ * Describes the message athena.v1.GetViewScopeResponse.
+ * Use `create(GetViewScopeResponseSchema)` to create a new message.
+ */
+export const GetViewScopeResponseSchema: GenMessage<GetViewScopeResponse> = /*@__PURE__*/
+  messageDesc(file_athena_v1_workspace, 13);
+
+/**
+ * @generated from message athena.v1.SetViewScopeRequest
+ */
+export type SetViewScopeRequest = Message<"athena.v1.SetViewScopeRequest"> & {
+  /**
+   * @generated from field: string record_type_key = 1;
+   */
+  recordTypeKey: string;
+};
+
+/**
+ * Describes the message athena.v1.SetViewScopeRequest.
+ * Use `create(SetViewScopeRequestSchema)` to create a new message.
+ */
+export const SetViewScopeRequestSchema: GenMessage<SetViewScopeRequest> = /*@__PURE__*/
+  messageDesc(file_athena_v1_workspace, 14);
+
+/**
+ * @generated from message athena.v1.SetViewScopeResponse
+ */
+export type SetViewScopeResponse = Message<"athena.v1.SetViewScopeResponse"> & {
+  /**
+   * @generated from field: string record_type_key = 1;
+   */
+  recordTypeKey: string;
+};
+
+/**
+ * Describes the message athena.v1.SetViewScopeResponse.
+ * Use `create(SetViewScopeResponseSchema)` to create a new message.
+ */
+export const SetViewScopeResponseSchema: GenMessage<SetViewScopeResponse> = /*@__PURE__*/
+  messageDesc(file_athena_v1_workspace, 15);
+
+/**
  * @generated from service athena.v1.WorkspaceService
  */
 export const WorkspaceService: GenService<{
@@ -361,6 +429,27 @@ export const WorkspaceService: GenService<{
     methodKind: "unary";
     input: typeof SetIdentityRequestSchema;
     output: typeof SetIdentityResponseSchema;
+  },
+  /**
+   * GetViewScope returns the Record Type the Workspace uses as its view scope
+   * (ADR-0036, Proposed). Any signed-in user may read it.
+   *
+   * @generated from rpc athena.v1.WorkspaceService.GetViewScope
+   */
+  getViewScope: {
+    methodKind: "unary";
+    input: typeof GetViewScopeRequestSchema;
+    output: typeof GetViewScopeResponseSchema;
+  },
+  /**
+   * SetViewScope needs settings:workspace. An empty key clears the scope.
+   *
+   * @generated from rpc athena.v1.WorkspaceService.SetViewScope
+   */
+  setViewScope: {
+    methodKind: "unary";
+    input: typeof SetViewScopeRequestSchema;
+    output: typeof SetViewScopeResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_athena_v1_workspace, 0);

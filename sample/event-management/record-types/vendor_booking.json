@@ -1,0 +1,25 @@
+{
+  "key": "vendor_booking",
+  "label": "Vendor booking",
+  "description": "One booking of a vendor for an event, with their role and fee.",
+  "kind": "document",
+  "groupLabel": "Vendors and rentals",
+  "class": "non_posting",
+  "fields": [
+    {"key": "vendor", "label": "Vendor", "type": "Link", "required": true, "targetRecordTypeKey": "vendor"},
+    {"key": "event", "label": "Event", "type": "Link", "required": true, "targetRecordTypeKey": "event"},
+    {"key": "role", "label": "Role", "type": "Text", "required": true},
+    {"key": "fee", "label": "Fee", "type": "Money", "required": true, "currency": "KES", "scale": 2},
+    {"key": "booked_on", "label": "Booked on", "type": "Date", "required": true},
+    {
+      "key": "status", "label": "Status", "type": "Enum", "required": true, "defaultValue": "draft",
+      "enumValues": [
+        {"value": "draft", "label": "Draft"},
+        {"value": "confirmed", "label": "Confirmed"},
+        {"value": "done", "label": "Done"},
+        {"value": "cancelled", "label": "Cancelled"}
+      ]
+    },
+    {"key": "notes", "label": "Notes", "type": "Long text"}
+  ]
+}

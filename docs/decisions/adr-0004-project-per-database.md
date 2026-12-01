@@ -3,6 +3,7 @@
 > **Amended by [ADR-0008](adr-0008-vocabulary.md) (Proposed).** This ADR keeps the vocabulary of its date. Read "project" as Workspace, the parent "workspace" folder as home, `athena-workspace.yaml` as `athena-home.yaml`, `athena_project` as `athena_workspace` and `--project` as `--workspace`. See the Amendments section.
 
 - **Status:** Accepted
+- **Note (2026-12-01):** [ADR-0042](adr-0042-project-root-and-configuration.md) (Proposed) amends where the home lives (`./workspaces` in the clone, with `~/athena` as a fallback) and splits the server login into YAML host, port and user plus a `.env` password. One database per Workspace is unchanged.
 - **Date:** 2026-11-17
 - **Decision owner:** Project owner (requested in the 2026-11-17 working session)
 - **Related decisions:** ADR-0002, ADR-0003, O-006

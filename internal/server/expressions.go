@@ -169,7 +169,10 @@ type exprPlan struct {
 	*exprEnvironment
 	def      recordTypeDefinition
 	formulas []formulaField // in dependency order
-	rules    map[string]fieldRules
+	// live holds the formulas worked out at read time, in dependency order.
+	// They are never stored, so no other expression may read them.
+	live  []formulaField
+	rules map[string]fieldRules
 	// usesChildren is true when an expression reads a rollup list.
 	usesChildren bool
 	// rollupOf lists the child Record Types whose lists a formula reads.
@@ -184,6 +187,12 @@ func compilePlan(ctx context.Context, q querier, d recordTypeDefinition, overrid
 		return nil, err
 	}
 	plan := &exprPlan{exprEnvironment: environment, def: d, rules: map[string]fieldRules{}, rollupOf: map[string]bool{}}
+	liveNames := map[string]bool{}
+	for _, field := range d.Fields {
+		if field.Live {
+			liveNames["doc."+field.Name] = true
+		}
+	}
 	compile := func(field recordTypeField, attribute, source string) (*expr.Program, error) {
 		if source == "" {
 			return nil, nil
@@ -196,7 +205,13 @@ func compilePlan(ctx context.Context, q querier, d recordTypeDefinition, overrid
 			return nil, invalid(fmt.Sprintf("%s: %s: %v", field.Label, attribute, err))
 		}
 		for _, dep := range program.Deps {
+			if liveNames[dep] && !(attribute == "formula" && field.Live) {
+				return nil, invalid(fmt.Sprintf("%s: %s reads %s, which is worked out when records are read and is never stored", field.Label, attribute, strings.TrimPrefix(dep, "doc.")))
+			}
 			if parts := strings.Split(dep, "."); len(parts) == 3 {
+				if field.Live {
+					return nil, invalid(fmt.Sprintf("%s: a live formula cannot read the list of a child Record Type", field.Label))
+				}
 				plan.usesChildren = true
 				plan.rollupOf[parts[1]] = true
 			}
@@ -210,7 +225,7 @@ func compilePlan(ctx context.Context, q querier, d recordTypeDefinition, overrid
 		}
 		return program, err
 	}
-	var formulas []formulaField
+	var formulas, liveFormulas []formulaField
 	for _, field := range d.Fields {
 		var rules fieldRules
 		if rules.requiredIf, err = condition(field, "required_if", field.RequiredIf); err != nil {
@@ -238,12 +253,19 @@ func compilePlan(ctx context.Context, q querier, d recordTypeDefinition, overrid
 		if !formulaResultFits(field, program.Result) {
 			return nil, invalid(fmt.Sprintf("%s: the formula returns %s, which a %s field cannot hold", field.Label, program.Result, field.Type))
 		}
+		if field.Live {
+			liveFormulas = append(liveFormulas, formulaField{field: field, program: program})
+			continue
+		}
 		if program.UsesToday {
-			return nil, invalid(fmt.Sprintf("%s: a formula cannot use today(), because its result is stored; use it in validate or required_if instead", field.Label))
+			return nil, invalid(fmt.Sprintf("%s: a formula cannot use today(), because its result is stored; mark it live, or use it in validate or required_if instead", field.Label))
 		}
 		formulas = append(formulas, formulaField{field: field, program: program})
 	}
 	if plan.formulas, err = orderFormulas(formulas); err != nil {
+		return nil, err
+	}
+	if plan.live, err = orderFormulas(liveFormulas); err != nil {
 		return nil, err
 	}
 	return plan, nil
@@ -851,7 +873,7 @@ func formulasChanged(d recordTypeDefinition, previous *recordTypeDefinition) boo
 	}
 	old := fieldsByKey(*previous)
 	for _, field := range d.Fields {
-		if field.Formula == "" {
+		if field.Formula == "" || field.Live {
 			continue
 		}
 		before, existed := old[field.Name]
@@ -865,6 +887,9 @@ func formulasChanged(d recordTypeDefinition, previous *recordTypeDefinition) boo
 // recalculateAfterSave recomputes the Record Type's stored formulas when the
 // save changed them, then the parent's, whose rollups read this Record Type.
 func recalculateAfterSave(ctx context.Context, conn sqlConn, d recordTypeDefinition, previous *recordTypeDefinition) error {
+	if err := backfillRollups(ctx, conn, d, previous); err != nil {
+		return err
+	}
 	if !formulasChanged(d, previous) {
 		return nil
 	}

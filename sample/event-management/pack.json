@@ -1,0 +1,38 @@
+{
+  "key": "event-management",
+  "name": "Event Management",
+  "description": "Circle Space sample workspace: a Kenyan event-management test company (Nairobi venues, KES books, 16% VAT). Applied only by `athena new --sample event-management` through the kernel's save paths; converts to an installable Pack when C3 lands.",
+  "viewScope": "client",
+  "modules": [
+    {
+      "key": "events",
+      "name": "Events",
+      "recordTypes": ["client", "venue", "event", "event_schedule_item"]
+    },
+    {
+      "key": "guests",
+      "name": "Guests and RSVP",
+      "recordTypes": ["guest", "invitation", "dietary_requirement", "rsvp", "seating_table", "seat_assignment", "parking_pass"]
+    },
+    {
+      "key": "catering",
+      "name": "Catering",
+      "recordTypes": ["supplier", "caterer", "ingredient", "dish", "recipe_line", "menu", "menu_line"]
+    },
+    {
+      "key": "vendors",
+      "name": "Vendors and Rentals",
+      "recordTypes": ["vendor", "rental_item", "rental_booking", "vendor_booking"]
+    },
+    {
+      "key": "inventory",
+      "name": "Inventory",
+      "recordTypes": ["purchase_order", "purchase_order_line", "goods_receipt", "goods_receipt_line", "stock_issue", "stock_issue_line"]
+    },
+    {
+      "key": "billing",
+      "name": "Billing",
+      "recordTypes": ["sales_invoice", "sales_invoice_line", "purchase_invoice", "purchase_invoice_line", "payment"]
+    }
+  ]
+}

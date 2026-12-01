@@ -1,0 +1,42 @@
+{
+  "key": "goods_receipt",
+  "label": "Goods receipt",
+  "description": "One receipt of ingredients into stock. Submitting books them into stock at their unit cost and posts the value.",
+  "kind": "document",
+  "groupLabel": "Billing and stock",
+  "class": "posting",
+  "submittable": true,
+  "fields": [
+    {
+      "key": "purchase_order",
+      "label": "Purchase order",
+      "type": "Link",
+      "targetRecordTypeKey": "purchase_order"
+    },
+    {
+      "key": "supplier",
+      "label": "Supplier",
+      "type": "Link",
+      "required": true,
+      "targetRecordTypeKey": "supplier"
+    },
+    {
+      "key": "received_on",
+      "label": "Received on",
+      "type": "Date",
+      "required": true
+    },
+    {
+      "key": "received_by",
+      "label": "Received by",
+      "type": "Text"
+    },
+    {
+      "key": "total_value",
+      "label": "Total value",
+      "type": "Money",
+      "currency": "KES",
+      "scale": 2
+    }
+  ]
+}

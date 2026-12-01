@@ -47,6 +47,10 @@ export const glossary = {
   role: { label: 'Role', explanation: 'A named set of things a person is allowed to do.' },
   grant: { label: 'Grant', explanation: 'One allowed action on one kind of record.' },
   assignment: { label: 'Assignment', explanation: 'Giving a role to one person, with limits and dates.' },
+  // The header chip that narrows every list to one record of the kind the
+  // Workspace names (ADR-0040). View mode says the kind's own name, never "Scope".
+  viewing: { label: 'Viewing', explanation: 'The one record, such as an event or a customer, that every list is narrowed to. All shows everything.' },
+  notNarrowed: { label: 'Not narrowed', explanation: 'This list is not tied to the record you chose, so it shows everything.' },
   scope: { label: 'Scope', explanation: 'Which companies or warehouses an assignment reaches.' },
   session: { label: 'Session', explanation: 'One signed-in device. Ending it signs that device out.' },
   stepUp: { label: 'Confirm it is you', explanation: 'Entering your password again before a sensitive change.' },
@@ -91,6 +95,12 @@ export const glossary = {
   // Tables: narrowing the rows by typing.
   find: { label: 'Find', explanation: 'Type to narrow the list to the rows that match.' },
   clearSearch: { label: 'Clear search', explanation: 'Remove the search text and show every row again.' },
+  // Settling: matching a payment against what is owed.
+  settle: { label: 'Settle', explanation: 'Match a payment against open invoices and record what it covers.' },
+  openInvoices: { label: 'Open invoices', explanation: 'Bills not yet fully paid, with what is left on each.' },
+  settleBook: { label: 'Account book', explanation: 'The set of accounts this payment is recorded in.' },
+  settleAccount: { label: 'Owed-to or owed-by account', explanation: 'The account that holds what customers owe or what we owe suppliers.' },
+  leftToPay: { label: 'Left to pay', explanation: 'What is still owed on one line.' },
 } satisfies Record<string, GlossaryEntry>
 
 export type GlossaryKey = keyof typeof glossary

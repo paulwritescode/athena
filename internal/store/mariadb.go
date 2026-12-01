@@ -270,6 +270,40 @@ func (MariaDB) LockSchema(ctx context.Context, q Querier) (bool, func(), error) 
 	return true, release, nil
 }
 
+// Search runs query over the search index in natural language mode, so
+// user text is literal: no boolean operators are interpreted. Words
+// below the engine's minimum length never match (four characters on a
+// default MariaDB install).
+func (MariaDB) Search(ctx context.Context, q Scanner, query string, limit int) ([]SearchHit, error) {
+	if strings.TrimSpace(query) == "" {
+		return nil, nil
+	}
+	if limit < 1 {
+		limit = 1
+	}
+	if limit > MaxSearchHits {
+		limit = MaxSearchHits
+	}
+	rows, err := q.QueryContext(ctx, `SELECT record_type, record_id, title, LEFT(content, 200),
+		MATCH(title, content) AGAINST(? IN NATURAL LANGUAGE MODE) AS relevance
+		FROM athena_search_index
+		WHERE MATCH(title, content) AGAINST(? IN NATURAL LANGUAGE MODE)
+		ORDER BY relevance DESC LIMIT ?`, query, query, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []SearchHit
+	for rows.Next() {
+		var hit SearchHit
+		if err := rows.Scan(&hit.RecordType, &hit.RecordID, &hit.Title, &hit.Snippet, &hit.Relevance); err != nil {
+			return nil, err
+		}
+		out = append(out, hit)
+	}
+	return out, rows.Err()
+}
+
 // Classify maps MariaDB error numbers. MariaDB reports serialization
 // conflicts as deadlocks, so ErrSerializationFailure is never returned.
 func (MariaDB) Classify(err error) ErrorKind {

@@ -11,7 +11,11 @@ import (
 	"athena-erp/internal/notifications"
 )
 
-const inboxUsage = "usage: athena notifications list [--unread] [--limit N] [--page token] | read <id>... | read-all [--user name] [--workspace slug]"
+const inboxUsage = `usage: athena notifications list [--unread] [--limit N] [--page token] | read <id>... | read-all [--user name] [--workspace slug]
+
+Examples:
+  athena notifications list --workspace demo
+  athena notifications read-all --user alice --workspace demo`
 
 func notificationsCommand(args []string, out io.Writer) error {
 	if isHelp(args) {

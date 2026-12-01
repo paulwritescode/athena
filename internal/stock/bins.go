@@ -341,7 +341,7 @@ func (s *Service) rebuildChunkInTx(ctx context.Context, tx *sql.Tx, company, boo
 
 // PendingRebuild reports whether a company and book has a valuation rebuild
 // still running. Period close must refuse while it is true; the close-path
-// wiring is a follow-up after the submit-path seam lands.
+// wiring is a follow-up.
 func (s *Service) PendingRebuild(ctx context.Context, db ledger.DB, company, book string) (bool, error) {
 	var id string
 	err := db.QueryRowContext(ctx, `SELECT id FROM athena_stock_rebuilds WHERE company_name = ? AND book = ? AND state = 'running' LIMIT 1`,

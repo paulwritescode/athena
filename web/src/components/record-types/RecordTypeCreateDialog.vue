@@ -10,6 +10,7 @@ import TextField from '@/components/fields/TextField.vue'
 import { Label } from '@/components/ui/label'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
+import LabelPicker from './LabelPicker.vue'
 import { KIND_OPTIONS, deriveRecordTypeKey, validateNewRecordType } from './recordTypeKeys'
 import type { NewRecordTypeInput } from '@/composables/useRecordTypes'
 import type { Kind, RecordType } from '@/types'
@@ -20,6 +21,7 @@ const emit = defineEmits<{ create: [input: NewRecordTypeInput, complete: (saved:
 
 const name = ref('')
 const description = ref('')
+const groupLabel = ref('')
 const kind = ref<Kind>('master')
 const keyManual = ref<string | null>(null)
 const parent = ref('')
@@ -34,7 +36,7 @@ const errors = computed(() => validateNewRecordType(name.value, key.value, taken
 const parents = computed(() => props.recordTypes.filter((type) => type.revision > 0 && (type.kind === 'master' || type.kind === 'document')))
 const parentError = computed(() => (kind.value === 'child' && !parent.value ? 'Choose the Record Type these records belong to.' : undefined))
 const noParents = computed(() => kind.value === 'child' && parents.value.length === 0)
-const dirty = computed(() => name.value !== '' || description.value !== '' || kind.value !== 'master' || keyManual.value !== null || parent.value !== '')
+const dirty = computed(() => name.value !== '' || description.value !== '' || groupLabel.value !== '' || kind.value !== 'master' || keyManual.value !== null || parent.value !== '')
 const blocked = computed(() => {
   if (errors.value.name) return errors.value.name
   if (errors.value.key) return errors.value.key
@@ -59,7 +61,7 @@ function create() {
   keyTouched.value = true
   if (blocked.value || creating.value) return
   creating.value = true
-  emit('create', { name: name.value.trim(), description: description.value.trim(), kind: kind.value, key: key.value, parent: parent.value || undefined }, (saved: boolean) => {
+  emit('create', { name: name.value.trim(), description: description.value.trim(), kind: kind.value, key: key.value, parent: parent.value || undefined, groupLabel: groupLabel.value.trim() || undefined }, (saved: boolean) => {
     creating.value = false
     if (!saved) nameTouched.value = true
   })
@@ -103,6 +105,7 @@ function create() {
         :disabled="creating"
         @enter="create"
       />
+      <LabelPicker v-model="groupLabel" :record-types="recordTypes" :disabled="creating" />
       <fieldset>
         <legend class="text-sm font-medium">Kind <HelpHint term="recordKind" /></legend>
         <RadioGroup v-model="kind" class="mt-2 gap-3" :disabled="creating" aria-label="Kind">

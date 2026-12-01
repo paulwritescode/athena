@@ -112,7 +112,7 @@ export function classify(err: unknown, context: Context = {}): Failure {
     case Code.Unavailable:
       return !/database/i.test(err.rawMessage)
         ? { ...base, kind: 'unreachable', message: 'Cannot reach the Athena server. Check that it is running, then try again.', persistent: true }
-        : { ...base, kind: 'database', message: 'The database is not connected. Start MariaDB and check ATHENA_DATABASE_URL, then try again.', persistent: true }
+        : { ...base, kind: 'database', message: 'The database is not connected. Start MariaDB and run athena status to check the login, then try again.', persistent: true }
     case Code.ResourceExhausted: {
       const detail = err.findDetails(AuthFailureSchema)[0]
       const wait = Number(detail?.retryAfterSeconds ?? 0)

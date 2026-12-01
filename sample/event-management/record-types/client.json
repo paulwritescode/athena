@@ -1,0 +1,16 @@
+{
+  "key": "client",
+  "label": "Client",
+  "description": "A company or person Circle Space organises events for.",
+  "kind": "master",
+  "groupLabel": "Billing and stock",
+  "labelField": "name",
+  "fields": [
+    {"key": "name", "label": "Name", "type": "Text", "required": true},
+    {"key": "contact_person", "label": "Contact person", "type": "Text"},
+    {"key": "email", "label": "Email", "type": "Email"},
+    {"key": "phone", "label": "Phone", "type": "Phone"},
+    {"key": "address", "label": "Address", "type": "Long text"},
+    {"key": "tax_pin", "label": "KRA PIN", "type": "Text"}
+  ]
+}

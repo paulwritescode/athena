@@ -1,0 +1,21 @@
+{
+ "id": "FEAT-005",
+ "type": "docs",
+ "description": "Documentation updates for the shell, Labels, appearance and logo removal. Do last.",
+ "status": "completed",
+ "steps": [
+  "Update docs/design/athena-desk-philosophy.md and docs/design/athena-context-column.md for: Build/View switch in the sidebar under the workspace name, administer entries in the user menu, no theme toggle in the top bar, label sub-captions, number and money glyph formatting in the context column, type-ahead on all filters and search, borderless two-column auth pages.",
+  "Update .kiro/steering/athena-design.md (Build and View bullet, Logo bullet, Ornament bullet: no ASCII logo, Color bullet: default chart palette is match, vivid second) and docs/design/athena-design-system.md where it states the chart default or ASCII logo.",
+  "Update AGENTS.md: Frontend design and admin interface bullets (Build now includes Labels; Access, Settings, Setup live in the user menu; default chart palette Match), and the Design system bullet if it mentions the ASCII logo. Update docs/decisions/decision-log.md or docs/architecture/overview.md only where they state the chart default or ASCII logo; update docs/README.md index if a doc was deleted. State that standalone empty labels are not supported."
+ ],
+ "acceptance_criteria": [
+  "Docs describe what the code now does; no doc still references AsciiLogo or tools/asciilogo as live",
+  "docs/README.md links resolve"
+ ],
+ "verification": [
+  "CI=true pnpm --dir web run test (docs-linked tests such as web/src/tokens.test.ts and internal/server/terms_test.go via go test ./internal/server -run Terms still pass)",
+  "git grep -n 'asciilogo\\|AsciiLogo' -- . ':!.agents' returns only historical ADR text"
+ ],
+ "blocked_reason": null,
+ "findings": "Updated docs/design/athena-desk-philosophy.md (new 2026-12-03 section), athena-context-column.md (numbers and money), athena-design-system.md (ornament title, header theme), .kiro/steering/athena-design.md, AGENTS.md. Standalone empty labels stated unsupported. Ran: vitest 88 files 843 tests passed; go test ./internal/server -run 'Vocab|Terms|Names|Legacy' ok (TestOldVocabularyIsGoneOutsideLegacyFiles). git grep asciilogo|AsciiLogo outside .agents: only historical .kiro/specs/athena-beta/tasks.md F6 line. No docs deleted so docs/README.md unchanged. Note: athena-context-column.md still describes card drop shadows (not in FEAT scope).\nIteration 1 integration: go build, go vet, go test ./... clean. vue-tsc -b clean. vitest 843 passed. vite build ok. Browser (Chrome, scratch DB, 375/768/1280/1440 light+dark): sign-in Enter, sidebar Build/View switch (user menu below 1024), user menu, Labels page and View Home all render; no console errors; no seam fixes needed."
+}

@@ -110,6 +110,12 @@ func (s recordService) LookupRecords(ctx context.Context, req *athenav1.LookupRe
 	inner := fmt.Sprintf("SELECT `id`, %s AS `label`, %s AS `is_deleted`, %s AS `doc_state` FROM %s%s", labelExpression(visibleDefinition(recordType, hiddenFields(p, recordType))), deleted, docstate, dialect.QuoteIdent(recordTypeTableName(recordType.Name)), scopeWhere)
 	var where []string
 	limit := 0
+	// An ids lookup only names Records already on screen, so the view scope
+	// limits the picker (query mode) and never hides a label.
+	scoped, err := resolveViewScope(ctx, s.db, req.GetViewScopeRecordId())
+	if err != nil {
+		return nil, err
+	}
 	if len(req.GetIds()) > 0 {
 		if len(req.GetIds()) > maxLookupSize {
 			return nil, invalid(fmt.Sprintf("look up at most %d Records at a time", maxLookupSize))
@@ -130,6 +136,10 @@ func (s recordService) LookupRecords(ctx context.Context, req *athenav1.LookupRe
 		// Only Records that can be chosen now: not soft-deleted, not cancelled.
 		where = append(where, "`is_deleted` = 0", "`doc_state` <> ?")
 		args = append(args, int32(lifecycle.Cancelled))
+		if w, a, ok := scoped.predicate(recordType); ok {
+			where = append(where, "`id` IN (SELECT `id` FROM "+dialect.QuoteIdent(recordTypeTableName(recordType.Name))+" WHERE "+w+")")
+			args = append(args, a...)
+		}
 		if q := strings.TrimSpace(req.GetQuery()); q != "" {
 			where = append(where, "`label` LIKE ?")
 			args = append(args, "%"+likeEscaper.Replace(q)+"%")

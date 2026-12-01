@@ -13,7 +13,9 @@ afterEach(() => {
 
 const fields: BuilderField[] = [
   { name: 'doc.name', label: 'Name', type: 'Text', kind: 'string' },
+  { name: 'doc.nickname', label: 'Nickname', type: 'Text', kind: 'string' },
   { name: 'doc.qty', label: 'Qty', type: 'Number', kind: 'decimal' },
+  { name: 'doc.event.title', label: 'Event → Title', type: 'Text', kind: 'string' },
 ]
 
 function mountBuilder(initial: ConditionTree | null) {
@@ -107,5 +109,44 @@ describe('ConditionBuilder', () => {
     await nextTick()
     expect(host.textContent).toContain('Add condition')
     expect(host.textContent).not.toContain('Add group')
+  })
+
+  it('compares against another field and shows the expression', async () => {
+    const { host, latest } = mountBuilder(null)
+    await nextTick()
+    buttonByText(host, 'Add condition').click()
+    await nextTick()
+    const row = host.querySelector('[data-testid="condition-row"]') as HTMLElement
+    setSelect(row.querySelectorAll('select')[0] as HTMLSelectElement, 'doc.name')
+    await nextTick()
+    buttonByText(host, 'Field').click()
+    await nextTick()
+    const refSelect = row.querySelector('select[aria-label="Field to compare with"]') as HTMLSelectElement
+    expect(refSelect).not.toBeNull()
+    setSelect(refSelect, 'doc.nickname')
+    await nextTick()
+    expect(latest()?.root.conditions?.[0]).toMatchObject({ field: 'doc.name', op: 'is', fields: ['doc.nickname'] })
+    buttonByText(host, 'Show as expression').click()
+    await nextTick()
+    expect(host.querySelector('[data-testid="builder-expression"]')?.textContent).toBe('doc.name == doc.nickname')
+  })
+
+  it('compiles hop paths from the merged fields', async () => {
+    const { host } = mountBuilder({ root: { all: true, conditions: [{ field: 'doc.event.title', op: 'is', values: ['Gala'] }] } })
+    await nextTick()
+    buttonByText(host, 'Show as expression').click()
+    await nextTick()
+    expect(host.querySelector('[data-testid="builder-expression"]')?.textContent).toBe(`doc.event.title == 'Gala'`)
+  })
+
+  it('hides the field toggle for literal-only operators', async () => {
+    const { host, latest } = mountBuilder({ root: { all: true, conditions: [{ field: 'doc.name', op: 'is', fields: ['doc.nickname'] }] } })
+    await nextTick()
+    expect(host.querySelector('[aria-label="Compare with"]')).not.toBeNull()
+    const row = host.querySelector('[data-testid="condition-row"]') as HTMLElement
+    setSelect(row.querySelectorAll('select')[1] as HTMLSelectElement, 'contains')
+    await nextTick()
+    expect(host.querySelector('[aria-label="Compare with"]')).toBeNull()
+    expect(latest()?.root.conditions?.[0].fields ?? []).toEqual([])
   })
 })

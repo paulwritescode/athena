@@ -3,6 +3,10 @@
 **Status:** Implemented 2026-11-22 (tasks B1 to B4 shipped; §2.3 presets extended by B4b). Every token below is in `web/src/theme.css` or `web/src/typography.css`. Existing color values and the Satori, Inter and JetBrains Mono stacks are kept as they are (D-010).
 **Applies to:** every Desk page, every Pack task screen, every public page.
 **Who we design for:** the person doing the work: a cashier, a storekeeper, a clerk, a teacher, a farm hand. Not the developer, not the product owner, not the business analyst. If a screen needs a manual, it is not finished.
+**Low-glare palette and squircle geometry (2026-12-03, ADR-0043, Proposed):** light surfaces, borders and ink are the 14 tokens at the top of `web/src/theme.css` (`--bg-canvas`, `--surface-*`, `--border-*`, `--ink-*`); radii are `--radius-card` 18, `--radius-control` 11, `--radius-badge` 8, `--radius-checkbox` 6 and `--radius-pill`, drawn as superellipses (n = 4, `superellipse(2)`) with a 1 px matched hairline; the only shadow is `--shadow-popover`, on floating layers. Where an older line below names `--radius`, `--app-shadow`, a drop shadow on a card or a sticky table header, this paragraph wins. See `docs/design/athena-desk-philosophy.md` (Palette, Icon tints, Corners).
+
+**Desk surfaces, type and the context column (2026-11-30; light palette is gray, dark is neutral near-black, sidebar icons are plain ink, other icons carry quiet tints, one squircle corner family):** the working size is 13 px (body, nav, buttons), 12 px for captions, properties and activity, 11 px micro; dark chrome is darker than the canvas and dark has no blue tint; the canvas is an inset card. See `docs/design/athena-desk-philosophy.md` (Surfaces, type and location) and `docs/design/athena-context-column.md`.
+**Desk philosophy:** `docs/design/athena-desk-philosophy.md` (2026-11-29). Linear’s three regions and Coursera’s light paper canvas, applied to tables, charts, forms, images, logs, and grouping. The shell in this file is still the two-column Desk. A later pass amends §3, §7, §16, and §18 to match the philosophy. Until then, tokens and components here win on implementation, and the philosophy wins on intent.
 
 ## 1. Principles (MUJI, applied to software)
 
@@ -14,7 +18,7 @@ MUJI's art director Kenya Hara describes the brand through *emptiness*: a plain 
 4. **One way to do one thing.** The same action looks and sits in the same place on every page. Uniformity is a feature.
 5. **Explain, don't decorate.** Every field, status and disabled action can tell the user what it means and why, in plain words.
 6. **Calm feedback.** The system answers every action at once and quietly: a toast, a state change, never a surprise.
-7. **Restraint in ornament.** Hairline figures and ASCII art appear rarely and only where the user waits or starts (section 9).
+7. **Restraint in ornament.** Hairline figures appear rarely and only where the user waits or starts (section 9).
 
 Review question for every screen: *could a new cashier finish this without asking anyone?*
 
@@ -54,6 +58,25 @@ Muted, earthy and distinguishable, ordered so series 1 and 2 differ in lightness
 | `--chart-5` | `oklch(0.75 0.06 85)` | `oklch(0.55 0.06 85)` | kinari (unbleached) |
 
 With "Match accent" (the default charts choice), the chart colors derive from the accent through a tonal ramp; `--chart-1` follows it.
+
+### 2.5 Choosing a chart (Proposed, 2026-12-03)
+
+A screen describes its data and never names a chart. `web/src/components/charts/chartPicker.ts` picks one from the shape of the data and `ChartFor.vue` draws it. A chart that would mislead is not drawn: the answer is a plain figure or nothing.
+
+| Data shape | Chart |
+| --- | --- |
+| One measure over three or more time points that move | Line |
+| A running total over three or more dates | Area (the line with its fill) |
+| Positive parts of one whole (status, share), two or more | Donut with the total in the centre and a legend of the top five plus "Other", grouped before the chart is chosen; never bars for additive parts |
+| Many categories, categories that are not a whole, or negative values | Ranked bars, top rows plus "Other" |
+| Two measures over the same categories | Grouped bars (`--chart-1`, `--chart-2`) with a legend |
+| A part against its whole | Two-slice donut (part and remainder), a plain figure when one part is zero. No progress bars in the context column |
+| One figure with three or more recent points | Sparkline beside the figure |
+| Eight or more differing numbers | Histogram |
+| Fewer than three time points, one category, a value that never changes | The figure as text |
+| No points or all zeros | Nothing; the card says so in 12 px muted text |
+
+Colours come only from `--chart-1` to `--chart-5` (a sixth slice and "Other" take `--muted-foreground`), so every chart follows the Workspace accent and chart palette in both themes. Transitions honour reduced motion, and every chart also reads as text (summary label, figures, tooltips).
 
 ### 2.5 Status tokens
 
@@ -95,9 +118,9 @@ Sizes:
 | Icon | 16 px inline, 20 px in nav | 20 px, 24 px in bottom nav |
 | Table row | 40 px | 48 px |
 
-Radius: keep `--radius: 0.625rem` for cards, dialogs and drawers; controls use `calc(var(--radius) - 2px)`; badges and chips are fully rounded. No other radii.
+Radius (2026-12-03): `--radius-card` (18 px) for cards, dialogs, drawers and popovers; `--radius-control` (11 px) for inputs, buttons, selects and menu items; `--radius-badge` (8 px) for badges and counters; `--radius-checkbox` (6 px); `--radius-pill` for capsules, avatars, radios and switches. No other radii.
 
-Borders over shadows: surfaces are separated by a 1 px `--border` hairline. Shadows only on things that float (popover, dropdown, dialog, drawer, toast), using `--app-shadow` with a real offset and blur.
+Borders over shadows: surfaces are separated by a 1 px `--border` hairline. Shadows only on things that float (popover, dropdown, dialog, drawer, toast), using `--shadow-popover` (`0 6px 20px rgba(30, 30, 29, 0.05)`); cards, buttons, inputs, tabs and switches carry none.
 
 Widths: reading text 65 to 72 ch. Forms 720 to 960 px with an optional 320 px right rail on desktop. Lists and tables use the full content width. Dialogs 440 px (confirm), 560 px (form), 800 px (wide).
 
@@ -105,7 +128,7 @@ Widths: reading text 65 to 72 ch. Forms 720 to 960 px with an optional 320 px ri
 
 | Name | Width | Shell |
 | --- | --- | --- |
-| mobile | < 640 px | Top bar with logo, Workspace name and user menu; floating bottom navigation (§13) with up to 4 destinations plus More. Page padding 16. One column. Every dialog and form is a bottom drawer. Tables become stacked rows with the 2 or 3 key fields. Swipe navigation. |
+| mobile | < 640 px | Top bar with logo, Workspace name and user menu; floating bottom navigation (§13) with up to 4 destinations plus More. Page padding 16. One column. Every dialog and form is a bottom drawer. Lists stay tables on phones: one header row, every desktop column, the first column pinned (§13.4). Swipe navigation. |
 | tablet | 640 to 1023 px | Collapsible sidebar rail (56 px, icons with tooltips), expands over content. Page padding 24. Forms one column; right rail moves below. Dialogs and forms are bottom drawers (§13). |
 | desktop | 1024 to 1439 px | Fixed sidebar 240 px. Page padding 32. Forms with optional right rail. |
 | wide | ≥ 1440 px | Same as desktop; content capped at 1280 px for forms and dashboards; tables may use full width. |
@@ -116,15 +139,16 @@ Fonts are kept: **Satori** for headings only, **Inter** for everything else, **J
 
 | Role | Token | Font | Where |
 | --- | --- | --- | --- |
-| Page title (h1) | display-sm 28/1.2, 500 | Satori | One per page, top left of content |
+| Page title (h1) | display-sm 24/1.2, 500 | Satori | One per page, top left of content |
 | Section title (h2) | title-md 18/1.4, 400 | Satori | Card and form section headings |
 | Group title (h3) | title-sm 16/1.4, 600 | Inter | Field groups, drawer sections |
-| Body | body-sm 14/1.5 | Inter | All running text, field values |
+| Body | body-sm 13/1.5 | Inter | All running text, field values |
 | Large body | body-md 16/1.5 | Inter | Sign-in, empty states, mobile forms |
-| Label | caption 13/1.4, 500 | Inter | Field labels, table headers |
-| Supporting text | caption 13/1.4, 400, `--app-text-muted` | Inter | Help under a field, metadata |
+| Label | caption 12/1.4, 500 | Inter | Field labels, table headers |
+| Supporting text | caption 12/1.4, 400, `--app-text-muted` | Inter | Help under a field, metadata |
 | Numbers | body-sm with `font-variant-numeric: tabular-nums` | Inter | Amounts, quantities, dates in tables |
-| Code | code 14/1.5 | JetBrains Mono | Record IDs, keys, Rule source |
+| Code | code 13/1.5 | JetBrains Mono |
+| Counts and hints | micro 11/1.35 | Inter | Sidebar counts, keyboard hints | Record IDs, keys, Rule source |
 
 Emphasis comes from size, weight and space, in that order; color is the last resort and only `--foreground` versus `--app-text-muted`. No italics for emphasis, no all-caps except short badges, no underline except links.
 
@@ -190,7 +214,7 @@ Every interactive component has these states, styled from tokens: rest, hover, f
 
 | Component | Built on | Rules | Mobile / tablet / desktop |
 | --- | --- | --- | --- |
-| **App shell** | sidebar, header | Header is `--background` with a bottom hairline: logo and Workspace name left; search, notifications, theme, user menu right. Never a filled color bar. | bottom nav / rail / fixed sidebar (3.1) |
+| **App shell** | sidebar, header | Header is `--background` with a bottom hairline: logo and Workspace name left; search, notifications, user menu right (theme toggle lives in the user menu). Never a filled color bar. | bottom nav / rail / fixed sidebar (3.1) |
 | **Sidebar** | shadcn sidebar | Groups with caption labels; items icon + word; selected item `--sidebar-accent` background and `--foreground` text, no colored fill; keyboard navigable; collapse keeps labels as tooltips. Build and View are two groups switched by the mode control, not two apps. | sheet from More / 56 px rail / 240 px |
 | **Mode switch (Build / View)** | toggle-group | Two-option segmented control in the header, with words and icons (`hammer`, `eye`). Shown only to people who can build. The current mode is also shown as a quiet caption under the page title in Build ("Building"), so it is never ambiguous. | in user menu / header / header |
 | **Page header** | layout | h1, one line of supporting text, primary action top right, secondary actions in a `ellipsis` menu. Breadcrumb above h1 when depth > 1. | actions collapse into one menu / same / same |
@@ -198,7 +222,7 @@ Every interactive component has these states, styled from tokens: rest, hover, f
 | **Input, textarea, select, combobox, date** | input, textarea, select, command, calendar | Label above, help below in muted caption, error below in destructive with `circle-alert`, replacing the help. Required is the default and unmarked; optional fields say "(optional)". Placeholder shows an example, never the label. | 44 px, native date and select where better / 40 / 36 |
 | **Checkbox, radio, switch** | checkbox, radio-group, switch | Switch only for settings that apply at once; checkbox for choices saved with a form. Label clickable. | 44 px row / 40 / 32 |
 | **Card** | card | Neutral `--card`, hairline border, `--space-6` padding (16 on mobile), no shadow, title h2. Cards group; they do not decorate. Never nest cards. | stacked / 2 columns / grid |
-| **Data table** | TanStack Table + table | Header caption style, sticky; numbers right-aligned tabular; row hover `--app-surface-hover`; row click opens the Record; selection checkboxes left; row actions in `ellipsis` and context menu; server paging with page size choice; resizable columns (existing `athena-entry-columns:` key); empty, loading (skeleton rows), and error states inside the table frame. | stacked cards with 2 or 3 key fields / horizontal scroll with first column pinned / full |
+| **Data table** | TanStack Table + table | Header caption style, sticky; numbers right-aligned tabular; row hover `--app-surface-hover`; row click opens the Record; selection checkboxes left; row actions in `ellipsis` and context menu; server paging with page size choice; resizable columns (existing `athena-entry-columns:` key); empty, loading (skeleton rows), and error states inside the table frame. | compact table with the first column pinned and every value, sideways scroll inside the frame / horizontal scroll with first column pinned / full |
 | **Filters and search** | input-group, popover, badge | Search box first, filters as chips that show their value, "Clear all" as a link. | in a drawer / popover / popover |
 | **Dialog** | dialog, alert-dialog | For short, focused decisions. Alert-dialog for anything destructive, which names the thing and the consequence ("Delete 3 Records. This cannot be undone."). Esc closes non-destructive dialogs; focus returns to the trigger. | bottom drawer / centered / centered |
 | **Drawer and sheet** | drawer (vaul-vue), sheet | Sheet from the right for detail and editing alongside a list; drawer from the bottom on mobile. Width 480 (form) or 640 (detail). Header, scrolling body, fixed footer with actions. Dismissing never loses work: unsaved changes ask first. | full-height bottom drawer / right sheet / right sheet |
@@ -214,7 +238,7 @@ Every interactive component has these states, styled from tokens: rest, hover, f
 | **Error states** | layout + alert | Inline field errors; an error summary at the top of long forms linking to each field; page-level error card with what happened, what to try, and the request reference (`X-Request-Id`) in mono caption; permission-denied card that names the missing permission in plain words and who to ask. | same |
 | **Confirmation and conflict** | dialog | Conflict (stale revision) keeps the user's changes, shows what changed, offers Reload or Apply mine. | same |
 | **Form layout** | form + form builder (B9) | Sections with h2, fields in 1 or 2 columns, logical order top to bottom; actions in a sticky footer on long forms. | 1 column / 1 column / 1 or 2 columns + rail |
-| **Sign-in and first-run** | card + art registry | Centered column 400 px on `--background`, logo, h1, form, one quiet hairline or ASCII mark. | full width, padding 16 / same / same |
+| **Sign-in and first-run** | card + art registry | No card, border or fill on `--background`. At 640 px and up two equal columns share one vertical axis: the hairline figure alone on the left (240 px, 160 px below 1024), and on the right the Workspace logo (40 px, no tile) beside the name in the h1, "Sign in to continue.", then the form (up to 400 px, left-aligned with the inputs). The First login and reset screen uses the same columns. Below 640 px one column: logo and name, the sentence, the form; the figure is hidden. The offline page follows the same two columns. | full width, padding 16 / same / same |
 
 ## 8. Words
 
@@ -225,18 +249,18 @@ Two vocabularies exist and must not mix:
 
 Copy rules: sentences, not title case. Controls name their action. Errors say what happened and what to do next. Never blame the user. Never show raw codes without a plain sentence first.
 
-## 9. Ornament: hairline figures and ASCII art
+## 9. Ornament: hairline figures
 
 Source: [Hairline](https://hairline.lucasmarkes.com/) (`@lucasmarkes/hairline`, MIT, SVG, no dependencies, vanilla API works in Vue). It was approved for and added by task B10 (`0.5.1` in `web/package.json`); stock figures shipped, a custom Athena set is still wanted.
 
 Rules:
 
-1. **Where:** sign-in, first-run and setup, empty states, the not-found and offline pages, and the installer's CLI banner (ASCII). Nowhere on data-dense pages, forms in progress, tables, dialogs or task screens such as the POS lane.
+1. **Where:** sign-in, first-run and setup, empty states, the not-found and offline pages. Nowhere on data-dense pages, forms in progress, tables, dialogs or task screens such as the POS lane.
 2. **How many:** at most one figure per screen.
 3. **Size:** empty state 160 to 240 px wide (120 px on mobile); sign-in 200 to 280 px; never larger than the content it accompanies.
 4. **Look:** line color from `--app-text-subtle`, theme follows the Desk (`theme: "auto"`), `intensity` 0.3 or less, `play` off. Reduced motion rests the figure.
 5. **Meaning:** the figure matches the page (Sieve for "no results", Padlock for sign-in, Drawer for empty Files, Plot for empty Reports, Stack for empty Records). Decorative figures are `aria-hidden`; meaningful ones get a label.
-6. **ASCII:** the live Athena logo, generated from the brand artwork (pipeline, ramp and sizes in `ascii-logo.md`). Set in JetBrains Mono at caption size in `--app-text-subtle`, `aria-hidden`, at most 8 lines and one per screen. It draws once, top to bottom at 180 ms a row with an opacity-only row fade, then rests; reduced motion shows the full mark at once. Used for the sign-in footer, the first-run readiness view, the 404 and offline footers, and the CLI banner (static, above the version lines).
+6. **ASCII:** removed (2026-11-30, desk-labels). The live Athena logo and the CLI banner mark no longer exist; hairline figures remain.
 7. **One place to change:** every use goes through `web/src/art/registry.ts` (placement key → figure or ASCII block, size, label). Pages never import a figure directly. Custom Athena figures made with the `hairline-create` skill live in `web/src/art/figures/` and register there.
 
 ## 10. Brand and Workspace logo
@@ -260,10 +284,10 @@ Each Workspace can set its own logo and name (task B5): stored as a Workspace fi
 
 On phones (< 640 px) and tablets (640 to 1023 px), Athena behaves like an installed app, not a shrunken website.
 
-1. **Floating navigation bar (phones).** The bottom navigation floats: inset `--space-3` from the sides and the bottom (plus `env(safe-area-inset-bottom)`), fully rounded (`--radius` × 2), `--card` surface with a hairline border and the floating shadow, height 64 px, up to four destinations plus More. Page content gets bottom padding equal to the bar height plus its inset so nothing hides behind it. It hides while the keyboard is open and while a drawer is open.
+1. **Floating navigation bar (phones).** The bottom navigation floats: inset `--space-3` from the sides and the bottom (plus `env(safe-area-inset-bottom)`), fully rounded (`--radius-pill`), `--card` surface with a hairline border and `--shadow-popover`, height 64 px, up to four destinations plus More. Page content gets bottom padding equal to the bar height plus its inset so nothing hides behind it. It hides while the keyboard is open and while a drawer is open.
 2. **Bottom drawers for every form and popover.** Every dialog, form, picker, filter panel, row-detail sheet, user menu, command palette and confirmation opens as a bottom drawer (vaul-vue) on phones and tablets. The drawer is as tall as its content, up to 92 dvh, then scrolls inside. It has a grab handle, follows the finger, snaps closed on a downward swipe past 30 % or a fast flick, and keeps unsaved work: closing a dirty form asks first. The footer with actions sticks to the bottom above the safe area. Nested drawers stack (at most two).
 3. **Swipe navigation.** A horizontal swipe that starts within 24 px of the left screen edge goes back and one from the right edge goes forward, with the page following the finger and an ease-out settle (240 ms). It never fires while a drawer is open, inside a horizontally scrolling element, on an input, or under `prefers-reduced-motion` (where it is instant, without the follow animation). Where the browser already gives an edge-swipe back gesture (iOS Safari), Athena does not add a second one.
-4. **Minified tables.** Lists render as stacked rows with the 2 or 3 key fields: title, status badge, one supporting value (amount or date, tabular). Tapping a row opens its detail in a bottom drawer. Sorting and filters are in a drawer opened from a toolbar. Selection uses a long-press, then a bottom action bar.
+4. **Lists stay tables on phones** (reversed 2026-12-05; this replaced the old stacked-card rule). A list keeps one header row and every column and value it shows on desktop. Rows are compact (44 px tap area, 12 px type, 8 px cell padding, text ends in an ellipsis). The first data column is pinned with a hairline fade edge, and the table scrolls sideways inside its frame; the page never scrolls sideways. Columns order by priority: the first human column, then status, then the key amount or date, then the rest (`meta.priority` in `DataTable.vue`). Row numbers and the row menu hide; the select column shows only in select mode. Tapping a row opens its record. Sorting and filters are in a drawer opened from a toolbar. Selection uses a long-press, then a bottom action bar.
 5. **Minified charts.** On phones, charts show one series at a time with a segmented picker, no legend box (series named in the picker), at most 6 axis labels, values on tap in a tooltip above the finger, and a 4:3 aspect ratio. Sparklines replace small multiples.
 6. **Touch.** Targets are at least 44 px. There are no hover-only affordances: anything shown on hover on desktop is visible or in a menu on touch. Press feedback is a 0.97 scale plus `--app-surface-hover`.
 7. **Pull to refresh** on lists, with the same ease and a spinner in the list header.
@@ -284,7 +308,7 @@ Every button that does something has an icon and a word, a visible hover, and a 
 
 Times read as people say them: "Today 1:36 PM", "Yesterday 9:10 AM", "21 Nov 2026"; exact timestamps with seconds only in tooltips and in audit views.
 
-Behavior: hover darkens or tints the surface over `--duration-fast` and shows the pointer cursor; press scales to 0.97; focus-visible shows the ring; busy keeps the width, swaps the icon for a spinner and disables the button; disabled shows the reason in a tooltip (desktop) or under the button group (touch). Icons are 16 px with `--space-2` to the label. A group of actions is spaced `--space-2` within a kind and `--space-4` between kinds. On phones a row's actions move into its detail drawer as full-width buttons, grouped the same way.
+Behavior: hover tints the surface (`--surface-hover`, with a `--border-strong` edge on controls) over `--duration-fast` and shows the pointer cursor; press scales to 0.97; focus-visible shows the ring; busy keeps the width, swaps the icon for a spinner and disables the button; disabled shows the reason in a tooltip (desktop) or under the button group (touch). Icons are 16 px with `--space-2` to the label. A group of actions is spaced `--space-2` within a kind and `--space-4` between kinds. On phones a row's actions move into its detail drawer as full-width buttons, grouped the same way.
 
 ## 15. Sidebar structure (desktop)
 
@@ -299,8 +323,9 @@ Build mode, grouped by how people work, with caption headings:
 
 Revised 2026-11-21 after the first build: six groups with one item each added height without adding meaning. Three groups follow the order of the work (define, run, administer). Groups sit `--space-4` apart; the caption heading is `--space-2` above its first item.
 
-View mode: Home, then the Record Types the user can read, grouped by the Pack or Module that installed them (ungrouped ones under "Records"), then Work queue, Reports and Count when present. Groups collapse; the open state is remembered per user. The Build and View control, cards, inputs and panels use the same radius family (`--radius` and `calc(var(--radius) - 2px)`); nothing uses a square corner except hairline dividers.
+View mode (revised 2026-11-30): Search and Home, then Recent (the last three Record Types opened), then groups named for what the things are: **Records** (masters and documents, with their record counts), **Saved lists** (every list the person can read, each showing its Record Type; a click opens that Record Type with the list applied), **Related records** (child Record Types, each marked "Part of <parent>") and **Settings** (one-record types), then Work queue, Reports and Count when present. Packs are not installable yet, so the sidebar does not group by Pack. `ListLists` with an empty `record_type_key` serves the Saved lists group. The sidebar footer holds only the collapse control; who is signed in shows as initials in the top bar, with the name in its menu. Groups collapse; the open state is remembered per user. The Build and View control, cards, inputs and panels use the same radius family (`--radius` and `calc(var(--radius) - 2px)`); nothing uses a square corner except hairline dividers.
 
+The view scope control is not in the sidebar. It is the header chip described in the Desk philosophy (Breadcrumb section) and ADR-0040 (Proposed): the `--control-edge` token carries its outline, text classes sit on inner spans, and below 640 px it is a 40 px strip under the header.
 ## 16. Detail panels
 
 Opening a row's detail (a user in Access, a Record from a list, a session) on desktop and tablet opens a right sheet that spans the full viewport height, from the top of the browser window to the bottom, above the header, with a dim overlay. It is 480 px wide (640 px for wide content), has its own header with the title (the thing's everyday name, for a person their display name, with the username or ID below in mono caption), status and close, a scrolling body, and a sticky footer with the action groups from §14. On phones it is a bottom drawer (§13). Inline detail cards inside the page are not used. Exception: the Record editor is a full page at every size (it carries lifecycle, activity, versions and history); on phones its actions sit in a sticky bottom bar above the floating navigation. Tablets (640 to 1023 px) use the right sheet for row detail; bottom drawers on tablets are for dialogs, forms, pickers and menus (§13.2).
@@ -333,7 +358,7 @@ Rules: every preset is defined once in `web/src/theme.css` as a `[data-accent="<
 Following Frappe's DocType list: the Record Types page is a list first, and editing happens on its own page.
 
 - **Desktop and tablet list:** a DataTable with Name (with its icon), Description, Kind (Master, Document, Setting and so on, as a badge), Fields (count), Records (count), Pack (or "None"), Last changed (readable time, §14) and Changed by. Search, a Kind filter and a Pack filter sit above it. Sort by any column. The primary action is "New Record Type". No form shows on this page.
-- **Phone list:** stacked rows with Name, Kind badge and Fields count. Tapping a row opens a bottom drawer with the summary (description, counts, Pack, last changed) and two actions: "Open editor" (goes to the editor page) and "View records".
+- **Phone list:** a compact table (§13.4) with Name pinned and the other columns behind a sideways scroll. Tapping a row opens a bottom drawer with the summary (description, counts, Pack, last changed) and two actions: "Open editor" (goes to the editor page) and "View records".
 - **Editor page** at `/build/record-types/<key>` (and `/build/record-types/new`): the page header shows the name, Kind and saved state, with Save as the primary action and Delete in the destructive slot. Tabs: **Form** (the form builder, task B9: sections, columns, drag and keyboard reordering, field settings in a right sheet, optional image and text blocks, and an optional hairline or ASCII header chosen from the art registry, §9), **Fields** (the table of fields with type, key, required and link target), **Settings** (key, description, kind, label field, naming), **Rules** (Rules attached to this Record Type), and **History** (saves from the journal). A live preview shows the form at phone and desktop width. On phones the editor page opens full screen with the tabs as a segmented control, and the form builder uses move up and move down instead of drag.
 
 ## 20. Creating a Record Type (decided 2026-11-21)
@@ -344,7 +369,7 @@ Following Frappe's DocType list: the Record Types page is a list first, and edit
 
 Every data table in the Desk is the shared `DataTable` and looks the same. Reference: shadcn-vue's data table example, with Athena's tokens.
 
-**Frame.** The table sits in a bordered container (`--border` hairline, `--radius`, `--card` surface) that spans the full content width, edge to edge within the page padding. Cells have `--space-4` horizontal and `--space-3` vertical padding (row height 48 px on desktop, 52 px touch); the first and last cells get `--space-4` from the frame edge so nothing touches the border. Header row: caption 500, `--app-text-muted`, a hairline below, sticky inside the frame. Rows are separated by hairlines; hover tints the row with `--app-surface-hover`; selected rows use `--app-surface-selected`. Amounts and counts right-aligned in tabular figures.
+**Frame.** The table sits in a bordered container (`--border` hairline, `--radius-card`, `--card` surface) that spans the full content width, edge to edge within the page padding. Cells have `--space-4` horizontal and `--space-3` vertical padding (row height 48 px on desktop, 52 px touch); the first and last cells get `--space-4` from the frame edge so nothing touches the border. Header row: caption 500, `--app-text-muted`, a hairline below, on `--surface-subtle`; the frame grows to its rows and only the page scrolls vertically (a wide table scrolls sideways inside the frame), so the header is not sticky. Rows are separated by hairlines; hover tints the row with `--app-surface-hover`; selected rows use `--app-surface-selected`. Amounts and counts right-aligned in tabular figures.
 
 **Columns, left to right.**
 1. **Select** (40 px): a checkbox per row and a header checkbox for the page, with an indeterminate state. Shown on tables that have at least one bulk action; hidden otherwise rather than shown for decoration.
@@ -360,7 +385,7 @@ Every data table in the Desk is the shared `DataTable` and looks the same. Refer
 
 **States inside the frame:** loading (skeleton rows matching the column layout), empty (EmptyState with the reason and the primary action; "No results for these filters" with Clear filters when filtered), error (ErrorState with retry). The frame never collapses to a bare line.
 
-**Phones:** stacked rows (§13.4) keep the row number as a muted prefix, a checkbox on long-press selection, and the same footer with Previous and Next.
+**Phones:** the table stays a table (§13.4): no row numbers, a checkbox column only after a long-press starts selection, and the same footer with Previous and Next.
 
 ## 12. Checks before a screen is done
 
@@ -370,3 +395,13 @@ Every data table in the Desk is the shared `DataTable` and looks the same. Refer
 - All states seen: empty, loading, error, permission denied, long content, disabled with reason.
 - No hard-coded color, spacing or font value (grep for `#`, `rgb(`, `px` outside tokens).
 - Copy read aloud: does a new user understand it?
+
+## Payments and steady context column (Proposed, ADR-0037)
+- Record actions are `ActionButton`s in one fixed slot (the record page header and the context column's record card), secondary kind, disabled with a reason. Results are Sonner toasts; a refusal such as overpayment also shows in the dialog.
+- Paid against total is a two-slice donut (`PaymentFacts.vue` through `ChartFor`), not a progress bar; the legend carries the words and full amounts.
+- Home count tiles share one fixed height with one reserved fact line (`web/src/components/StatFacts.vue`): facts are comma separated on one line, and groups of whole phrases cross-fade every 4 s (120 ms), paused on hover or focus.
+- Home shows a saved list marked "show on Home" (`show_on_home`) as a count tile beside the biggest lists. The count is the list's own, and the tile opens the list.
+- The right context column stays mounted while the selected record changes; see `docs/design/athena-context-column.md`, Motion.
+
+## Hover card and secondary sidebar (2026-12-03)
+The hover card is a floating layer (the only place a shadow is allowed here) with a 120 ms fade and reduced motion honoured. The hub sidebar uses the same sidebar tokens, row height and captions as the primary one, with the same edge handle. See ADR-0038 and ADR-0039 (Proposed).

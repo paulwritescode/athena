@@ -27,7 +27,7 @@
 3. THE Desk SHALL build every page and its navigation entry from the Page registry, and a page whose permission the user lacks SHALL NOT appear.
 4. EVERY interactive component SHALL have rest, hover, focus-visible, pressed, disabled, loading and error states, and a disabled action SHALL show its reason when the user may learn it.
 5. THE Desk SHALL provide a component gallery in Build mode that shows every component in every state.
-6. WHEN the viewport is below 640 px, dialogs SHALL open as bottom drawers and data tables SHALL render as stacked rows showing two or three key fields.
+6. WHEN the viewport is below 640 px, dialogs SHALL open as bottom drawers and data tables SHALL stay tables with one header row, every desktop value and the first column pinned, scrolling sideways inside the table and never the page (amended 2026-12-05, D-020).
 
 ## R3 Typography and icons (task B3)
 

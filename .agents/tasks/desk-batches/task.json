@@ -1,0 +1,13 @@
+{
+  "task_id": "task-desk-batches",
+  "task_description": "Four Desk batches in one worktree: scope switcher becomes a header chip; context column donut and Home facts on one line; realtime change feed plus tidy activity text; tables stay tables on phones.",
+  "status": "pending",
+  "feature_order": [
+    "FEAT-001",
+    "FEAT-002",
+    "FEAT-003",
+    "FEAT-004",
+    "FEAT-005"
+  ],
+  "blocked_reason": null
+}

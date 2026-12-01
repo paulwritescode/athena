@@ -7,12 +7,17 @@ This directory describes the product and the system as it exists and as decision
 - [Architecture overview](architecture/overview.md) — product scope, component boundaries, current implementation status, and not-yet-built capabilities.
 - [Record Type and Pack model](architecture/record-type-and-pack-model.md) — Record Types, MariaDB mapping, Go/Starlark boundaries, code generation, and open lifecycle choices.
 - [Frontend theme and typography](architecture/frontend-theme-and-type.md) — centralized color tokens, button variants, and the supplied typography scale.
+- [Module rename plan](architecture/module-rename-plan.md) — written only, not performed: the Go module path and repository name that replace `athena-erp` (open question Q-MOD).
 - [Athena design system](design/athena-design-system.md) — Implemented 2026-11-22 (B1–B4): MUJI-based principles, color rule, spacing, type, icons, motion, components per breakpoint, words, ornament, logo, pages by audience. Summary for agents in `.kiro/steering/athena-design.md`.
+- [Athena desk philosophy](design/athena-desk-philosophy.md) — 2026-11-30: Linear's three regions with a light canvas, surfaces (chrome, canvas, cards), the 13/12/11 px type scale, breadcrumb, tables, forms, images, logs and grouping.
+- [Athena context column](design/athena-context-column.md) — 2026-11-30: the right-hand column's cards, geometry, icon alignment, button placement, activity lines, charts, shadow and motion.
 - [Naming registry](design/naming.md) — Proposed 2026-11-21: product names mapped to CLI, proto service, Go package and UI label; builder and everyday words; forbidden old terms.
-- [ASCII Athena logo](design/ascii-logo.md) — Implemented 2026-11-24 (F6): brand-to-ASCII pipeline, ramp and sizes, frames and motion, CLI banner sync.
 - [Athena beta task list](../.kiro/specs/athena-beta/tasks.md) — Draft 2026-11-21: the single ordered plan from design tokens to beta release; supersedes the open tasks of `athena-batch-2` as the working checklist.
 - [Bruno API checks](testing/bruno.md) — black-box ConnectRPC smoke tests, local execution and CLI usage.
-- [Getting started](guides/getting-started.md) — install, first home, first workspace, first sign-in, first owner; every command tested (B11 slice 1).
+- [Getting started](guides/getting-started.md) — requirements, install on macOS, Linux and Windows (WSL2), MariaDB setup, first home and Workspace, the root `administrator` password, backups, troubleshooting.
+- [The command line, and driving Athena with an AI agent](guides/cli-and-ai.md) — commands by task, a prompt template, example prompts, what an agent must never do and how to verify its work.
+- [Operations and CLI reference notes](guides/operations-reference.md) — running from the repository root, telemetry, tests, limits and long CLI notes moved out of the README.
+- [Circle Space sample Workspace](guides/circle-space-sample.md) — F5: `athena new --sample event-management`, what it seeds, its Rules and lists, and how each report is read.
 - [Decision log](decisions/decision-log.md) — accepted decisions, proposals, unresolved choices, and rejected assumptions.
 - [ADR-0002: MariaDB first](decisions/adr-0002-mariadb-first.md) — initial database selection and current persistence limits.
 - [ADR-0003: Record table model](decisions/adr-0003-record-table-model.md) — Record Types (then called Record definitions) map to MariaDB tables; amended by ADR-0008 and ADR-0009.
@@ -42,12 +47,21 @@ This directory describes the product and the system as it exists and as decision
 - [ADR-0028: Events, jobs and workflows](decisions/adr-0028-events-jobs-and-workflows.md) — proposed: transactional outbox/inbox, leased jobs, schedules, workflows; P16 before P14; secrets and lifetimes deferred (Z4 open).
 - [ADR-0029: Trees, effective dating and UoM](decisions/adr-0029-trees-effective-dating-and-uom.md) — proposed: materialised tree paths, end-exclusive effective ranges, UoM families with exact factors; migration 18 seeds nothing.
 - [ADR-0030: Public pages and SEO](decisions/adr-0030-public-pages-and-seo.md) — proposed: server-rendered public routes from fixed projections, per-page SEO contract, noindex list, vitals budget; no new tables, no Desk changes.
-- [ADR-0031: Party ledger and settlements](decisions/adr-0031-party-ledger-and-settlements.md) — proposed: append-only party facts, mutable open items per instalment, append-only application edges; migration 20 seeds nothing; Z2 open.
-- [ADR-0032: Stock valuation and reservations](decisions/adr-0032-stock-valuation-and-reservations.md) — proposed: weighted-average stock ledger with layers, applications, bins, reservations, serial/batch identity and integrity log; migration 21 seeds nothing; Z2 open.
+- [ADR-0031: Party ledger and settlements](decisions/adr-0031-party-ledger-and-settlements.md) — proposed: append-only party facts, mutable open items per instalment, append-only application edges; migration 20 seeds nothing; Z2 decided 2026-11-24 (open periods, statutory KES book).
+- [ADR-0032: Stock valuation and reservations](decisions/adr-0032-stock-valuation-and-reservations.md) — proposed: weighted-average stock ledger with layers, applications, bins, reservations, serial/batch identity and integrity log; migration 21 seeds nothing; Z2 decided 2026-11-24 (open periods, statutory KES book).
 - [ADR-0033: Secrets and retention](decisions/adr-0033-secrets-and-retention.md) — proposed: references-not-values, owner-held Workspace key, Z4 schedule baked in; migration 22 seeds nothing.
 - [ADR-0035: Integration surface](decisions/adr-0035-integration-surface.md) — proposed: verified provider inbox, content-addressed attachments on B9 Image storage, scoped search, comments, import/export; migration 25 seeds nothing.
+- [ADR-0036: View scope](decisions/adr-0036-view-scope.md) — proposed: a Workspace names one Record Type to switch the Desk by; the server filters lists, counts, aggregates, pickers, saved lists and search over Link paths of at most 3 links; migration 26.
+- [ADR-0037: Rollup fields, live fields and Record actions](decisions/adr-0037-rollups-live-fields-record-actions.md) — proposed: kernel-kept totals over submitted linked Records with a cap, formulas worked out at read time, and a Record action that creates a linked Record; `athena sample update`.
+- [ADR-0038: Record hover card](decisions/adr-0038-record-hover-card.md) — proposed: `GetRecordSummary` and a card on every linked value.
+- [ADR-0040: Scope chip](decisions/adr-0040-scope-chip.md) — proposed: the scope control moves to a labelled header chip (amends ADR-0036 and ADR-0039).
+- [ADR-0041: Live change notices](decisions/adr-0041-realtime-change-notices.md) — proposed: a stream of change notices from the Audit Log so open pages update without a reload.
+- [ADR-0042: The Athena home in the repository root and layered configuration](decisions/adr-0042-project-root-and-configuration.md) — proposed: `athena` commands that find the home and Workspace from the repository root.
+- [ADR-0043: Low-glare palette and squircle geometry](decisions/adr-0043-low-glare-palette-and-squircle-geometry.md) — proposed: one alabaster light palette, a single superellipse corner family with hairlines, and no shadows except on floating layers.
+- [ADR-0044: Bench layout, a login per Workspace and the init wizard](decisions/adr-0044-bench-layout-workspace-login-and-wizard.md) — proposed: `athena init` walks through setup, creates a bench folder, a database login limited to one Workspace and a separate administrator password (amends ADR-0018 only once the sponsor confirms), with optional local host names.
+- [ADR-0039: Record hub](decisions/adr-0039-record-hub.md) — proposed: the scope Record's page with a secondary sidebar and related lists in one place.
 - [ADR template](decisions/adr-template.md) — format for recording a consequential architecture decision.
-- [Project README](../README.md) — setup, run, build, and repository layout.
+- [Project README](../README.md) — what Athena is, status, quick start, make targets and repository layout.
 
 ## Documentation rules
 

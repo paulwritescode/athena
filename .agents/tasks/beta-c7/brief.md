@@ -16,7 +16,8 @@ Slices, each merging on its own (report after each with say master "C7 SLICE n: 
 6. 11.6: Property 23 (availability) in stock_test.go.
 7. 11.7: `internal/stock/check.go` (new): per-control-account stock-to-GL comparison + Integrity Log entries.
 8. 11.8: Property 22 (stock value equals GL) in stock_test.go.
-9. 11.9: `proto/athena/v1/stock.proto` (new service — yours alone); `make generate` twice with no diff; `internal/server/stock.go` (new) + `gate.go` (append entries at the end of the list); `cmd/athena/stock.go` (new); Desk `web/src/pages/StockCheckPage.vue` (new) + RecordsPage.vue touch. GATE: do NOT touch RecordsPage.vue until master says GO (C1 6.10 owns it now; F1/F2 queue after).
+9. 11.9 BACKEND (Stylus split ruling 2026-11-25; RecordsPage moved to 9b): `proto/athena/v1/stock.proto` (new service — yours alone); `make generate` twice with no diff; `internal/server/stock.go` (new) + `gate.go` (append entries at the end of the list); `cmd/athena/stock.go` (new); Desk `web/src/pages/StockCheckPage.vue` (new). NO RecordsPage.vue in this slice.
+9b. RecordsPage stock-columns touch (balance/available column choice per design G11.9) + re-gate. START GATE: master-ordered start only, AFTER F4 slice 2 merges (F4s2 owns RecordsPage until then).
 10. 11.10+11.11: docs (`docs/architecture/overview.md`, README, decision log) + checkpoint (generate, test, typecheck, build, browser pass of the stock check in both themes).
 11. Lifecycle wiring (Stylus-added 2026-11-24: the slice-2 seam is dead code until wired): stock Plan/Apply runs inside the SAME submit/cancel transaction as posting — one transaction, Operation_ID replay, cancel mirrors movements as flagged reversals, negative stock refused per Z3 before anything commits. Tests for submit, cancel, replay and refusal rollback. Do this slice AFTER slice 2 merges (it calls the merged seam).
 

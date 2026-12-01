@@ -13,6 +13,8 @@ import (
 	"testing"
 	"time"
 
+	"athena-erp/internal/workspace"
+
 	"github.com/go-sql-driver/mysql"
 	"github.com/google/uuid"
 )
@@ -20,6 +22,45 @@ import (
 // EnvURL names the variable holding a MariaDB DSN whose user may create and
 // drop databases named test_athena_*. The database name in the DSN is ignored.
 const EnvURL = "ATHENA_TEST_DATABASE_URL"
+
+// EnvUseHome is the opt-in for the home fallback: set it to 1 and the tests
+// use the server login of the developer's Athena home when EnvURL is empty.
+// Without either variable the MariaDB tests skip, so a plain `go test` never
+// creates or drops databases on the live server with the live login.
+const EnvUseHome = "ATHENA_TEST_USE_HOME"
+
+// dsn is the throwaway-database login. It lives in this variable and not in
+// the process environment, so test children (lock helpers, spawned binaries)
+// never inherit it.
+var dsn string
+
+// init resolves dsn from EnvURL, or from the server login of the Athena home
+// when EnvUseHome is 1, and removes EnvURL from the environment. It runs
+// before any test can change HOME, sets nothing when no home exists and
+// never prints the value.
+func init() {
+	if v := os.Getenv(EnvURL); v != "" {
+		dsn = v
+		os.Unsetenv(EnvURL)
+		return
+	}
+	if os.Getenv(EnvUseHome) != "1" {
+		return
+	}
+	url, ok := workspace.TestServerURL()
+	if !ok {
+		return
+	}
+	// The server login has no driver options; tests read timestamps as times.
+	if cfg, err := mysql.ParseDSN(url); err == nil {
+		cfg.ParseTime = true
+		url = cfg.FormatDSN()
+	}
+	dsn = url
+}
+
+// skipMessage is what a skipped MariaDB test says.
+const skipMessage = EnvURL + " is not set (or " + EnvUseHome + "=1 with an Athena home); skipping the MariaDB test"
 
 // namePrefix starts every throwaway database name. MariaDB's default install
 // grants all users CREATE and DROP on databases named test_*, so the prefix
@@ -79,9 +120,8 @@ func NewScoped(t testing.TB) (*sql.DB, func()) {
 // registers the cleanup.
 func create(t testing.TB) (db *sql.DB, cfg *mysql.Config, adminDB *sql.DB, name string) {
 	t.Helper()
-	dsn := os.Getenv(EnvURL)
 	if dsn == "" {
-		t.Skipf("%s is not set; skipping the MariaDB test", EnvURL)
+		t.Skip(skipMessage)
 	}
 	db, cfg, adminDB, name, err := createDatabase(dsn)
 	if err != nil {
@@ -194,7 +234,6 @@ func SweepStale(maxAge time.Duration) ([]string, error) {
 // the drop behavior with extreme ages without touching databases they did
 // not stage (a browser pass may run beside the suite).
 func sweepUnder(maxAge time.Duration, prefix string) ([]string, error) {
-	dsn := os.Getenv(EnvURL)
 	if dsn == "" {
 		return nil, nil
 	}
@@ -366,7 +405,6 @@ type seedTable struct {
 // when EnvURL is unset, so TestMain can still run the package's pure tests
 // while database fixtures skip.
 func OpenShared() (*Shared, error) {
-	dsn := os.Getenv(EnvURL)
 	if dsn == "" {
 		return nil, nil
 	}

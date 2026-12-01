@@ -3,6 +3,7 @@
 // Settings, Rules, History) and the full editing behaviour moved unchanged
 // from the old inline form.
 <script setup lang="ts">
+import LabelPicker from '@/components/record-types/LabelPicker.vue'
 import { computed, nextTick, onMounted, ref, type ComponentPublicInstance } from 'vue'
 import { useMediaQuery } from '@vueuse/core'
 import { ConnectError } from '@connectrpc/connect'
@@ -132,6 +133,11 @@ function setNamingSeries(value: string) {
 function setFlag(key: 'gap_free' | 'allow_manual_name' | 'tree' | 'effective_dated', value: boolean) {
   if (value) props.currentRecordType[key] = true
   else delete props.currentRecordType[key]
+}
+function setGroupLabel(value: string) {
+  const label = value.trim()
+  if (label) props.currentRecordType.group_label = label
+  else delete props.currentRecordType.group_label
 }
 function setLabelField(value: string) {
   if (value) props.currentRecordType.label_field = value
@@ -270,6 +276,7 @@ const kindBadge = computed(() => kinds.find((item) => item.value === props.curre
             <label v-if="currentRecordType.kind === 'document' && currentRecordType.submittable" :class="{ 'is-invalid': namingProblem }">Naming series<Input :model-value="currentRecordType.naming_series ?? ''" placeholder="INV-{yyyy}-{#####}" aria-label="Naming series" :aria-invalid="namingProblem ? 'true' : undefined" @update:model-value="setNamingSeries(String($event))" /><small>{{ namingProblem || 'Numbers each document when it is submitted. Tokens: {yyyy}, {yy}, {mm} and one counter such as {#####}. Empty keeps the Record ID as the name.' }}</small></label>
             <label v-if="currentRecordType.kind === 'document' && currentRecordType.submittable && currentRecordType.naming_series" class="switch-label"><span class="switch-line"><Checkbox :model-value="currentRecordType.gap_free ?? false" aria-label="Gap-free numbering" @update:model-value="setFlag('gap_free', $event === true)" />Gap-free numbering</span><small>A submit that fails returns its number, so the series has no gaps. Submits take turns. Without it numbers can skip.</small></label>
             <label v-if="currentRecordType.kind === 'document' && currentRecordType.submittable" class="switch-label"><span class="switch-line"><Checkbox :model-value="currentRecordType.allow_manual_name ?? false" aria-label="Allow manual names" @update:model-value="setFlag('allow_manual_name', $event === true)" />Allow manual names</span><small>A new document can take a name typed by hand, for example when moving old documents in. It must be unused and is logged.</small></label>
+            <LabelPicker :model-value="currentRecordType.group_label ?? ''" :record-types="recordTypes" @update:model-value="setGroupLabel" />
             <label>Label field<select :value="currentRecordType.label_field ?? ''" aria-label="Label field" @change="setLabelField(($event.target as HTMLSelectElement).value)"><option value="">Automatic</option><option v-for="field in labelFieldChoices" :key="field.name" :value="field.name">{{ field.label }}</option></select><small>The field that labels a Record when it is chosen from a list. Automatic uses the record name, then the first required text field.</small></label>
             <label v-if="currentRecordType.kind === 'child'">Belongs to<select v-model="currentRecordType.parent_record_type" disabled aria-label="Parent Record Type"><option :value="undefined" disabled>Select a saved Record Type</option><option v-for="item in parentChoices" :key="item.name" :value="item.name">{{ item.label }}</option></select><small>Fixed after the first save.</small></label>
           </div>
@@ -287,7 +294,7 @@ const kindBadge = computed(() => kinds.find((item) => item.value === props.curre
           </div>
           <p v-else-if="attachedRules.length === 0" class="text-muted-foreground text-sm">No Rules use this Record Type yet.</p>
           <ul v-else class="space-y-2">
-            <li v-for="rule in attachedRules" :key="rule.definition?.key" class="flex flex-wrap items-center gap-2 rounded-lg border p-3">
+            <li v-for="rule in attachedRules" :key="rule.definition?.key" class="flex flex-wrap items-center gap-2 rounded-control border p-3">
               <component :is="recordTypeIcon" class="text-muted-foreground size-4" aria-hidden="true" />
               <span class="font-medium">{{ rule.definition?.label || rule.definition?.key }}</span>
               <Badge variant="secondary">{{ ruleTypeLabel(rule.definition?.ruleType ?? '') }}</Badge>

@@ -1,0 +1,25 @@
+{
+  "id": "FEAT-003",
+  "type": "feat",
+  "description": "Optional local host names (sponsor note 2). Depends on FEAT-002. Hosts decisions in plan.md.",
+  "status": "completed",
+  "steps": [
+    "New internal/hosts: pure functions to parse, add, remove and list a block marked '# BEGIN athena <slug>' / '# END athena <slug>' in a hosts file string; idempotent; refuses a name already mapped outside the block; label rule ^[a-z][a-z0-9-]{0,62}$ (slug underscores become dashes); copy backup into <home>/backups before a write.",
+    "New cmd/athena/hosts.go: athena hosts add|remove|list [slug]; default is the .localhost name which writes nothing but athena.yaml server.host; a bare name writes the hosts file only after typed confirmation, directly when writable, else through 'sudo tee' with the new content on stdin (sudo asks its own password); Windows prints the manual steps; no DNS resolver is touched; no .local names.",
+    "Wizard step in init.go and athena new for host name and port (server.addr stays 127.0.0.1:<port>); print the URL at the end and in athena status.",
+    "athena drop removes the hosts block (confirmed) and says so.",
+    "Add a server test that sign-in works with Host honeygyde.localhost:3000 (cookie set, CSRF and origin accepted); no server code change unless the test fails.",
+    "Tests on temp files only, never /etc/hosts."
+  ],
+  "acceptance_criteria": [
+    "Block add, repeat add and remove give the expected file contents and are idempotent",
+    "Sign-in test on a custom Host passes",
+    "e2e uses the .localhost name"
+  ],
+  "verification": [
+    "go test ./internal/hosts ./internal/server ./cmd/athena",
+    "ATHENA_TEST_DATABASE_URL=... ./scripts/e2e-install.sh"
+  ],
+  "blocked_reason": null,
+  "findings": "Done. Verification (throwaway mariadbd on 127.0.0.1:3398 from FEAT-002): go vet ./... clean; go test ./internal/hosts ./internal/server ./cmd/athena all pass (3 cmd/athena user/role tests fail only when the test DSN lacks ?parseTime=true, unrelated; they pass with it); scripts/e2e-install.sh 46 passed 1 failed, the failure is the desk page check (no web dist in this worktree, same as FEAT-002). API: internal/hosts (Label, ValidName, NeedsHostsEntry, Add, Remove, List, Blocks, Backup). cmd/athena/hosts.go: athena hosts add|remove|list [slug] [--name]; vars hostsFilePath and sudoTee are test seams; addHostName, removeHostName, setHostAndPort(tio, p, name, port), workspaceURL(p), configuredHost(p). Flags added: init --host-name; new --host-name and --listen-port. The default name <slug-with-dashes>.localhost is always written to athena.yaml server.host for provisioned Workspaces. A bare name needs a terminal (typed confirmation, sudo tee fallback, backup in <home>/backups/hosts-<time>); without one init and new refuse before creating anything. status prints and --json carries url. drop removes the hosts block after a typed confirmation and keeps going with a hand-edit note if that fails. Server sign-in test is internal/server/signin_host_test.go (no server code change needed). e2e-install.sh signs in over honeygyde-style .localhost with curl --resolve. README got the athena hosts row (TestReadmeAgreesWithHelp needs it); guides, CHANGELOG, ADR text remain FEAT-004. Limits: the block marker is keyed by slug only, so two benches with the same slug on one machine share a block name; Windows prints manual steps and writes nothing; no .local names; Safari on .localhost unverified."
+}

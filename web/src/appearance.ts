@@ -29,15 +29,15 @@ export const ACCENT_PRESETS = [
 // the draft accent. Mirrors the [data-accent] blocks in theme.css (the
 // preset test keeps them in step); custom accents arrive as oklch already.
 export const PRESET_ACCENTS: Record<string, string> = {
-  ink: 'oklch(0.21 0.006 285.885)',
+  ink: 'oklch(0.21 0.034 264.665)',
   slate: 'oklch(0.38 0.03 260)',
-  blue: 'oklch(0.45 0.15 260)',
-  sky: 'oklch(0.52 0.11 235)',
-  green: 'oklch(0.47 0.115 155)',
-  amber: 'oklch(0.55 0.1139 80)',
-  orange: 'oklch(0.52 0.1288 55)',
+  blue: 'oklch(0.546 0.245 262.881)',
+  sky: 'oklch(0.5 0.134 242.749)',
+  green: 'oklch(0.527 0.154 150.069)',
+  amber: 'oklch(0.555 0.163 48.998)',
+  orange: 'oklch(0.553 0.195 38.402)',
   brown: 'oklch(0.42 0.07 50)',
-  red: 'oklch(0.42 0.13 22)',
+  red: 'oklch(0.577 0.245 27.325)',
 }
 
 // The match-accent ramp for custom drafts, which scope no data-accent: the
@@ -78,7 +78,7 @@ const RAMP_RATIOS = [1, 0.8, 0.64, 0.5, 0.38]
 // show the draft accent's ramp, so black never poses as a choice and the ink
 // ramp never stands in for another accent. Unparseable accents read as ink.
 export function rampFallbackHex(accent: string, index: number): string {
-  const c = parseColor(accent) ?? { l: 0.21, c: 0.006, h: 285.885 }
+  const c = parseColor(accent) ?? { l: 0.21, c: 0.034, h: 264.665 }
   const p = RAMP_RATIOS[index] ?? 1
   const h = (c.h * Math.PI) / 180
   const l = p * c.l + (1 - p)
@@ -94,6 +94,7 @@ export function rampFallbackHex(accent: string, index: number): string {
 // palettes, or custom colors.
 export const CHART_PALETTES = [
   { value: 'match', label: 'Match accent', blurb: 'A tonal ramp of the accent.' },
+  { value: 'vivid', label: 'Vivid', blurb: 'True blue, green, amber, violet and rose.' },
   { value: 'neutral', label: 'Neutral', blurb: 'Quiet grays for formal reports.' },
   { value: 'earth', label: 'Earth', blurb: 'Warm browns and ochres.' },
   { value: 'ocean', label: 'Ocean', blurb: 'Blues and teals.' },
@@ -101,8 +102,8 @@ export const CHART_PALETTES = [
   { value: 'custom', label: 'Custom', blurb: 'Pick each chart color.' },
 ]
 
-const LIGHT_TEXT = 'oklch(0.985 0 0)'
-const DARK_TEXT = 'oklch(0.21 0.006 285.885)'
+const LIGHT_TEXT = 'oklch(0.985 0.002 247.839)'
+const DARK_TEXT = 'oklch(0.16 0 0)'
 const STYLE_ID = 'athena-appearance'
 const CACHE_KEY = 'athena-appearance'
 
@@ -214,7 +215,7 @@ function luminance(c: Lab): number {
 }
 
 const LIGHT_TEXT_LAB: Lab = { l: 0.985, c: 0, h: 0 }
-const DARK_TEXT_LAB: Lab = { l: 0.21, c: 0.006, h: 285.885 }
+const DARK_TEXT_LAB: Lab = { l: 0.16, c: 0, h: 0 }
 
 function nearest(c: Lab, dark: boolean): Lab {
   const lightLum = luminance(LIGHT_TEXT_LAB)
@@ -303,8 +304,9 @@ export function applyAppearance(choice: AppearanceChoice, palette: ResolvedPalet
       document.head.appendChild(el)
     }
   }
-  if (choice.chartPalette !== 'custom' && choice.chartPalette !== 'match' && choice.chartPalette !== '') {
-    root.dataset.charts = choice.chartPalette
+  if (choice.chartPalette !== 'custom' && choice.chartPalette !== 'match') {
+    // An unset palette is the default, Match accent.
+    root.dataset.charts = choice.chartPalette || 'match'
   }
 }
 

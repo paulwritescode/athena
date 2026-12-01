@@ -1,0 +1,13 @@
+{{define "content"}}
+<h1>{{.View.EventName}}</h1>
+<p>{{.View.EventDate}}{{if .View.VenueName}}, {{.View.VenueName}}{{end}}.</p>
+{{if .ShowsPlan}}
+<h2>Schedule</h2>
+{{if .Schedule}}<dl>
+{{range .Schedule}}<dt>{{.Time}} · {{.Title}}</dt><dd>{{if .Location}}{{.Location}}{{end}}{{if and .Location .Details}}. {{end}}{{.Details}}</dd>
+{{end}}</dl>{{else}}<p>The schedule is not ready yet.</p>{{end}}
+{{else}}
+<p class="notice">The schedule is shared with guests who have said yes.</p>
+{{end}}
+<p><a href="{{.FormURL}}">Change your answer</a></p>
+{{end}}

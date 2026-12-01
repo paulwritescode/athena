@@ -61,7 +61,7 @@ func startWorkers(ctx context.Context, db *sql.DB, opts WorkerOptions) {
 	go func() {
 		ticker := time.NewTicker(poll)
 		defer ticker.Stop()
-		lastPurge := time.Time{}
+		lastPurge, lastSweep := time.Time{}, time.Time{}
 		for {
 			select {
 			case <-ctx.Done():
@@ -75,10 +75,18 @@ func startWorkers(ctx context.Context, db *sql.DB, opts WorkerOptions) {
 					lastPurge = now
 					ensurePurge(ctx, db)
 				}
+				if _, ok := opts.JobHandlers[jobs.KindSweepUploads]; ok && now.Sub(lastSweep) >= sweepEvery {
+					lastSweep = now
+					ensureSweep(ctx, db)
+				}
 			}
 		}
 	}()
 }
+
+// sweepEvery spaces the abandoned-upload sweeps; staged uploads wait a
+// day before they count as abandoned, so a few runs a day are plenty.
+const sweepEvery = 6 * time.Hour
 
 // maxDrainPerTick caps one tick's work so a deep backlog cannot starve
 // the next tick's purge check.
@@ -116,6 +124,14 @@ func ensurePurge(ctx context.Context, db *sql.DB) {
 		log.Printf("workers: enqueue purge: %v", err)
 	} else if enqueued {
 		log.Print("workers: enqueued the expired purge")
+	}
+}
+
+// ensureSweep enqueues the abandoned-upload sweep unless one is already
+// queued or leased. The sweep is idempotent.
+func ensureSweep(ctx context.Context, db *sql.DB) {
+	if _, err := jobs.EnqueueIfAbsent(ctx, db, jobs.EnqueueOptions{Kind: jobs.KindSweepUploads}); err != nil {
+		log.Printf("workers: enqueue upload sweep: %v", err)
 	}
 }
 

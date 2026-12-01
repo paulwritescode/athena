@@ -1,0 +1,211 @@
+syntax = "proto3";
+
+package athena.v1;
+
+option go_package = "athena-erp/gen/athena/v1;athenav1";
+
+// StockService reads and runs the kernel's stock ledger (ADR-0032,
+// Proposed): bin balances, ledger rows, reservations, rebuilds and the
+// stock-to-GL check. Reading needs the stock:read system permission;
+// reserving, releasing, rebuilding and running the check need
+// stock:write.
+service StockService {
+  // ListBins lists bin balances, optionally filtered to one grain.
+  rpc ListBins(ListBinsRequest) returns (ListBinsResponse);
+  // ListStockRows lists stock ledger rows by item, location and dates.
+  rpc ListStockRows(ListStockRowsRequest) returns (ListStockRowsResponse);
+  // Reserve takes a hold that a later release or issue consumes.
+  rpc Reserve(ReserveRequest) returns (ReserveResponse);
+  // ReleaseReservation frees part or all of a hold; an empty quantity
+  // frees the whole hold.
+  rpc ReleaseReservation(ReleaseReservationRequest) returns (ReleaseReservationResponse);
+  // RebuildBins recomputes every bin of a company and book, resuming
+  // from its watermark when a run was interrupted.
+  rpc RebuildBins(RebuildBinsRequest) returns (RebuildBinsResponse);
+  // RunStockCheck compares stock value to its GL control accounts at a
+  // cutoff and logs every break with its owner.
+  rpc RunStockCheck(RunStockCheckRequest) returns (RunStockCheckResponse);
+  // ListIntegrityLog lists stock-to-GL check rows, newest first.
+  rpc ListIntegrityLog(ListIntegrityLogRequest) returns (ListIntegrityLogResponse);
+}
+
+// StockBin is one bin balance: on-hand, held and available base units
+// with the on-hand value.
+message StockBin {
+  string company = 1;
+  string book = 2;
+  string owner = 3;
+  string item_type = 4;
+  string item_id = 5;
+  string location = 6;
+  string lot_no = 7;
+  string serial_no = 8;
+  string base_uom = 9;
+  string on_hand = 10;
+  string reserved = 11;
+  string available = 12;
+  string value_on_hand = 13;
+  string base_currency = 14;
+}
+
+message ListBinsRequest {
+  string company = 1;
+  string book = 2;
+  string owner = 3;
+  string item_id = 4;
+  string location = 5;
+  string lot_no = 6;
+  string serial_no = 7;
+  int32 page_size = 8;
+  // Opaque token from the previous page.
+  string page_token = 9;
+  // Several items at once (up to 500); combines with item_id.
+  repeated string item_ids = 10;
+}
+
+message ListBinsResponse {
+  repeated StockBin bins = 1;
+  string next_page_token = 2;
+}
+
+// StockRow is one stock ledger movement with signed base units and value.
+message StockRow {
+  string id = 1;
+  string company = 2;
+  string book = 3;
+  string owner = 4;
+  string item_type = 5;
+  string item_id = 6;
+  string control_account = 7;
+  string location = 8;
+  string lot_no = 9;
+  string serial_no = 10;
+  string base_uom = 11;
+  string qty_base = 12;
+  string value_base = 13;
+  string base_currency = 14;
+  string movement_date = 15;
+  string posting_date = 16;
+  map<string, string> dimensions = 17;
+  string voucher_type = 18;
+  string voucher_id = 19;
+  int64 voucher_revision = 20;
+  int32 source_line_no = 21;
+  string event = 22;
+  string posting_group_id = 23;
+  bool is_reversal = 24;
+  string reversed_row_id = 25;
+}
+
+message ListStockRowsRequest {
+  string company = 1;
+  string book = 2;
+  string item_id = 3;
+  string location = 4;
+  // Posting-date range, YYYY-MM-DD. Empty means unbounded.
+  string from_date = 5;
+  string to_date = 6;
+  int32 page_size = 7;
+  // Opaque token from the previous page.
+  string page_token = 8;
+}
+
+message ListStockRowsResponse {
+  repeated StockRow rows = 1;
+  string next_page_token = 2;
+}
+
+message ReserveRequest {
+  string company = 1;
+  string book = 2;
+  string owner = 3;
+  string item_type = 4;
+  string item_id = 5;
+  string location = 6;
+  string lot_no = 7;
+  string serial_no = 8;
+  // Entered quantity in any unit of its family.
+  string quantity = 9;
+  string uom = 10;
+  string holder_type = 11;
+  string holder_id = 12;
+  // Empty, or YYYY-MM-DD HH:MM:SS.
+  string expires_at = 13;
+}
+
+message ReserveResponse {
+  string reservation_id = 1;
+  string available = 2;
+}
+
+message ReleaseReservationRequest {
+  string reservation_id = 1;
+  // The quantity to free; empty frees the whole hold.
+  string quantity = 2;
+}
+
+message ReleaseReservationResponse {
+  string available = 1;
+}
+
+message RebuildBinsRequest {
+  string company = 1;
+  string book = 2;
+}
+
+message RebuildBinsResponse {
+  int32 bins = 1;
+}
+
+// AccountCheck compares one control account: expected is the GL control
+// balance, observed the stock ledger value.
+message AccountCheck {
+  string control_account = 1;
+  string expected = 2;
+  string observed = 3;
+  string difference = 4;
+  bool match = 5;
+  string log_id = 6;
+}
+
+message RunStockCheckRequest {
+  string company = 1;
+  string book = 2;
+  string cutoff = 3;
+  // The owner recorded on any break written; empty names the caller.
+  string owner = 4;
+}
+
+message RunStockCheckResponse {
+  bool matched = 1;
+  repeated AccountCheck accounts = 2;
+}
+
+// IntegrityLogRow is one stock-to-GL check break.
+message IntegrityLogRow {
+  string id = 1;
+  string check_name = 2;
+  string control_account = 3;
+  string cutoff_date = 4;
+  string expected = 5;
+  string observed = 6;
+  string base_currency = 7;
+  string owner = 8;
+  string status = 9;
+  string detail = 10;
+  string created_at = 11;
+}
+
+message ListIntegrityLogRequest {
+  string company = 1;
+  string book = 2;
+  string status = 3;
+  int32 page_size = 4;
+  // Opaque token from the previous page.
+  string page_token = 5;
+}
+
+message ListIntegrityLogResponse {
+  repeated IntegrityLogRow rows = 1;
+  string next_page_token = 2;
+}

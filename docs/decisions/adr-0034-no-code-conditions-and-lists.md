@@ -48,6 +48,7 @@ spec are in `.agents/tasks/beta-f4/design.md` (draft).
   honest "Queued" label until a provider lands). The audience exclusion
   is a saved condition on the send (confirm-sheet counts, envelope
   records the query); F5 owns the sample rule, no domain seeding here.
+- Amendment (client-scope-payments, Proposed): migration 27 adds `show_on_home` to `athena_lists`. A list marked so shows on the Home page as a count tile that opens the list. It changes no permission: the count runs through `ListRecords` with the caller's Grants and scope.
 - Permissions: lists follow type read Grants; editing lists needs
   `build`; queueing needs read plus the new `lists:send` system
   permission (declared in `procedurePolicies` and the Roles UI).
@@ -57,7 +58,11 @@ spec are in `.agents/tasks/beta-f4/design.md` (draft).
   name/logo, list title, applied filter and render time; headers and
   page breaks are hand-rolled (gopdf has no auto-layout). Stylus cleared
   gopdf and `go.mod` carries it. Slice 1
-  is literals-only; field compare plus one Link hop follows before F5.
+  is literals-only. Slice 4 (2026-11-29) adds same-record field compare
+  everywhere and Link hops of at most two links in Rules only: the
+  engine loads each linked record once per run within the Starlark
+  read limit, and a missing or dangling link reads null. Lists and
+  queue audiences refuse hop trees at save because they have no join.
 - Dependency diligence (2026-11-24, in-branch): maroto v2.4.4 (MIT,
   Oct 2026) was evaluated first and REJECTED on size — +14.9 MB
   (+10.4 MB stripped) over the ~5 MB budget, measured against a
@@ -87,3 +92,5 @@ Implementation finds a canonical-subset gap that breaks round-trip, or a
 delivery provider arrives (queue → send semantics, address resolution,
 consent receipts). (The PDF-library trigger fired 2026-11-24: Stylus
 rejected maroto on size and cleared gopdf v0.38.6, now wired.)
+
+- **Amendment (ADR-0037, Proposed):** a before, after, on-or-before or on-or-after date condition may take the value `today`; it compiles to `today()` and parses back, so a saved list can ask for what is overdue. The Desk date input should show it as "Today".

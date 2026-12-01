@@ -138,7 +138,7 @@ var Presets = []string{"ink", "slate", "blue", "sky", "green", "amber", "orange"
 // ChartPalettes is the one shared chart list: a tonal ramp of the accent,
 // four named palettes, or custom colors. The Desk mirrors it in
 // web/src/appearance.ts; the tokens live once in web/src/theme.css.
-var ChartPalettes = []string{"match", "neutral", "earth", "ocean", "forest", "custom"}
+var ChartPalettes = []string{"match", "vivid", "neutral", "earth", "ocean", "forest", "custom"}
 
 func in(list []string, name string) bool {
 	for _, n := range list {

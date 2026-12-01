@@ -25,6 +25,9 @@ func filterPredicate(ctx context.Context, q querier, d recordTypeDefinition, sou
 	if program.Result != expr.Bool {
 		return expr.SQL{}, invalid("filter must return true or false")
 	}
+	if err := refuseLiveFilter(d, program.Deps); err != nil {
+		return expr.SQL{}, err
+	}
 	predicate, err := program.Translate(dialect, environment.columns, today())
 	if err != nil {
 		return expr.SQL{}, invalid("filter: " + err.Error())

@@ -857,3 +857,11 @@
 - TICK 03:43: main 2d9b2cc. TSs5 tip gate RUNNING slot 0 (merge24, started 03:35) — merge on green, then close w-ts + spawn w-f2/F5. C5s7 ruling forwarded (settle-from-doc + prefill + toolbar entry, visible split, glossary); w-c1 building. 3 reviewers verifying. Review-passed not on main: TSs5 (gate running). Next: TSs5 merge + L7/L4 swap.
 - 03:46 w-fu slice 4 started (branch empty on 9089f8d; design set). Ruled: Link paths up to 2 hops (example governs); one-line tighten if Stylus insists. Noting to Stylus next tick.
 - 03:46 TSs5 MERGED: gate green exit 0 clean, 561s (22 Go ok, 735 web). Rebased 4 picks onto post-F4 main (clean, disjoint, build+vet green); FF 5ef34c8+pushed. Docs 0897792+pushed. No restart (test+Makefile), healthz ok. CLOSED merge24 tree. SWAP per Stylus: CLOSED w-ts pane (t6c, branch kept for slice 6); w-f2 (t80) spawned in fresh athena-erp-f5 tree for F5 slice 1 (whole brief incl. Stylus additions). w-c1 slice-7 design set per ruling (party picker deviation + can-write-ledger one-liner noted, no ruling needed).
+- 03:55 w-c7 9b committed 945a75f (stock columns, tight hunks honored); web green (738); gating.
+- 03:50 w-f2 F5s1 started (brief+design+ADRs read; plan: protojson defs + applier over OpenKernel handlers + --sample flag + Kenya masters).
+- 03:51 Ruled F5 lifetime gap: (b)-minimal (exported Go setter, no proto, applier-only, tested); (a) would violate binding Stylus addition. Noting to Stylus next tick.
+- TICK 03:54: main 1064552. C10s3 REVIEW PASS (migration 25 + Property 26, affected green) — staged ec4289a in merge25 (pick clean, markers clean), tip gate queued. CLOSED r-c10s3 pane (-r tree self-removes). w-f2 (b)-minimal ACKed (CAS setter, no proto/revision bump). r-c5s9/r-c7s9 verifying. Review-passed not on main: C10s3 (gate queued). Next: C10s3 merge.
+- 03:56 Stylus rulings: F4 ≤2 hops KEPT (confirmed); F5 setter accepted with revision+journal required (or block-in-SaveRecordType if struct carries it) + functional internal naming. Forwarded to w-f2/w-fu.
+- 03:57 w-f2 setter reworked per ruling (SaveRecordTypeWithLifetime, journaled, internal-only); writing sample files.
+- 03:58 w-c1 slice 7 panel implemented (typecheck + narrow green); writing browser harness, then queues.
+- 14:17 MERGED C10 (feat/c10-integrations 6f1e04b → main 370bece) review APPROVED, full gate green

@@ -1,0 +1,25 @@
+{
+  "key": "rental_booking",
+  "label": "Rental booking",
+  "description": "One booking of a rental item for an event.",
+  "kind": "document",
+  "groupLabel": "Vendors and rentals",
+  "class": "non_posting",
+  "fields": [
+    {"key": "rental_item", "label": "Rental item", "type": "Link", "required": true, "targetRecordTypeKey": "rental_item"},
+    {"key": "event", "label": "Event", "type": "Link", "required": true, "targetRecordTypeKey": "event"},
+    {"key": "quantity", "label": "Quantity", "type": "Number", "required": true, "min": "1"},
+    {"key": "booked_from", "label": "Booked from", "type": "Date", "required": true},
+    {"key": "booked_to", "label": "Booked to", "type": "Date", "required": true},
+    {"key": "total_amount", "label": "Total amount", "type": "Money", "required": true, "currency": "KES", "scale": 2},
+    {
+      "key": "status", "label": "Status", "type": "Enum", "required": true, "defaultValue": "draft",
+      "enumValues": [
+        {"value": "draft", "label": "Draft"},
+        {"value": "confirmed", "label": "Confirmed"},
+        {"value": "returned", "label": "Returned"},
+        {"value": "cancelled", "label": "Cancelled"}
+      ]
+    }
+  ]
+}

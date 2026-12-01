@@ -1,0 +1,31 @@
+{
+  "id": "FEAT-001",
+  "type": "feat",
+  "description": "Slices 0 and 1: ADR-0042 (Proposed) with decision-log and docs/README entries, then discovery of the home (--home, ATHENA_HOME, walk-up incl. workspaces/, user-level ~/athena fallback) and Workspace choice (flag, folder, ATHENA_WORKSPACE, .current, only one), global --home and -w flags, athena use, list, status, ReadActive in lock.go, isolateHome test helper. Plan items 1 and 2. Independent of nothing; must come first.",
+  "status": "completed",
+  "steps": [
+    "Read /Users/iampaulking/projects/duchess/athena-erp/.agents/tasks/cli-redesign/plan.md (hard constraints, decisions, the matching Ordered plan items and the Digest) FIRST; it decides every design choice. Then:",
+    "Plan item 1: write docs/decisions/adr-0042-project-root-and-configuration.md from adr-template.md, add rows to docs/decisions/decision-log.md and docs/README.md; run go test ./internal/server -run Terms; commit 'docs(adr): propose ADR-0042 for the Athena home and configuration'.",
+    "Record the baseline: GOOS=windows go build ./internal/workspace/ 2>&1 into this FEAT's findings.",
+    "Plan item 2: add internal/workspace/locate.go (Locate, ChooseWorkspace, ErrNoHome, ListWorkspaces, ReadCurrent, WriteCurrent, MarkCurrentIfFirst), make FindHome a wrapper, add ReadActive to lock.go, add cmd/athena/target.go (global flag pre-extraction, stderr choice line, resolveWorkspace and newCommand use the new functions) and cmd/athena/use.go (use, list, status with --json) registered in allCommands with usage and examples.",
+    "Read store.Status and server.MigrationStatus before writing status; decide default versus --check-db as the plan says.",
+    "Add isolateHome(t) to cmd/athena/shared_test.go and apply it to every test that sets ATHENA_DATABASE_URL.",
+    "Write internal/workspace/locate_test.go and cmd/athena/use_test.go as listed in the plan; update AGENTS.md runtime-shape bullet and README quick start for use/list/status/--home/-w; commit 'feat(cli): find the home and Workspace from the repository root'."
+  ],
+  "acceptance_criteria": [
+    "Locate honours --home, ATHENA_HOME, walk-up (athena-home.yaml and workspaces/athena-home.yaml), then ~/athena only when it holds athena-home.yaml, covered by table-driven tests",
+    "Workspace choice order flag, folder, ATHENA_WORKSPACE, .current, only-one, list error is tested including the env-versus-folder note",
+    "status, list and use never print a DSN or password and status names why home and Workspace were chosen",
+    "athena run --workspace and every existing command still work from inside a home; read-only commands never rename legacy files",
+    "TestReadmeAgreesWithHelp, help and completion tests pass"
+  ],
+  "verification": [
+    "cd /Users/iampaulking/projects/duchess/athena-erp/.worktrees/cli-redesign && go vet ./... && go build ./...",
+    "go test ./internal/workspace ./cmd/athena",
+    "go test ./internal/server -run Terms",
+    "GOOS=windows go build ./internal/workspace/ 2>&1 (errors only in lock.go)",
+    "ATHENA_HOME=<throwaway home> go run ./cmd/athena status (read-only)"
+  ],
+  "blocked_reason": null,
+  "findings": "Commits: 8a15d6f docs(adr) ADR-0042; 6a651e9 feat(cli) find the home and Workspace.\nGOOS=windows baseline: `GOOS=windows go build ./internal/workspace/` and `./cmd/athena` fail only in internal/workspace/lock.go (syscall.Flock, LOCK_EX, LOCK_NB, LOCK_UN) before; after, same file only, plus LOCK_SH from the new ReadActive. No other file errors (the build stops at the workspace package, so doctor.go Statfs is not reached).\nVerified: go vet, go build, go test ./internal/workspace ./cmd/athena ok. MariaDB tests SKIPPED (ATHENA_TEST_DATABASE_URL unset; I did not read any env file). Terms test is TestOldVocabularyIsGoneOutsideLegacyFiles (-run Terms matches nothing; use -run OldVocabulary), ok. Read-only status/list with a throwaway ATHENA_HOME ok; status also showed the live Gravitus server through ReadActive.\nFor later steps:\n- workspace API: Locate, ChooseWorkspace, ListWorkspaces, ReadCurrent, WriteCurrent, MarkCurrentIfFirst, ResolveInHome(home,cwd,slug), ReadActive, ErrNoHome, Rule* constants. FindHome is now the Locate walk-up only (it also finds workspaces/).\n- cmd/athena/target.go: globalHome, extractGlobalFlags (--home, -w; init receives --home as its directory), locateHome(readOnly), chooseWorkspace, announceChoice (stderr line), locateWorkspace (used by resolveWorkspace), isNoHome (unused so far; for migrationTarget in slice 3). newCommand calls MarkCurrentIfFirst after Create.\n- status checks migrations by default (store.MigrationStatus and server.MigrationStatus only read) with a 3 s timeout; --no-db skips. It reads env via .env.local only; switch it to the layered ServerURL helper in the config slice.\n- cmd/athena TestMain points HOME, USERPROFILE and XDG_CONFIG_HOME at a temp dir for the whole package so the ~/athena fallback cannot match the real home; isolateHome(t) is in shared_test.go and used wherever ATHENA_DATABASE_URL is set.\n- TestReadmeAgreesWithHelp already failed at baseline (README named 4 commands). README now has a Commands table built from the registry; add new commands to it. AGENTS.md runtime bullet and printUsageTo updated.\n- ReadActive takes a brief shared flock; a concurrent Acquire in that instant could report 'already running'.\n- Not done (later slices): docs/guides updates, CHANGELOG, getting-started."
+}

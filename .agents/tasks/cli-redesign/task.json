@@ -1,0 +1,13 @@
+{
+  "task_id": "task-cli-redesign",
+  "task_description": "Athena CLI and configuration redesign: work only with athena commands from the repository root, Frappe-style (home discovery, use/list/status, layered config and athena config, bare migrate, stop, backup/restore/drop, build, make run removed), per .agents/tasks/cli-design/report.md and the sponsor decisions. Full plan: /Users/iampaulking/projects/duchess/athena-erp/.agents/tasks/cli-redesign/plan.md",
+  "status": "pending",
+  "feature_order": [
+    "FEAT-001",
+    "FEAT-002",
+    "FEAT-003",
+    "FEAT-004",
+    "FEAT-005"
+  ],
+  "blocked_reason": null
+}

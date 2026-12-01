@@ -877,3 +877,90 @@ describe('design tokens', () => {
     expect(checkFile(join(root, file), body)).toEqual([])
   })
 })
+
+// Geometry and elevation guard (desk-low-glare). Corners come from the five
+// radius tokens, shadows exist only on floating layers as shadow-popover, and
+// nothing else casts a glow. The scan is a text scan over .vue, .ts and .css
+// (tests excluded; theme.css is exempt as the token source). Bare `rounded`
+// is not checked because it cannot be told from prose.
+const RADIUS_CLASS = /(?<![\w-])rounded(?:-(?:t|r|b|l|s|e|tl|tr|bl|br|ss|se|es|ee))?-([^\s"'`]+)/g
+const RADIUS_CLASS_OK = /^(?:card|control|badge|checkbox|pill|none|\[inherit\])!?$/
+const SHADOW_CLASS = /(?<![\w-])shadow-([^\s"'`]+)/g
+const SHADOW_CLASS_OK = /^(?:popover|none)!?$/
+const BOX_SHADOW = /(?<![\w-])box-shadow\s*:\s*([^;}\n]+)/g
+const BOX_SHADOW_OK = /^(?:none|var\(--shadow-popover\)|var\(--shadow-none\)|inherit|initial|unset)(?:\s*!important)?$/
+const BORDER_RADIUS = /(?<![\w-])border(?:-(?:top|bottom)-(?:left|right)|-(?:start|end)-(?:start|end))?-radius\s*:\s*([^;}\n]+)/g
+const BORDER_RADIUS_OK = /^(?:0|0px|50%|none|inherit|initial|unset|var\(--radius-(?:card|control|badge|checkbox|pill)\))$/
+const RING_SHADOW = /(?<![\w-])(?:[\w\[\]=:*>&()-]+:ring(?:-(?:[0-9]+|inset))?|ring-(?:[0-9]+|inset))(?=[\s"'`]|$)/g
+function geometryFiles(dir: string, out: string[] = []): string[] {
+  for (const entry of readdirSync(dir)) {
+    const path = join(dir, entry)
+    if (statSync(path).isDirectory()) geometryFiles(path, out)
+    else if (/\.(vue|ts|css)$/.test(entry) && !/\.test\.ts$/.test(entry)) out.push(path)
+  }
+  return out
+}
+function checkGeometry(path: string, body: string): string[] {
+  const rel = relative(root, path).split(sep).join('/')
+  const found: string[] = []
+  const text = body.replace(/\/\*[\s\S]*?\*\//g, '').replace(/<!--[\s\S]*?-->/g, '')
+  if (rel !== 'theme.css') {
+    for (const m of text.matchAll(SHADOW_CLASS)) {
+      if (!SHADOW_CLASS_OK.test(m[1])) found.push(`${rel}: shadow class shadow-${m[1]}`)
+    }
+    for (const m of text.matchAll(BOX_SHADOW)) {
+      if (!BOX_SHADOW_OK.test(m[1].trim())) found.push(`${rel}: box-shadow ${m[1].trim()}`)
+    }
+    for (const m of text.matchAll(RING_SHADOW)) found.push(`${rel}: ring utility ${m[0]}`)
+  }
+  for (const m of text.matchAll(RADIUS_CLASS)) {
+    if (!RADIUS_CLASS_OK.test(m[1])) found.push(`${rel}: radius class rounded-${m[1]}`)
+  }
+  if (rel !== 'theme.css') {
+    for (const m of text.matchAll(BORDER_RADIUS)) {
+      const parts = m[1].replace(/!important/, '').trim().split(/[\s/]+/).filter(Boolean)
+      for (const part of parts) {
+        if (!BORDER_RADIUS_OK.test(part)) found.push(`${rel}: border-radius ${part}`)
+      }
+    }
+  }
+  return found
+}
+describe('geometry and elevation guard', () => {
+  it('keeps corners on the radius tokens and shadows on floating layers', () => {
+    const bad: string[] = []
+    for (const path of geometryFiles(root)) bad.push(...checkGeometry(path, readFileSync(path, 'utf8')))
+    expect(bad).toEqual([])
+  })
+  it.each([
+    ['old radius scale class', 'A.vue', `<div class="rounded-xl">`, ['radius class rounded-xl']],
+    ['side radius class', 'A.vue', `<div class="rounded-t-lg">`, ['radius class rounded-lg']],
+    ['arbitrary radius class', 'A.vue', `<div class="rounded-[var(--radius)]">`, ['radius class rounded-[var(--radius)]']],
+    ['rounded-full is replaced by rounded-pill', 'A.vue', `<div class="rounded-full">`, ['radius class rounded-full']],
+    ['variant-prefixed radius', 'A.vue', `<div class="md:rounded-md">`, ['radius class rounded-md']],
+    ['px border-radius', 'a.css', '.x{border-radius:6px}', ['border-radius 6px']],
+    ['old radius variable', 'a.css', '.x{border-radius:var(--radius-md)}', ['border-radius var(--radius-md)']],
+    ['one bad corner in shorthand', 'a.css', '.x{border-radius:var(--radius-card) 4px}', ['border-radius 4px']],
+    ['shadow-lg class', 'A.vue', `<div class="shadow-lg">`, ['shadow class shadow-lg']],
+    ['arbitrary shadow class', 'A.vue', `<div class="hover:shadow-[0_0_0_1px_var(--x)]">`, ['shadow class shadow-[0_0_0_1px_var(--x)]']],
+    ['box-shadow glow', 'a.css', '.x{box-shadow:0 0 0 3px var(--ring)}', ['box-shadow 0 0 0 3px var(--ring)']],
+    ['box-shadow in a vue style block', 'A.vue', `<template><div/></template><style>.x{box-shadow:0 1px 2px var(--y)}</style>`, ['box-shadow 0 1px 2px var(--y)']],
+    ['ring utility', 'A.vue', `<div class="focus-visible:ring-2">`, ['ring utility focus-visible:ring-2']],
+    ['theme.css does not exempt radius classes', 'a.css', '.x{border-radius:6px}', ['border-radius 6px']],
+  ])('fails: %s', (_name, file, body, expected) => {
+    const got = checkGeometry(join(root, file), body).map((v) => v.slice(v.indexOf(': ') + 2))
+    expect(got).toEqual(expected)
+  })
+  it.each([
+    ['radius tokens', 'A.vue', `<div class="rounded-card rounded-control rounded-badge rounded-checkbox rounded-pill rounded-t-card rounded-none rounded-[inherit]">`],
+    ['popover shadow', 'A.vue', `<div class="shadow-popover shadow-none">`],
+    ['css popover shadow', 'a.css', '.x{box-shadow:var(--shadow-popover)}.y{box-shadow:none}'],
+    ['css radius tokens', 'a.css', '.x{border-radius:var(--radius-card)}.y{border-radius:0;border-radius:50%}.z{border-radius:var(--radius-badge) var(--radius-badge) 0 0}'],
+    ['theme.css token definitions', 'theme.css', ':root{--shadow-popover:0 6px 20px rgba(0,0,0,.05);--radius-card:18px}'],
+    ['transition-shadow is not a shadow', 'A.vue', `<div class="transition-[color,box-shadow]">`],
+    ['outline focus ring', 'A.vue', `<div class="focus-visible:outline-2 focus-visible:outline-ring">`],
+    ['comment mentions rounded-xl', 'a.css', '/* was rounded-xl and box-shadow:0 1px red */.x{}'],
+  ])('passes: %s', (_name, file, body) => {
+    expect(checkGeometry(join(root, file), body)).toEqual([])
+  })
+})

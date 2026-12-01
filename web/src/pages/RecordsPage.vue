@@ -4,6 +4,13 @@
 // the same ConnectError the setup block imports: the two blocks compile
 // into one module, so the name cannot repeat.
 import { ConnectError as ConnectFailure } from '@connectrpc/connect'
+import type { ContextFact } from '@/components/records/RecordContext.vue'
+import { fieldTypeIcon as contextTypeIcon, fieldTypeTint as contextTypeTint } from '@/components/records/recordContextIcons'
+import { recordFieldText as contextFieldText } from '@/components/records/recordColumns'
+import type { Record as PlainRecord } from '../gen/athena/v1/records_pb'
+import type { Field as PlainField } from '../types'
+import { Hash as HashIcon } from '@/icons'
+import { formatMoney, formatNumber, formatQuantity } from '@/numberFormat'
 
 /** Plain words for one posting attempt outcome. Unknown outcomes read as a capitalized word, never raw alone. */
 export function postingOutcomeLabel(outcome: string): string {
@@ -62,20 +69,46 @@ export function postingPreviewBlocked(err: unknown): string | null {
   if (reason === null) return null
   return reason ? `The books entry is blocked. ${reason}` : 'The books entry is blocked.'
 }
+// One Properties row: numbers group with a # icon, money shows its currency
+// glyph (the field's, else a Currency field on the record), quantities their unit.
+export function contextFact(field: PlainField, record: PlainRecord, linkLabels: Record<string, string>): ContextFact {
+  const text = contextFieldText(field, record, linkLabels)
+  const base = { label: field.label, icon: contextTypeIcon(field.type), tint: contextTypeTint(field.type), long: field.type === 'Long text' }
+  if (text === '') return { ...base, text }
+  const linked = record.values[field.name]?.kind
+  if (field.type === 'Link' && field.target_record_type && linked?.case === 'stringValue' && linked.value) {
+    return { ...base, text, link: { typeKey: field.target_record_type, id: linked.value } }
+  }
+  if (field.type === 'Number') return { ...base, text: formatNumber(text), icon: HashIcon }
+  if (field.type === 'Money') {
+    const own = record.values['currency']?.kind
+    const currency = field.currency || (own?.case === 'stringValue' ? own.value : '')
+    const money = formatMoney(text, currency)
+    return { ...base, text: money.text, glyph: money.glyph || undefined }
+  }
+  if (field.type === 'Quantity') return { ...base, text: formatQuantity(text, field.uom) }
+  return { ...base, text }
+}
 </script>
 <script setup lang="ts">
-import { computed, nextTick, reactive, ref, watch } from 'vue'
+import ScopeFilterChip from '@/components/shell/ScopeFilterChip.vue'
+import { computed, nextTick, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { create } from '@bufbuild/protobuf'
 import { Code, ConnectError } from '@connectrpc/connect'
-import { ledgerClient, listClient, recordClient } from '../api'
+import { ledgerClient, listClient, recordClient, stockClient } from '../api'
+import { createStockBalances } from '../stockBalances'
 import { keyMatchesRoute } from '../composables/useRecordTypes'
 import { docstates, fieldEditable, isCalculated, validateField, validateImageValue, validateManualName, type ImageFieldValue } from '../fieldRules'
 import { itemSpanClass, planSections, type PlannedSection } from '../forms/layout'
 import { gloss } from '../copy/glossary'
 import { forgetLabels, labelWithState, resolveRecords } from '../lookup'
-import { formatWhen, formatWhenFull } from '../times'
+import { publishLocal, subscribeChanges, type ChangeNotice } from '../changeFeed'
+import { formDiffers, remoteVerdict } from '@/components/records/editProtection'
+import { tidyActivity, type ActivityInput, type ActivityWords } from '@/components/records/activityText'
+import { formatWhen, formatWhenFull, newestFirst, relativeTime } from '../times'
 import { FieldValueSchema, type ActivityEvent, type FieldChange, type FieldState, type Record as RecordMessage, type RecordEvent, type RecordVersion, type FieldValue } from '../gen/athena/v1/records_pb'
-import type { LedgerRow, PostingGroupStatus, PostingLogEntry, PostingPlan, PostingPlanLine } from '../gen/athena/v1/ledger_pb'
+import type { LedgerRow, OpenItem, PostingGroupStatus, PostingLogEntry, PostingPlan, PostingPlanLine } from '../gen/athena/v1/ledger_pb'
+import { allocateDecimal, deriveSettlementSide, formatUnits, isZeroAmount, parseDecimalUnits, settleBlockedMessage, sumAmounts, trimAmount } from '../settle'
 import type { Field, RecordType } from '../types'
 import type { SavedList } from '../gen/athena/v1/lists_pb'
 import { Badge } from '@/components/ui/badge'
@@ -89,9 +122,25 @@ import DetailSheet from '@/components/DetailSheet.vue'
 import PullToRefresh from '@/components/PullToRefresh.vue'
 import ResponsiveDialog from '@/components/ResponsiveDialog.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { buildRecordColumns, combineRecordFilter } from '@/components/records/recordColumns'
+import { buildRecordColumns, combineRecordFilter, humanFields, looksLikeId, pageHasStock, recordFieldText, recordImageValue } from '@/components/records/recordColumns'
+import TableMetrics, { type MetricItem } from '@/components/records/TableMetrics.vue'
+import ChildRecords from '@/components/records/ChildRecords.vue'
+import { enumMetricSources, type MetricSource } from '@/components/records/tableMetrics'
+import { fieldTypeIcon, fieldTypeTint } from '@/components/records/recordContextIcons'
+import { recordTypeIconFor, recordTypeTint } from '@/pages/registry'
+import RecordContext, { type ContextImage, type ContextLine } from '@/components/records/RecordContext.vue'
+import { buildContextChart, type ContextChart } from '@/components/records/contextChart'
+import PaymentFacts from '@/components/records/PaymentFacts.vue'
+import RecordActions from '@/components/records/RecordActions.vue'
+import ContextPanel from '@/components/shell/ContextPanel.vue'
+import { useShownRecord } from '@/composables/useShownRecord'
+import { useContextColumn } from '@/composables/useContextColumn'
+import { useCompanies } from '@/composables/useCompanies'
+import { useSavedLists } from '@/composables/useSavedLists'
 import { loadPageSize, savePageSize } from '@/tablePrefs'
 import WorkspaceImage from '@/components/WorkspaceImage.vue'
 import ArtPlaceholder from '../forms/ArtPlaceholder.vue'
@@ -106,6 +155,14 @@ import TextField from '@/components/fields/TextField.vue'
 import { Marker, MarkerContent, MarkerIcon } from '@/components/ui/marker'
 import { BookOpen, CalendarPlus, CircleAlert, Clock, Fingerprint, Hash, Layers, Pencil, Plus, Trash2, User } from '@/icons'
 import { toast } from 'vue-sonner'
+import { scopePrefill, useViewScope } from '@/composables/useViewScope'
+// A write to this Record Type: forget its remembered labels and recount the quick metrics.
+let metricsStale = false
+function afterWrite(recordTypeKey: string) {
+  forgetLabels(recordTypeKey)
+  metricsStale = true
+  emit('written', recordTypeKey)
+}
 
 // The template reads the shared books-entry words through these aliases.
 const outcomeLabel = postingOutcomeLabel
@@ -115,8 +172,10 @@ const amountText = ledgerAmount
 // URL: '' for the table, 'new' for the create form, or an record ID.
 // recordTypeKey is the key the address names; writes send it, and a record
 // type that does not match it never saves.
-const props = withDefaults(defineProps<{ recordType: RecordType | null; recordTypeKey: string; recordId: string; recordTypes?: RecordType[]; username?: string; canBuild?: boolean; canLedger?: boolean }>(), { username: '', canBuild: false, canLedger: false })
-const emit = defineEmits<{ back: []; 'update:recordId': [id: string] }>()
+const viewScope = useViewScope()
+const props = withDefaults(defineProps<{ recordType: RecordType | null; recordTypeKey: string; recordId: string; recordTypes?: RecordType[]; username?: string; canBuild?: boolean; canLedger?: boolean; canWriteLedger?: boolean; canStock?: boolean; fixedFilter?: string; prefill?: Record<string, string>; newDisabledReason?: string | null }>(), { username: '', canBuild: false, canLedger: false, canWriteLedger: false, canStock: false, fixedFilter: '', prefill: () => ({}), newDisabledReason: null })
+// written: a write to a Record Type landed (the record hub refreshes its figures).
+const emit = defineEmits<{ back: []; 'update:recordId': [id: string]; written: [recordTypeKey: string] }>()
 
 const records = ref<RecordMessage[]>([])
 const loading = ref(false)
@@ -130,7 +189,7 @@ const pageTokens = ref<string[]>([''])
 const tableId = computed(() => props.recordType ? `records:${props.recordType.name}` : '')
 const pageSize = ref(25)
 watch(tableId, (id) => { pageSize.value = id ? loadPageSize(id, props.username) : 25 }, { immediate: true })
-const serverPaging = computed(() => ({ page: page.value, total: null as number | null, hasNext: hasNext.value }))
+const serverPaging = computed(() => ({ page: page.value, total: totalRecords.value, hasNext: hasNext.value }))
 const selectedIds = ref<string[]>([])
 // Revisions seen on loaded pages, for bulk deletes of rows still in view;
 // anything older is fetched before it is deleted.
@@ -165,6 +224,17 @@ const advancedTree = ref<ConditionTree | null>(null)
 const advancedExpr = ref('')
 const advancedError = ref('')
 const savedLists = ref<SavedList[]>([])
+// Rows that can open to show related rows: child Record Types that name this
+// one as their parent, or a tree Record Type's own branches.
+const childTypes = computed<RecordType[]>(() => {
+  const type = props.recordType
+  if (!type) return []
+  const children = (props.recordTypes ?? []).filter((item) => item.kind === 'child' && item.parent_record_type === type.name)
+  return type.tree ? [type, ...children] : children
+})
+const totalRecords = ref<number | null>(null)
+const metricCounts = ref<Record<string, number | null>>({})
+let metricsRequest = 0
 const appliedListId = ref('')
 const recordBuilderFields = computed<BuilderField[]>(() => builderFieldsFor(props.recordType?.fields ?? []))
 const recordBuilderVars = computed<Record<string, TreeField>>(() => {
@@ -177,6 +247,17 @@ function cloneTree(tree: ConditionTree | null): ConditionTree | null {
   return tree ? (JSON.parse(JSON.stringify(tree)) as ConditionTree) : null
 }
 
+const sidebarLists = useSavedLists()
+// A list picked in the sidebar applies once this Record Type's lists have
+// loaded; a pick that belongs to another Record Type is dropped.
+function applyRequestedList() {
+  const id = sidebarLists.requestedListId.value
+  if (!id) return
+  const list = savedLists.value.find((item) => item.id === id)
+  if (list) applyList(list)
+  sidebarLists.clearRequest()
+}
+watch(sidebarLists.requestedListId, (id) => { if (id && savedLists.value.length > 0) applyRequestedList() })
 async function loadSavedLists() {
   const type = props.recordType
   savedLists.value = []
@@ -185,12 +266,50 @@ async function loadSavedLists() {
   try {
     const res = await listClient.listLists({ recordTypeKey: type.name, pageSize: 50 })
     savedLists.value = res.lists.filter((list) => parseConditionTree(list.conditionTree) !== null)
+    applyRequestedList()
   } catch {
     // The chips stay hidden; the lists still work on the Reports page.
     savedLists.value = []
   }
 }
 
+// Quick metrics: each saved list (else each choice of the first small choice
+// field) with how many Records it holds, counted by the server.
+const metricSources = computed<MetricSource[]>(() => {
+  const lists = savedLists.value.map((list): MetricSource => ({ key: list.id, label: list.name, tree: parseConditionTree(list.conditionTree), listId: list.id }))
+  return lists.length > 0 ? lists : enumMetricSources(props.recordType?.fields ?? [])
+})
+const metricItems = computed<MetricItem[]>(() => [
+  { key: '', label: 'All', count: metricCounts.value[''] ?? null },
+  ...metricSources.value.map((source) => ({ key: source.key, label: source.label, count: metricCounts.value[source.key] ?? null })),
+])
+function metricExpression(source: MetricSource): string {
+  try {
+    return source.tree ? compileTree(source.tree, recordBuilderVars.value) : ''
+  } catch {
+    return ''
+  }
+}
+async function loadMetrics() {
+  const type = props.recordType
+  const request = ++metricsRequest
+  if (!type) { metricCounts.value = {}; return }
+  const sources = metricSources.value.slice(0, 8)
+  const ask = (filter: string) => recordClient.listRecords({ recordTypeKey: type.name, pageSize: 1, filter, includeTotal: true }).then((res) => Number(res.total)).catch(() => null)
+  const counts = await Promise.all([ask(''), ...sources.map((source) => ask(metricExpression(source)))])
+  if (request !== metricsRequest) return
+  metricCounts.value = Object.fromEntries([['', counts[0] ?? null], ...sources.map((source, index) => [source.key, counts[index + 1] ?? null])])
+}
+// Recount when the list of metrics changes (a new Record Type, or its lists arrived).
+watch(() => metricSources.value.map((source) => source.key).join('|') + '@' + (props.recordType?.name ?? ''), () => { void loadMetrics() }, { immediate: true })
+function pickMetric(key: string) {
+  if (key === '') { clearAdvanced(); return }
+  const source = metricSources.value.find((item) => item.key === key)
+  if (!source?.tree) return
+  advancedDraft.value = cloneTree(source.tree)
+  advancedError.value = ''
+  applyTree(source.tree, key)
+}
 function openAdvanced() {
   advancedDraft.value = cloneTree(advancedTree.value)
   advancedError.value = ''
@@ -250,15 +369,17 @@ async function load(reset = true) {
   const recordType = props.recordType
   if (!recordType) { records.value = []; pageTokens.value = ['']; page.value = 1; hasNext.value = false; return }
   if (reset) { page.value = 1; pageTokens.value = [''] }
+  newIds.value = new Set()
   const request = ++listRequest
   loading.value = true
   loadError.value = ''
   try {
-    const res = await recordClient.listRecords({ recordTypeKey: recordType.name, pageSize: pageSize.value, pageToken: pageTokens.value[page.value - 1] ?? '', filter: appliedFilter.value, query: appliedQuery.value })
+    const res = await recordClient.listRecords({ recordTypeKey: recordType.name, pageSize: pageSize.value, pageToken: pageTokens.value[page.value - 1] ?? '', filter: appliedFilter.value, query: appliedQuery.value, includeTotal: true })
     if (request !== listRequest) return
     records.value = res.records
     for (const item of res.records) knownRevisions.set(item.id, item.revision)
     hasNext.value = res.nextPageToken !== ''
+    totalRecords.value = Number(res.total)
     if (res.nextPageToken && page.value === pageTokens.value.length) pageTokens.value.push(res.nextPageToken)
   } catch (err) {
     if (request !== listRequest) return
@@ -267,10 +388,120 @@ async function load(reset = true) {
     // and a toast per half-written expression would nag.
     if (!appliedFilter.value) toast.error(`Could not load records: ${loadError.value}`, { action: { label: 'Retry', onClick: () => { void load(false) } } })
   } finally {
-    if (request === listRequest) loading.value = false
+    if (request === listRequest) {
+      loading.value = false
+      if (metricsStale) { metricsStale = false; void loadMetrics() }
+    }
   }
 }
 
+// Live changes (ADR-0041, Proposed): another person's save reaches this page as
+// a notice with no values. The page asks again for what it shows, patches rows
+// in place by revision, counts new rows without moving the list, and never
+// overwrites a form the user has typed in.
+const newIds = ref(new Set<string>())
+const changedIds = ref(new Set<string>())
+const remoteChange = ref<RecordMessage | null>(null)
+let changedTimer: ReturnType<typeof setTimeout> | undefined
+function rowClass(row: RecordMessage): string | undefined { return changedIds.value.has(row.id) ? 'row-changed' : undefined }
+function flashRows(ids: string[]) {
+  if (ids.length === 0) return
+  changedIds.value = new Set(ids)
+  clearTimeout(changedTimer)
+  changedTimer = setTimeout(() => { changedIds.value = new Set() }, 1700)
+}
+async function refreshPage(remote: ChangeNotice[], ownCreated: boolean) {
+  const type = props.recordType
+  if (!type || loading.value) return
+  const request = ++listRequest
+  let res
+  try {
+    res = await recordClient.listRecords({ recordTypeKey: type.name, pageSize: pageSize.value, pageToken: pageTokens.value[page.value - 1] ?? '', filter: appliedFilter.value, query: appliedQuery.value, includeTotal: true })
+  } catch {
+    return
+  }
+  if (request !== listRequest) return
+  const fresh = new Map(res.records.map((row) => [row.id, row]))
+  const named = new Set(remote.map((notice) => notice.id))
+  const flashed: string[] = []
+  const next: RecordMessage[] = []
+  for (const row of records.value) {
+    const now = fresh.get(row.id)
+    // A row the server no longer returns and a notice named is deleted or filtered out; any other stays.
+    if (!now) { if (!named.has(row.id)) next.push(row); continue }
+    if (now.revision >= row.revision) {
+      if (now.revision > row.revision) flashed.push(now.id)
+      knownRevisions.set(now.id, now.revision)
+      next.push(now)
+    } else next.push(row)
+  }
+  records.value = next
+  totalRecords.value = Number(res.total)
+  hasNext.value = res.nextPageToken !== ''
+  if (ownCreated) {
+    const shown = new Set(next.map((row) => row.id))
+    const added = res.records.filter((row) => !shown.has(row.id)).map((row) => row.id)
+    if (added.length > 0) newIds.value = new Set([...newIds.value, ...added])
+  }
+  flashRows(flashed)
+}
+function showNewRecords() { void load(true) }
+async function onRemoteEdit(current: RecordMessage, incomingRevision: bigint) {
+  const type = props.recordType
+  if (!type) return
+  const verdict = remoteVerdict({ current, incomingRevision, busy: busy.value, dirty: formDiffers(type.fields, current, texts, checks) })
+  if (verdict === 'ignore') return
+  try {
+    const res = await recordClient.getRecord({ recordTypeKey: type.name, id: current.id })
+    const latest = res.record
+    if (!latest || editing.value !== current || latest.revision <= current.revision) return
+    if (verdict === 'replace') open(latest)
+    else remoteChange.value = latest
+  } catch {
+    // The record may be deleted; the next save reports it.
+  }
+}
+function reloadRemote() {
+  const latest = remoteChange.value
+  if (latest) open(latest)
+}
+// Keep mine: the next save is made against the newer revision and replaces it.
+function keepMine() {
+  const latest = remoteChange.value
+  remoteChange.value = null
+  if (latest && editing.value !== null && editing.value !== 'new') editing.value = latest
+}
+function onChanges(notices: ChangeNotice[]) {
+  const type = props.recordType
+  if (!type) return
+  // This page patches and reloads after its own saves, so only others' notices act here.
+  const remote = notices.filter((notice) => notice.source !== 'local')
+  if (remote.length === 0) return
+  const own = remote.filter((notice) => notice.typeKey === type.name || notice.typeKey === '*')
+  if (own.length > 0) void loadMetrics()
+  void refreshPage(remote, own.some((notice) => notice.kind === 'created'))
+  const id = contextId.value
+  if (id) {
+    if (own.some((notice) => notice.id === id || notice.typeKey === '*')) void loadContextHistory(id, true)
+    void loadContextChart(id, true)
+  }
+  const current = editing.value
+  if (current && current !== 'new') {
+    const hit = own.filter((notice) => notice.id === current.id).reduce<bigint>((best, notice) => (notice.revision > best ? notice.revision : best), 0n)
+    if (hit > 0n) void onRemoteEdit(current, hit)
+  }
+}
+let unsubscribe: (() => void) | null = null
+function subscribeToType() {
+  unsubscribe?.()
+  unsubscribe = null
+  const type = props.recordType
+  if (!type) return
+  const linking = (props.recordTypes ?? []).filter((item) => item.fields.some((field) => field.type === 'Link' && field.target_record_type === type.name)).map((item) => item.name)
+  unsubscribe = subscribeChanges([...new Set([type.name, ...childTypes.value.map((item) => item.name), ...linking])], onChanges)
+}
+watch(() => props.recordType?.name, subscribeToType, { immediate: true })
+onBeforeUnmount(() => { unsubscribe?.(); clearTimeout(changedTimer) })
 function prevPage() {
   if (page.value <= 1) return
   page.value -= 1
@@ -289,10 +520,12 @@ function changePageSize(size: number) {
   void load(true)
 }
 
-watch(() => props.recordType?.name, () => {
+// A string key: a reload of the Record Types (a live count change) gives a new
+// object with the same name and must not reset the list.
+watch(() => `${props.recordType?.name ?? ''}|${props.fixedFilter}`, () => {
   filterText.value = ''
   appliedQuery.value = ''
-  appliedFilter.value = ''
+  appliedFilter.value = props.fixedFilter
   statusSelected.value = []
   advancedTree.value = null
   advancedExpr.value = ''
@@ -308,7 +541,9 @@ watch(() => props.recordType?.name, () => {
 // (F4). One watcher over the halves lists once per burst, and applying
 // skips when nothing changed.
 function currentExpression(): string {
-  return combineRecordFilter(advancedExpr.value, statusSelected.value.map(Number).filter((state) => Number.isInteger(state)))
+  const own = combineRecordFilter(advancedExpr.value, statusSelected.value.map(Number).filter((state) => Number.isInteger(state)))
+  // A hub fixes one part of the filter (the related rows of its record); the person's own filter narrows it.
+  return props.fixedFilter ? (own ? `(${props.fixedFilter}) && (${own})` : props.fixedFilter) : own
 }
 function applyListFilter() {
   const expression = currentExpression()
@@ -331,6 +566,22 @@ function openRecord(record: RecordMessage | 'new') {
 
 function close() {
   emit('update:recordId', '')
+}
+// A Record action created another Record (a payment): the Record it ran on has
+// new totals, so reload the list behind it and, on the record page, the form.
+async function onActionDone() {
+  const type = props.recordType
+  if (!type) return
+  afterWrite(type.name)
+  void load(false)
+  if (editing.value !== null && editing.value !== 'new') {
+    try {
+      const res = await recordClient.getRecord({ recordTypeKey: type.name, id: editing.value.id })
+      if (res.record) open(res.record)
+    } catch (err) {
+      toast.error(message(err))
+    }
+  }
 }
 
 watch(() => [props.recordId, props.recordType?.name] as const, async ([id]) => {
@@ -392,6 +643,7 @@ function clear(target: Record<string, unknown>) {
 function open(record: RecordMessage | 'new') {
   if (!props.recordType) return
   editing.value = record
+  remoteChange.value = null
   history.value = []
   versions.value = []
   activity.value = []
@@ -405,6 +657,12 @@ function open(record: RecordMessage | 'new') {
     if (field.type === 'Checkbox') checks[field.name] = kind?.case === 'boolValue' ? kind.value : record === 'new' && field.default === 'true'
     else if (field.type === 'Image') images[field.name] = kind?.case === 'imageValue' ? { path: kind.value.path, hash: kind.value.hash, altText: kind.value.altText } : null
     else texts[field.name] = kind?.case === 'stringValue' ? kind.value : record === 'new' ? field.default ?? '' : ''
+  }
+  // A new record made under a selected scope starts linked to it.
+  if (record === 'new') {
+    Object.assign(texts, scopePrefill(props.recordType, viewScope.scopeTypeKey.value, viewScope.selectedId.value, texts))
+    // A hub's parent link wins over the scope link when both name a field.
+    for (const [name, value] of Object.entries(props.prefill)) if (value && name in texts) texts[name] = value
   }
   previewOpen.value = false
   booksOpen.value = false
@@ -456,8 +714,18 @@ function can(action: string): boolean {
 const canCreate = computed(() => can('create') && (!isSetting.value || (records.value.length === 0 && !loading.value && !loadError.value)))
 
 // Link cells show the linked Record's label, never its ID. Labels load once
-// per page of Records and fill in as they arrive.
+// per page of Records and fill in as they arrive. Stock columns total each
+// Record's bins across companies and locations the same way. The columns
+// appear once ListBins answers and a Record on the page holds a bin; cells
+// show the total or 0 and never stay blank.
 const linkLabels = ref<Record<string, string>>({})
+const stockBalances = ref<Record<string, { onHand: string; available: string }>>({})
+const loadStock = createStockBalances((req) => stockClient.listBins(req))
+watch([records, () => props.canStock], async ([items, canStock]) => {
+  if (!canStock || items.length === 0) return
+  const totals = await loadStock(items.map((record) => record.id))
+  if (totals) stockBalances.value = { ...stockBalances.value, ...totals }
+}, { immediate: true })
 watch(records, async (items) => {
   if (!props.recordType) return
   for (const field of props.recordType.fields) {
@@ -473,13 +741,160 @@ watch(records, async (items) => {
   }
 }, { immediate: true })
 
+// Right context column: from 1280 px a row click selects the row and shows its
+// summary beside the table; narrower screens keep opening the record. The
+// summary leaves out fields with no value.
+const contextColumn = useContextColumn()
+const contextId = ref('')
+// The column's record holds the last one shown until the next resolves, and an
+// id off the loaded page is fetched, so the column is never emptied or remounted.
+const { record: contextRecord } = useShownRecord(contextId, records, async (id) => {
+  const type = props.recordType
+  if (!type) return null
+  const res = await recordClient.getRecord({ recordTypeKey: type.name, id })
+  return res.record ?? null
+})
+const contextHistory = ref<{ id: string; events: RecordEvent[]; state: 'loading' | 'ready' | 'denied' | 'error' }>({ id: '', events: [], state: 'ready' })
+// Row click, the stepper and the keyboard all pick the record through here.
+function setContext(id: string) { contextId.value = id }
+function onRowClick(record: RecordMessage) {
+  if (contextColumn.available.value) setContext(record.id)
+  else openRecord(record)
+}
+function closeContext() { contextId.value = '' }
+watch(() => props.recordType?.name, closeContext)
+async function loadContextHistory(id: string, quiet = false) {
+  const recordType = props.recordType
+  if (!id || !recordType) return
+  if (!can('audit')) { contextHistory.value = { id, events: [], state: 'denied' }; return }
+  if (!quiet || contextHistory.value.id !== id) contextHistory.value = { id, events: [], state: 'loading' }
+  try {
+    const res = await recordClient.listRecordHistory({ recordTypeKey: recordType.name, id })
+    if (contextId.value === id) contextHistory.value = { id, events: res.events, state: 'ready' }
+  } catch {
+    if (contextId.value === id) contextHistory.value = { id, events: [], state: 'error' }
+  }
+}
+watch(contextId, (id) => { void loadContextHistory(id) })
+// A chart for what sits under the selected record: its lines by what they add
+// up to, or a running total over time when they carry dates. buildContextChart
+// shows nothing unless the lines add up to the record's own total.
+const contextChart = ref<ContextChart | null>(null)
+let contextChartRequest = 0
+// Runs once the shown record is the selected one, so the parent's total is at hand.
+async function loadContextChart(id: string, keep = false) {
+  if (!keep) contextChart.value = null
+  const request = ++contextChartRequest
+  const parentType = props.recordType
+  if (!id || !parentType) return
+  for (const child of childTypes.value.filter((type) => type.kind === 'child')) {
+    try {
+      const res = await recordClient.listRecords({ recordTypeKey: child.name, parentId: id, pageSize: 50 })
+      if (request !== contextChartRequest) return
+      // The lines name themselves by linked records (an item), which this page has not resolved.
+      const labels: Record<string, string> = {}
+      for (const field of child.fields) {
+        if (field.type !== 'Link' || !field.target_record_type) continue
+        const ids = res.records.flatMap((row) => { const kind = row.values[field.name]?.kind; return kind?.case === 'stringValue' ? [kind.value] : [] })
+        if (ids.length === 0) continue
+        const found = await resolveRecords(field.target_record_type, ids)
+        for (const [linkId, item] of found) labels[linkId] = labelWithState(item)
+      }
+      if (request !== contextChartRequest) return
+      const parent = contextRecord.value
+      if (!parent || parent.id !== id) return
+      const chart = buildContextChart({ parent, parentType, child, rows: res.records, linkLabels: labels, complete: res.nextPageToken === '' })
+      if (chart) { contextChart.value = chart; return }
+    } catch {
+      // No chart; the record's own details still show.
+    }
+  }
+}
+watch(() => (contextRecord.value?.id === contextId.value ? contextId.value : ''), (id) => { void loadContextChart(id) })
+const contextTitle = computed(() => {
+  const record = contextRecord.value
+  const type = props.recordType
+  if (!record || !type) return ''
+  // The label field first, then the first field that reads as a name: never an ID.
+  const ordered = [...type.fields].sort((a, b) => Number(b.name === type.label_field) - Number(a.name === type.label_field))
+  for (const field of ordered) {
+    if (field.type === 'Image') continue
+    const text = recordFieldText(field, record, linkLabels.value)
+    if (text !== '' && !looksLikeId(text)) return text
+  }
+  return 'Untitled'
+})
+const contextFacts = computed<ContextFact[]>(() => {
+  const record = contextRecord.value
+  const type = props.recordType
+  if (!record || !type) return []
+  const primary = type.label_field || type.fields[0]?.name
+  return type.fields
+    .filter((field) => field.name !== primary && field.type !== 'Image')
+    .map((field) => contextFact(field, record, linkLabels.value))
+    .filter((fact) => fact.text !== '')
+})
+const contextImages = computed<ContextImage[]>(() => {
+  const record = contextRecord.value
+  const type = props.recordType
+  if (!record || !type) return []
+  return type.fields.flatMap((field) => {
+    const image = field.type === 'Image' ? recordImageValue(field, record) : null
+    return image ? [{ path: image.path, alt: image.altText, label: field.label }] : []
+  })
+})
+const contextIndex = computed(() => records.value.findIndex((item) => item.id === contextId.value))
+const contextPosition = computed(() => (contextIndex.value >= 0 ? `${contextIndex.value + 1} of ${records.value.length}` : ''))
+function stepContext(by: number) {
+  const next = records.value[contextIndex.value + by]
+  if (next) setContext(next.id)
+}
+const contextMeta = computed(() => {
+  const record = contextRecord.value
+  if (!record) return ''
+  return `Last edited ${relativeTime(record.updatedAt)}${record.modifiedBy ? ` by ${record.modifiedBy}` : ''}`
+})
+const contextMetaTitle = computed(() => (contextRecord.value ? formatWhenFull(contextRecord.value.updatedAt) : ''))
+const contextStatus = computed(() => {
+  const record = contextRecord.value
+  if (!record || !submittable.value) return null
+  return { key: ['draft', 'submitted', 'cancelled'][record.docstate] ?? '', label: stateLabels[record.docstate] ?? '' }
+})
+// One line per history row, tidied by activityText.ts: who, what they did in
+// everyday words with short values, and how long ago. The whole change opens on click.
+const sentenceVerbs: Record<string, string> = { created: 'created this record', deleted: 'deleted this record', name_override: 'set the name by hand', submitted: `${gloss('submitted').label.toLowerCase()} this record`, cancelled: `${gloss('cancelled').label.toLowerCase()} this record` }
+const activityWords = computed<ActivityWords>(() => ({
+  labelOf: (field) => labels.value.get(field) ?? (field === 'docstate' ? 'Status' : field === 'name' ? 'Name' : field),
+  valueOf: (field, value) => (field === 'docstate' ? stateLabels[Number(value)] ?? value : value),
+  verbs: sentenceVerbs,
+}))
+function activityLines(events: RecordEvent[]): ContextLine[] {
+  const input: ActivityInput[] = events.map((event) => ({
+    action: event.action,
+    actor: event.actor,
+    at: event.at,
+    changedFields: [...event.changedFields],
+    changes: event.changes.map((change) => ({ field: change.field, oldValue: change.oldValue, newValue: change.newValue, masked: change.masked })),
+  }))
+  return tidyActivity(input, activityWords.value).map((line) => ({ key: `${line.at}:${line.kind}:${line.text}`, kind: line.kind, actor: line.actor, text: line.text, when: relativeTime(line.at), whenFull: formatWhenFull(line.at), changes: line.full, long: line.clipped }))
+}
+const contextActivity = computed<ContextLine[]>(() => contextHistory.value.id === contextId.value
+  ? activityLines(newestFirst(contextHistory.value.events))
+  : [])
+const contextActivityNote = computed(() => {
+  if (!contextId.value || contextHistory.value.id !== contextId.value) return ''
+  if (contextHistory.value.state === 'loading') return 'Loading activity…'
+  if (contextHistory.value.state === 'error') return 'Activity could not be loaded.'
+  return ''
+})
 const tableColumns = computed(() => props.recordType
   ? buildRecordColumns({
-    fields: props.recordType.fields,
+    fields: humanFields(props.recordType.fields, records.value, linkLabels.value),
     submittable: submittable.value,
     linkLabels: linkLabels.value,
     primaryField: props.recordType.label_field,
-    updatedLine: (item) => formatWhen(item.updatedAt),
+    updatedLine: () => '',
+    stockBalances: props.canStock && pageHasStock(stockBalances.value, records.value) ? stockBalances.value : undefined,
   })
   : [])
 const recordFilters = computed<TableFilter[]>(() => submittable.value
@@ -534,7 +949,7 @@ async function deleteOne(target: RecordMessage) {
     await recordClient.deleteRecord({ recordTypeKey: recordType.name, id: target.id, expectedRevision: target.revision })
     selectedIds.value = selectedIds.value.filter((id) => id !== target.id)
     knownRevisions.delete(target.id)
-    forgetLabels(recordType.name)
+    afterWrite(recordType.name)
     toast.success('Record deleted.')
     reloadAfterDelete()
   } catch (err) {
@@ -570,7 +985,7 @@ async function deleteSelected() {
   bulkDeleting.value = false
   confirmingBulkDelete.value = false
   selectedIds.value = []
-  forgetLabels(recordType.name)
+  afterWrite(recordType.name)
   if (failed === 0) toast.success(done === 1 ? 'Record deleted.' : `${done} records deleted.`)
   else if (done === 0) toast.error(failed === 1 ? 'Could not delete the record.' : `Could not delete ${failed} records.`)
   else toast.error(`Deleted ${done} of ${done + failed} records; the rest could not be deleted.`)
@@ -715,8 +1130,9 @@ async function submit() {
   const values = Object.fromEntries(recordType.fields.filter((field) => !locked(field) && !states[field.name]?.hidden).map((field) => [field.name, toValue(field)]))
   try {
     if (editing.value === 'new') {
-      await recordClient.createRecord({ recordTypeKey: props.recordTypeKey, values, parentId: isChild.value ? parentId.value.trim() : '', name: allowsManualName.value ? manualName.value.trim() : '' })
-      forgetLabels(recordType.name)
+      const created = await recordClient.createRecord({ recordTypeKey: props.recordTypeKey, values, parentId: isChild.value ? parentId.value.trim() : '', name: allowsManualName.value ? manualName.value.trim() : '' })
+      if (created.record) publishLocal({ typeKey: recordType.name, id: created.record.id, revision: created.record.revision, kind: 'created' })
+      afterWrite(recordType.name)
       toast.success('Record created.')
       void load(true)
       close()
@@ -724,8 +1140,13 @@ async function submit() {
       const current = editing.value
       const res = await recordClient.updateRecord({ recordTypeKey: props.recordTypeKey, id: current.id, expectedRevision: current.revision, values })
       const updated = res.record
-      if (updated) open(updated)
-      forgetLabels(recordType.name)
+      if (updated) {
+        open(updated)
+        records.value = records.value.map((row) => (row.id === updated.id && updated.revision >= row.revision ? updated : row))
+        knownRevisions.set(updated.id, updated.revision)
+        publishLocal({ typeKey: recordType.name, id: updated.id, revision: updated.revision, kind: 'updated' })
+      }
+      afterWrite(recordType.name)
       toast.success('Record saved.')
       void load(false)
     }
@@ -764,7 +1185,8 @@ async function runTransition(action: Transition, approvedHash = '') {
         void load(false)
       }
     }
-    forgetLabels(recordType.name)
+    if (record) publishLocal({ typeKey: recordType.name, id: record.id, revision: record.revision, kind: action === 'submit' ? 'submitted' : action === 'cancel' ? 'cancelled' : 'created' })
+    afterWrite(recordType.name)
     toast.success(transitionText[action])
   } catch (err) {
     // A blocked books entry reads as a plain sentence; anything else keeps
@@ -805,7 +1227,8 @@ async function remove() {
     await recordClient.deleteRecord({ recordTypeKey: recordType.name, id: current.id, expectedRevision: current.revision })
     knownRevisions.delete(current.id)
     selectedIds.value = selectedIds.value.filter((id) => id !== current.id)
-    forgetLabels(recordType.name)
+    publishLocal({ typeKey: recordType.name, id: current.id, revision: current.revision + 1n, kind: 'deleted' })
+    afterWrite(recordType.name)
     toast.success('Record deleted.')
     reloadAfterDelete()
     close()
@@ -1017,18 +1440,297 @@ function attemptDetail(entry: PostingLogEntry): string {
   const said = entry.message ? `${entry.message} · ` : ''
   return `${said}${entry.actor} · ${when.format(new Date(entry.createdAt))}`
 }
+
+// Settle against invoices (G7.7 desk): match a submitted voucher's payment
+// against open invoices, or settle standalone for unapplied cash. Company,
+// book, control, currency, amount and side prefill from the voucher's
+// posting; the party has no posting channel, so the picker asks for it.
+// Amounts stay explicit: Split fills the automatic shares into the inputs so
+// the user reviews the exact split before Apply.
+interface SettleVoucher {
+  recordTypeKey: string
+  id: string
+  revision: number
+}
+const settleOpen = ref(false)
+const settleVoucher = ref<SettleVoucher | null>(null)
+const settleCompany = ref('')
+const settleBook = ref('')
+const settleControl = ref('')
+const settleControlHint = ref('')
+const settleSide = ref<'' | 'debit' | 'credit'>('')
+const settleCurrency = ref('')
+const settleAmount = ref('')
+const settleDate = ref('')
+const settleReason = ref('')
+const settlePartyType = ref('')
+const settlePartyId = ref('')
+const settleRateType = ref('')
+const settleGainAccount = ref('')
+const settleLossAccount = ref('')
+const settleStandaloneType = ref('')
+const settleStandaloneId = ref('')
+const settleStandaloneRevision = ref('')
+const settleItems = ref<OpenItem[]>([])
+const settleItemsState = ref<'idle' | 'loading' | 'ready' | 'error'>('idle')
+const settleItemsError = ref('')
+const settlePicks = reactive<Record<string, { picked: boolean; amount: string }>>({})
+const settleFormError = ref('')
+const settleApplying = ref(false)
+const settleLoadingContext = ref(false)
+// Standalone settling needs a submitted document to settle against, so only
+// document types offer it.
+const canSettleStandalone = computed(() => props.canLedger && props.recordType?.submittable === true)
+const settleTypeOptions = computed(() => (props.recordTypes ?? []).map((recordType) => ({ value: recordType.name, label: recordType.label })))
+// One settlement covers one side; the list shows that side's lines only.
+// Without a side yet, everything shows and the server validates.
+const settleVisibleItems = computed(() => settleSide.value === '' ? settleItems.value : settleItems.value.filter((item) => item.side === settleSide.value))
+// The settlement company starts as the Workspace's own, never a blank to type.
+const settleCompanies = useCompanies()
+function resetSettleForm() {
+  settleCompany.value = settleCompanies.defaultName.value
+  void settleCompanies.load().then(() => { if (!settleCompany.value) settleCompany.value = settleCompanies.defaultName.value })
+  settleBook.value = ''
+  settleControl.value = ''
+  settleControlHint.value = ''
+  settleSide.value = ''
+  settleCurrency.value = ''
+  settleAmount.value = ''
+  settleReason.value = ''
+  settlePartyType.value = ''
+  settlePartyId.value = ''
+  settleRateType.value = ''
+  settleGainAccount.value = ''
+  settleLossAccount.value = ''
+  settleStandaloneType.value = ''
+  settleStandaloneId.value = ''
+  settleStandaloneRevision.value = ''
+  settleItems.value = []
+  settleItemsState.value = 'idle'
+  settleItemsError.value = ''
+  for (const key of Object.keys(settlePicks)) delete settlePicks[key]
+  settleFormError.value = ''
+}
+async function openSettle(voucher: SettleVoucher | null) {
+  settleVoucher.value = voucher
+  resetSettleForm()
+  settleDate.value = new Date().toISOString().slice(0, 10)
+  settleOpen.value = true
+  if (voucher) await prefillSettleContext(voucher)
+}
+function openSettleForRecord() {
+  const recordType = props.recordType
+  const current = editing.value
+  if (!recordType || !current || current === 'new') return
+  void openSettle({ recordTypeKey: recordType.name, id: current.id, revision: Number(current.revision) })
+}
+function settleSourceLabel(item: OpenItem): string {
+  const label = props.recordTypes?.find((recordType) => recordType.name === item.sourceVoucherType)?.label ?? item.sourceVoucherType
+  return `${label} ${item.sourceVoucherId.slice(0, 8)}… · line ${item.instalmentNo}`
+}
+async function prefillSettleContext(voucher: SettleVoucher) {
+  settleLoadingContext.value = true
+  try {
+    const rowsRes = await ledgerClient.listLedgerRows({ recordTypeKey: voucher.recordTypeKey, id: voucher.id, pageSize: 200 })
+    const rows = rowsRes.rows.filter((row) => !row.isReversal)
+    if (rows.length === 0) {
+      settleFormError.value = 'This record recorded nothing to settle against.'
+      return
+    }
+    const companies = [...new Set(rows.map((row) => row.company))]
+    if (companies.length === 1) settleCompany.value = companies[0]
+    const books = [...new Set(rows.map((row) => row.book).filter((book) => book !== ''))]
+    if (books.length === 1) settleBook.value = books[0]
+    const accounts = await ledgerClient.listAccounts({ company: rows[0].company })
+    const roles = new Map(accounts.accounts.map((account) => [account.name, account.controlRole]))
+    const legs = rows.filter((row) => (roles.get(row.account) ?? '') !== '' && (!isZeroAmount(row.debitBase) || !isZeroAmount(row.creditBase)))
+    if (legs.length === 0) {
+      settleFormError.value = 'This record recorded nothing to settle against.'
+      return
+    }
+    const names = [...new Set(legs.map((row) => row.account))]
+    if (names.length === 1) settleControl.value = names[0]
+    else settleControlHint.value = `Touched: ${names.join(', ')}`
+    const side = deriveSettlementSide(legs.map((row) => ({ debit: row.debitBase, credit: row.creditBase })))
+    if (side) settleSide.value = side
+    const currencies = [...new Set(legs.map((row) => row.txnCurrency).filter((currency) => currency !== ''))]
+    if (currencies.length === 1) settleCurrency.value = currencies[0]
+    settleAmount.value = trimAmount(sumAmounts(legs.map((row) => !isZeroAmount(row.debitBase) ? row.debitBase : row.creditBase)))
+  } catch (err) {
+    settleFormError.value = message(err)
+  } finally {
+    settleLoadingContext.value = false
+  }
+}
+async function loadSettleItems() {
+  if (!settleCompany.value || !settleBook.value || !settlePartyType.value || !settlePartyId.value) return
+  settleItemsState.value = 'loading'
+  settleItemsError.value = ''
+  try {
+    const res = await ledgerClient.listOpenItems({ company: settleCompany.value, book: settleBook.value, partyType: settlePartyType.value, partyId: settlePartyId.value })
+    settleItems.value = res.items
+    for (const key of Object.keys(settlePicks)) delete settlePicks[key]
+    for (const item of res.items) settlePicks[item.id] = { picked: true, amount: '' }
+    settleItemsState.value = 'ready'
+  } catch (err) {
+    settleItems.value = []
+    settleItemsState.value = 'error'
+    settleItemsError.value = message(err)
+  }
+}
+// Split fills the picked-but-empty lines with their proportional shares so
+// the computed split sits in the inputs, editable, before Apply.
+function splitSettleRemainder() {
+  settleFormError.value = ''
+  let payment: bigint
+  try {
+    payment = parseDecimalUnits(settleAmount.value, 6)
+  } catch {
+    settleFormError.value = 'Enter the payment amount first.'
+    return
+  }
+  if (payment <= 0n) {
+    settleFormError.value = 'Enter the payment amount first.'
+    return
+  }
+  let explicit = 0n
+  const auto: { id: string; weight: bigint }[] = []
+  let picked = 0
+  for (const item of settleVisibleItems.value) {
+    const pick = settlePicks[item.id]
+    if (!pick?.picked) continue
+    picked++
+    if (pick.amount.trim() === '') {
+      auto.push({ id: item.id, weight: parseDecimalUnits(item.residualAmount, 6) })
+      continue
+    }
+    try {
+      explicit += parseDecimalUnits(pick.amount, 6)
+    } catch {
+      settleFormError.value = 'One entered amount is not a number.'
+      return
+    }
+  }
+  if (picked === 0) {
+    settleFormError.value = 'Pick at least one line to split across.'
+    return
+  }
+  if (auto.length === 0) return
+  const remainder = payment - explicit
+  if (remainder <= 0n) {
+    settleFormError.value = 'The entered amounts already cover the payment.'
+    return
+  }
+  let parts: string[]
+  try {
+    parts = allocateDecimal(trimAmount(formatUnits(remainder, 6)), auto.map((entry) => entry.weight))
+  } catch {
+    settleFormError.value = 'Nothing is left to split.'
+    return
+  }
+  auto.forEach((entry, index) => {
+    let part = parseDecimalUnits(parts[index], 6)
+    if (part > entry.weight) part = entry.weight
+    settlePicks[entry.id].amount = trimAmount(formatUnits(part, 6))
+  })
+}
+function settleTargetVoucher(): SettleVoucher | null {
+  if (settleVoucher.value) return settleVoucher.value
+  if (!settleStandaloneType.value || !settleStandaloneId.value) {
+    settleFormError.value = 'Pick the payment record to settle against.'
+    return null
+  }
+  const revision = Number(settleStandaloneRevision.value)
+  if (!Number.isInteger(revision) || revision < 1) {
+    settleFormError.value = 'Enter the payment version number.'
+    return null
+  }
+  return { recordTypeKey: settleStandaloneType.value, id: settleStandaloneId.value, revision }
+}
+async function applySettle() {
+  settleFormError.value = ''
+  const voucher = settleTargetVoucher()
+  if (!voucher) return
+  let payment: bigint
+  try {
+    payment = parseDecimalUnits(settleAmount.value, 6)
+  } catch {
+    settleFormError.value = 'Enter the payment amount first.'
+    return
+  }
+  if (payment <= 0n) {
+    settleFormError.value = 'Enter the payment amount first.'
+    return
+  }
+  const items: { itemId: string; amount: string }[] = []
+  for (const item of settleVisibleItems.value) {
+    const pick = settlePicks[item.id]
+    if (!pick?.picked) continue
+    if (pick.amount.trim() === '') {
+      settleFormError.value = 'Fill every picked line, or split the rest first.'
+      return
+    }
+    let amount: bigint
+    try {
+      amount = parseDecimalUnits(pick.amount, 6)
+    } catch {
+      settleFormError.value = 'One entered amount is not a number.'
+      return
+    }
+    if (amount <= 0n) {
+      settleFormError.value = 'Amounts must be above zero.'
+      return
+    }
+    if (amount > parseDecimalUnits(item.residualAmount, 6)) {
+      settleFormError.value = 'One amount is more than is left to pay.'
+      return
+    }
+    items.push({ itemId: item.id, amount: pick.amount.trim() })
+  }
+  if (items.length === 0) {
+    settleFormError.value = 'Pick at least one line and enter its amount.'
+    return
+  }
+  const fx = settleRateType.value.trim() === '' ? undefined : {
+    rateType: settleRateType.value.trim(),
+    rateSource: '',
+    gainAccount: settleGainAccount.value.trim(),
+    lossAccount: settleLossAccount.value.trim(),
+  }
+  settleApplying.value = true
+  try {
+    const res = await ledgerClient.applySettlement({
+      company: settleCompany.value, book: settleBook.value, partyType: settlePartyType.value, partyId: settlePartyId.value,
+      controlAccount: settleControl.value, side: settleSide.value,
+      voucherType: voucher.recordTypeKey, voucherId: voucher.id, revision: BigInt(voucher.revision),
+      postingDate: settleDate.value, paymentCurrency: settleCurrency.value,
+      fx, closeReason: settleReason.value.trim(),
+      lines: [{ lineNo: 1, amount: trimAmount(formatUnits(payment, 6)), items }],
+    })
+    const lines = res.applications.length === 1 ? '1 line' : `${res.applications.length} lines`
+    const leftover = res.unapplied.length > 0 ? `, ${trimAmount(sumAmounts(res.unapplied.map((entry) => entry.amount)))} left over` : ''
+    toast.success(`Settled ${lines}${leftover}.`)
+    settleOpen.value = false
+  } catch (err) {
+    const blocked = settleBlockedMessage(err)
+    if (blocked) toast.error(blocked)
+    else reportWriteError(err)
+  } finally {
+    settleApplying.value = false
+  }
+}
 </script>
 
 <template>
   <section class="page-content view-page">
     <div v-if="!recordType" class="empty-builder">
-      <h2>Nothing to view yet</h2>
+      <h2>{{ canBuild ? 'Nothing to view yet' : 'You do not have access to any records yet' }}</h2>
       <!-- View hides all Build navigation: only builders get the way back. -->
       <template v-if="canBuild">
         <p>Define the first form in Build, then add its records here.</p>
         <ActionButton kind="secondary" label="Go to Build" icon="hammer" @press="emit('back')" />
       </template>
-      <p v-else>Lists appear here when someone shares them with you.</p>
+      <p v-else>You are signed in, but no role gives you access to records. Ask an administrator to assign you a role, then refresh this page.</p>
     </div>
 
     <template v-else-if="editing">
@@ -1040,10 +1742,12 @@ function attemptDetail(entry: PostingLogEntry): string {
           <StatusBadge v-if="booksBadge" :status="booksBadge.status" :label="booksBadge.label" />
           <small v-if="submittable && isExisting && editing !== 'new' && editing.name !== editing.id" class="muted-label">{{ editing.name }}</small>
         </div>
+        <RecordActions v-if="editing !== 'new' && recordType.actions?.length" :record-type="recordType" :record="editing" :record-types="recordTypes ?? []" @done="onActionDone" />
         <div v-if="submittable && editing !== 'new'" class="lifecycle-actions">
           <ActionButton v-if="docstate === 0 && canSeePosting" kind="secondary" label="Preview books entry" icon="eye" :busy="busy" @press="openPreview" />
           <ActionButton v-if="docstate === 0" kind="primary" label="Submit" icon="send" :busy="busy" @press="confirmingSubmit = true" />
           <ActionButton v-if="docstate !== 0 && canSeePosting" kind="secondary" label="Books entries" icon="book-open" @press="openBooks" />
+          <ActionButton v-if="docstate === 1 && canLedger" kind="secondary" label="Settle against invoices" icon="list-checks" @press="openSettleForRecord" />
           <ActionButton v-if="docstate === 1" kind="destructive" label="Cancel document" icon="x" :busy="busy" @press="confirmingCancel = true" />
           <ActionButton v-if="docstate === 2 && recordType.amendable" kind="restore" label="Amend" icon="rotate-ccw" :busy="busy" @press="runTransition('amend')" />
           <ConfirmDialog
@@ -1220,6 +1924,11 @@ function attemptDetail(entry: PostingLogEntry): string {
           </div>
         </template>
       </DetailSheet>
+      <div v-if="remoteChange" class="bg-muted text-foreground mb-3 flex flex-wrap items-center gap-2 rounded-control border px-3 py-2 text-xs" role="status" data-remote-change>
+        <span class="min-w-0 flex-1">This record was changed by someone else. Your edits are still here.</span>
+        <ActionButton kind="secondary" density="row" label="Reload" @press="reloadRemote" />
+        <ActionButton kind="quiet" density="row" label="Keep mine" @press="keepMine" />
+      </div>
       <form ref="formRef" class="entry-form" novalidate @submit.prevent="submit">
         <div class="entry-form-sections">
           <LinkField
@@ -1421,22 +2130,15 @@ function attemptDetail(entry: PostingLogEntry): string {
     </template>
 
     <template v-else>
-      <div class="view-head"><div><h1>{{ recordType.label }}</h1><p v-if="recordType.description" class="lead">{{ recordType.description }}</p></div><ActionButton v-if="canCreate" kind="primary" label="New record" icon="plus" @press="openRecord('new')" /></div>
+      <div class="view-head"><div><h1>{{ recordType.label }}</h1><p v-if="recordType.description" class="lead">{{ recordType.description }}</p><ScopeFilterChip class="mt-2" :shared="recordType.scope_reach !== 'scoped'" :total="totalRecords" /></div><ActionButton v-if="canCreate" kind="primary" label="New record" icon="plus" :disabled-reason="newDisabledReason" @press="openRecord('new')" /></div>
       <PullToRefresh :refreshing="loading" @refresh="load(false)">
-        <div class="mb-3 flex flex-wrap items-center gap-2">
+        <TableMetrics :items="metricItems" :active-key="appliedListId" @pick="pickMetric" />
+        <div class="mb-2 flex flex-wrap items-center gap-2">
           <ActionButton kind="secondary" density="row" label="Advanced filter" icon="list-filter" :counter="advancedExpr !== '' ? 1 : null" @press="openAdvanced" />
-          <button
-            v-for="list in savedLists"
-            :key="list.id"
-            type="button"
-            class="h-8 rounded-3xl border px-3 text-sm"
-            :class="list.id === appliedListId ? 'border-transparent bg-primary text-primary-foreground' : 'border-border text-muted-foreground'"
-            :aria-pressed="list.id === appliedListId"
-            @click="applyList(list)"
-          >
-            {{ list.name }}
-          </button>
           <ActionButton v-if="advancedExpr !== ''" kind="quiet" density="row" label="Clear filter" icon="x" @press="clearAdvanced" />
+        </div>
+        <div v-if="newIds.size > 0" class="mb-2" data-new-records>
+          <ActionButton kind="secondary" density="row" :label="`${newIds.size} new · Show`" icon="chevron-down" @press="showNewRecords" />
         </div>
         <DataTable
           :key="recordType.name"
@@ -1445,6 +2147,7 @@ function attemptDetail(entry: PostingLogEntry): string {
           :table-id="tableId"
           :username="username"
           :get-row-id="(record) => record.id"
+          :row-class="rowClass"
           v-model:selected-ids="selectedIds"
           :bulk-actions="bulkActions"
           :row-actions="rowActions"
@@ -1454,13 +2157,15 @@ function attemptDetail(entry: PostingLogEntry): string {
           :server-paging="serverPaging"
           :loading="loading"
           :error="loadError || null"
-          :filtered="appliedFilter !== ''"
+          :filtered="appliedFilter !== fixedFilter"
           clickable
           resizable
+          :expandable="childTypes.length > 0"
           :width-key="`athena-entry-columns:${recordType.name}`"
           empty-title="No records yet"
           empty-body="Create the first record to see it here."
-          @row-click="openRecord"
+          :active-id="contextId"
+          @row-click="onRowClick"
           @row-action="onRowAction"
           @bulk-action="onBulkAction"
           @update:filters="onFiltersChanged"
@@ -1469,11 +2174,49 @@ function attemptDetail(entry: PostingLogEntry): string {
           @update:page-size="changePageSize"
           @retry="load(false)"
         >
+          <template #expanded="{ row }">
+            <ChildRecords :key="row.id" :parent-id="row.id" :types="childTypes" :self-tree="recordType.tree === true && childTypes.length === 1" />
+          </template>
           <template v-if="canCreate" #empty-action>
-            <ActionButton kind="primary" label="Create the first record" icon="plus" @press="openRecord('new')" />
+            <ActionButton kind="primary" label="Create the first record" icon="plus" :disabled-reason="newDisabledReason" @press="openRecord('new')" />
+          </template>
+          <template v-if="canSettleStandalone" #toolbar-actions>
+            <ActionButton kind="secondary" density="row" :label="gloss('settle').label" icon="list-checks" @press="openSettle(null)" />
           </template>
         </DataTable>
       </PullToRefresh>
+      <ContextPanel v-if="contextRecord" :title="recordType.label">
+        <RecordContext
+          :swap-key="contextRecord.id"
+          :list-label="recordType.label"
+          :list-icon="recordTypeIconFor(recordType)"
+          :list-tint="recordTypeTint(recordType)"
+          :title="contextTitle"
+          :status="contextStatus"
+          :meta="contextMeta"
+          :meta-title="contextMetaTitle"
+          :facts="contextFacts"
+          :images="contextImages"
+          :activity="contextActivity"
+          :activity-note="contextActivityNote"
+          :chart="contextChart"
+          :can-open="true"
+          :position="contextPosition"
+          :can-prev="contextIndex > 0"
+          :can-next="contextIndex >= 0 && contextIndex < records.length - 1"
+          @open="openRecord(contextRecord)"
+          @close="closeContext"
+          @prev="stepContext(-1)"
+          @next="stepContext(1)"
+        >
+          <template v-if="recordType.actions?.length" #actions>
+            <RecordActions :record-type="recordType" :record="contextRecord" :record-types="recordTypes ?? []" density="row" @done="onActionDone" />
+          </template>
+          <template #facts>
+            <PaymentFacts :record-type="recordType" :record="contextRecord" :record-types="recordTypes ?? []" />
+          </template>
+        </RecordContext>
+      </ContextPanel>
       <ResponsiveDialog v-model:open="advancedOpen" title="Advanced filter" :wide="true">
         <p class="text-muted-foreground mb-2 text-sm">Show {{ recordType.label }} records matching the conditions. Saved lists apply one click from the chips above.</p>
         <ConditionBuilder v-model="advancedDraft" :fields="recordBuilderFields" />
@@ -1500,5 +2243,100 @@ function attemptDetail(entry: PostingLogEntry): string {
         @confirm="pendingDelete && deleteOne(pendingDelete)"
       />
     </template>
+    <DetailSheet v-model:open="settleOpen" wide title="Settle against invoices">
+      <div v-if="settleLoadingContext" class="grid gap-2" aria-busy="true" aria-label="Loading payment details">
+        <Skeleton class="h-5 w-full" />
+      </div>
+      <div v-if="!settleVoucher" class="grid gap-2 [&_[data-slot=native-select-wrapper]]:w-full">
+        <p class="sheet-label">Payment</p>
+        <SelectField id="settle-voucher-type" label="Payment record" :options="settleTypeOptions" v-model="settleStandaloneType" />
+        <LinkField v-if="settleStandaloneType" id="settle-voucher-id" label="Which payment" :record-type-key="settleStandaloneType" :target-label="settleStandaloneType" v-model="settleStandaloneId" />
+        <TextField id="settle-voucher-revision" label="Payment version" placeholder="2" autocomplete="off" v-model="settleStandaloneRevision" />
+      </div>
+      <div class="grid gap-2">
+        <p class="sheet-label">Payment details</p>
+        <p v-if="settleSide === 'debit'" class="muted-label">Settling money owed to us.</p>
+        <p v-else-if="settleSide === 'credit'" class="muted-label">Settling money we owe.</p>
+        <p v-if="settleVoucher && settleCompany" class="text-sm">{{ settleCompanies.labelOf(settleCompany) }} · {{ settleBook }} · {{ settleCurrency }}</p>
+        <details :open="!settleVoucher">
+          <summary class="sheet-label cursor-pointer">Change details</summary>
+          <div class="grid gap-2 pt-2 sm:grid-cols-2">
+            <SelectField v-if="settleCompanies.companies.value.length > 0" id="settle-company" :label="gloss('company').label" :options="settleCompanies.companies.value" v-model="settleCompany" @update:model-value="loadSettleItems" />
+            <TextField v-else id="settle-company" :label="gloss('company').label" autocomplete="off" v-model="settleCompany" @blur="loadSettleItems" />
+            <TextField id="settle-book" :label="gloss('settleBook').label" autocomplete="off" v-model="settleBook" @blur="loadSettleItems" />
+            <TextField id="settle-control" :label="gloss('settleAccount').label" :help="settleControlHint || undefined" autocomplete="off" v-model="settleControl" />
+            <TextField id="settle-currency" label="Currency" autocomplete="off" v-model="settleCurrency" />
+          </div>
+        </details>
+      </div>
+      <div class="grid gap-2 [&_[data-slot=native-select-wrapper]]:w-full">
+        <p class="sheet-label">Party</p>
+        <SelectField id="settle-party-type" label="Party records" :options="settleTypeOptions" :model-value="settlePartyType" @update:model-value="settlePartyType = $event; settlePartyId = ''; settleItemsState = 'idle'; settleItems = []" />
+        <LinkField v-if="settlePartyType" id="settle-party-id" label="Which party" :record-type-key="settlePartyType" :target-label="settlePartyType" :model-value="settlePartyId" @update:model-value="settlePartyId = $event; loadSettleItems()" />
+      </div>
+      <div>
+        <p class="sheet-label">{{ gloss('openInvoices').label }}</p>
+        <div v-if="settleItemsState === 'loading'" class="grid gap-2" aria-busy="true" aria-label="Loading open invoices">
+          <Skeleton class="h-12 w-full" />
+          <Skeleton class="h-12 w-full" />
+        </div>
+        <div v-else-if="settleItemsState === 'error'" class="flex flex-col items-center gap-2 px-6 py-8 text-center">
+          <CircleAlert class="size-5 text-destructive" aria-hidden="true" />
+          <p>{{ settleItemsError }}</p>
+          <ActionButton kind="secondary" label="Try again" icon="refresh-ccw" @press="loadSettleItems" />
+        </div>
+        <template v-else-if="settleVisibleItems.length > 0">
+          <ul class="grid gap-2" role="list">
+            <li v-for="item in settleVisibleItems" :key="item.id" class="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 gap-y-2 border-b pb-2">
+              <Checkbox
+                :model-value="settlePicks[item.id]?.picked ?? false"
+                :aria-label="`Pick ${settleSourceLabel(item)}`"
+                @update:model-value="settlePicks[item.id] = { picked: Boolean($event), amount: settlePicks[item.id]?.amount ?? '' }"
+              />
+              <div class="grid min-w-0 gap-2 sm:grid-cols-[minmax(0,1fr)_auto_9rem] sm:items-center">
+                <div class="min-w-0">
+                  <div class="truncate font-medium">{{ settleSourceLabel(item) }}</div>
+                  <div class="muted-label">{{ item.dueDate || 'No due date' }} · {{ item.currency }}</div>
+                </div>
+                <div class="muted-label tabular-nums sm:text-right">{{ gloss('leftToPay').label }}: {{ trimAmount(item.residualAmount) }}</div>
+                <Input
+                  :id="`settle-amount-${item.id}`"
+                  :aria-label="`Amount to settle on ${settleSourceLabel(item)}`"
+                  placeholder="Auto"
+                  autocomplete="off"
+                  inputmode="decimal"
+                  class="w-full text-right tabular-nums"
+                  :model-value="settlePicks[item.id]?.amount ?? ''"
+                  @update:model-value="settlePicks[item.id] = { picked: settlePicks[item.id]?.picked ?? true, amount: String($event) }"
+                />
+              </div>
+            </li>
+          </ul>
+        </template>
+        <p v-else class="muted-label">{{ settleItemsState === 'idle' ? 'Pick a party to list its open invoices.' : settleItems.length > 0 ? 'No open invoices on this side.' : 'No open invoices for this party.' }}</p>
+      </div>
+      <div class="grid gap-2">
+        <p class="sheet-label">Payment</p>
+        <div class="grid gap-2 sm:grid-cols-2">
+          <NumberField id="settle-payment" label="Payment amount" autocomplete="off" v-model="settleAmount" />
+          <DateField id="settle-date" label="Posting date" v-model="settleDate" />
+        </div>
+        <TextField id="settle-reason" label="Reason" optional help="Needed only for a closed period." autocomplete="off" v-model="settleReason" />
+        <details>
+          <summary class="sheet-label cursor-pointer">Foreign money</summary>
+          <div class="grid gap-2 pt-2 sm:grid-cols-3">
+            <TextField id="settle-rate-type" label="Rate type" placeholder="spot" autocomplete="off" v-model="settleRateType" />
+            <TextField id="settle-gain" label="Gain account" autocomplete="off" v-model="settleGainAccount" />
+            <TextField id="settle-loss" label="Loss account" autocomplete="off" v-model="settleLossAccount" />
+          </div>
+        </details>
+      </div>
+      <p v-if="settleFormError" role="alert" class="text-sm text-destructive">{{ settleFormError }}</p>
+      <p v-if="!props.canWriteLedger" class="muted-label">Settling needs the books permission. Ask an owner to grant it.</p>
+      <template #footer>
+        <ActionButton kind="secondary" label="Split remainder" icon="check" @press="splitSettleRemainder" />
+        <ActionButton kind="primary" :label="gloss('settle').label" icon="list-checks" :busy="settleApplying" :disabled-reason="props.canWriteLedger ? null : 'Settling needs the books permission.'" @press="applySettle" />
+      </template>
+    </DetailSheet>
   </section>
 </template>

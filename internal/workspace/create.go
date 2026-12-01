@@ -10,37 +10,132 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/go-sql-driver/mysql"
 	"github.com/google/uuid"
 	"gopkg.in/yaml.v3"
 )
 
-// InitHome writes athena-home.yaml and the server login into dir.
-// It refuses to overwrite an existing home.
-func InitHome(dir, serverURL string) error {
-	if exists(filepath.Join(dir, HomeFile)) {
-		return fmt.Errorf("%s already contains a home", dir)
+// InitOptions is the server login InitHome saves.
+type InitOptions struct {
+	Dir      string
+	Host     string
+	Port     int
+	User     string
+	Password string
+}
+
+// homeGitignore keeps private and per-machine files out of Git.
+const homeGitignore = "# Private settings and per-machine state.\n.env\n.env.local\n.env.*.local\n.current\n.trash/\n.athena/\n"
+
+// benchFolders are the folders InitBench creates besides workspaces/ and
+// secrets/, each with a short README.
+var benchFolders = map[string]string{
+	WorkspacesFolder: "Workspaces live here, one folder each, with its athena.yaml and its files.\n",
+	"packs":          "Installed Packs, one folder each with a version. Pack install is not implemented yet.\n",
+	"extensions":     "Code apps for a custom build. Nothing reads this folder yet.\n",
+	"backups":        "Database dumps from athena backup, one folder per Workspace.\n",
+	"logs":           "Reserved for server logs. athena run does not write here yet.\n",
+}
+
+// InitBench is InitHome for a bench (ADR-0044, Proposed): it also writes
+// layout: bench, creates workspaces/, packs/, extensions/, backups/, logs/ and
+// a 0700 secrets/, and writes a .env without a server password. A bench has no
+// server login of its own; each Workspace gets its own.
+func InitBench(o InitOptions) error {
+	if exists(filepath.Join(o.Dir, HomeFile)) {
+		return fmt.Errorf("%s already contains a home", o.Dir)
 	}
-	if err := os.MkdirAll(dir, 0o755); err != nil {
+	if exists(filepath.Join(o.Dir, ".env")) {
+		return fmt.Errorf("%s already has a .env; remove it or choose another directory", o.Dir)
+	}
+	if o.Host == "" {
+		o.Host = DefaultHost
+	}
+	if o.Port == 0 {
+		o.Port = 3306
+	}
+	if err := os.MkdirAll(o.Dir, 0o755); err != nil {
 		return err
 	}
-	home := Home{FormatVersion: 1, Database: HomeDatabase{Driver: "mariadb", CredentialsEnv: ServerURLEnv}}
+	for name, readme := range benchFolders {
+		dir := filepath.Join(o.Dir, name)
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			return err
+		}
+		if path := filepath.Join(dir, "README.md"); !exists(path) {
+			if err := os.WriteFile(path, []byte(readme), 0o644); err != nil {
+				return err
+			}
+		}
+	}
+	secrets := filepath.Join(o.Dir, "secrets")
+	if err := os.MkdirAll(secrets, 0o700); err != nil {
+		return err
+	}
+	if err := os.Chmod(secrets, 0o700); err != nil {
+		return err
+	}
+	env := "# Private settings for this bench. Keep it private; it is never committed.\n"
+	if err := atomicWrite(filepath.Join(o.Dir, ".env"), []byte(env), 0o600); err != nil {
+		return err
+	}
+	if !exists(filepath.Join(o.Dir, ".gitignore")) {
+		if err := os.WriteFile(filepath.Join(o.Dir, ".gitignore"), []byte(homeGitignore+"secrets/\nbackups/\nlogs/\n"), 0o644); err != nil {
+			return err
+		}
+	}
+	home := Home{FormatVersion: 1, Layout: LayoutBench, Database: HomeDatabase{Driver: DriverMariaDB, CredentialsEnv: ServerURLEnv, Host: o.Host, Port: o.Port}}
 	data, err := yaml.Marshal(home)
 	if err != nil {
 		return err
 	}
-	header := "# Athena home. Each workspace is a sibling directory with its own database.\n# The server login is in .env.local, which must stay private.\n"
-	if err := os.WriteFile(filepath.Join(dir, HomeFile), append([]byte(header), data...), 0o644); err != nil {
+	header := "# Athena bench. Workspaces are in workspaces/, each with its own database and login.\n# Secrets are in .env and secrets/, which must stay private.\n"
+	return os.WriteFile(filepath.Join(o.Dir, HomeFile), append([]byte(header), data...), 0o644)
+}
+
+// InitHome writes athena-home.yaml (host, port and user, never the password),
+// a 0600 .env holding ATHENA_DB_PASSWORD, and a .gitignore into o.Dir. It
+// refuses to overwrite an existing home or .env. The marker file is written
+// last, so a failed run leaves no half home.
+func InitHome(o InitOptions) error {
+	if exists(filepath.Join(o.Dir, HomeFile)) {
+		return fmt.Errorf("%s already contains a home", o.Dir)
+	}
+	if exists(filepath.Join(o.Dir, ".env")) {
+		return fmt.Errorf("%s already has a .env; remove it or choose another directory", o.Dir)
+	}
+	if o.User == "" {
+		return errors.New("a database user is required")
+	}
+	if o.Host == "" {
+		o.Host = DefaultHost
+	}
+	if o.Port == 0 {
+		o.Port = 3306
+	}
+	quoted, err := QuoteEnv(o.Password)
+	if err != nil {
+		return fmt.Errorf("the database password cannot be saved: %w", err)
+	}
+	if err := os.MkdirAll(o.Dir, 0o755); err != nil {
 		return err
 	}
-	env := fmt.Sprintf("# Database server login for every workspace in this home. Keep private.\n%s='%s'\n", ServerURLEnv, serverURL)
-	if err := os.WriteFile(filepath.Join(dir, ".env.local"), []byte(env), 0o600); err != nil {
+	env := "# Database server password for every workspace in this home. Keep private.\n" + "ATHENA_DB_PASSWORD=" + quoted + "\n"
+	if err := atomicWrite(filepath.Join(o.Dir, ".env"), []byte(env), 0o600); err != nil {
 		return err
 	}
-	ignore := "# The server login and any other private settings.\n.env.local\n.env.*.local\n"
-	if !exists(filepath.Join(dir, ".gitignore")) {
-		return os.WriteFile(filepath.Join(dir, ".gitignore"), []byte(ignore), 0o644)
+	if !exists(filepath.Join(o.Dir, ".gitignore")) {
+		if err := os.WriteFile(filepath.Join(o.Dir, ".gitignore"), []byte(homeGitignore), 0o644); err != nil {
+			return err
+		}
 	}
-	return nil
+	home := Home{FormatVersion: 1, Database: HomeDatabase{Driver: DriverMariaDB, CredentialsEnv: ServerURLEnv, Host: o.Host, Port: o.Port, User: o.User}}
+	data, err := yaml.Marshal(home)
+	if err != nil {
+		return err
+	}
+	header := "# Athena home. Each workspace is a sibling directory with its own database.\n# The server password is in .env, which must stay private.\n"
+	return os.WriteFile(filepath.Join(o.Dir, HomeFile), append([]byte(header), data...), 0o644)
 }
 
 // CreateResult describes a created workspace.
@@ -54,11 +149,38 @@ type CreateResult struct {
 // Create makes a new workspace in the home: it stages the workspace files
 // beside their final directory, creates the workspace database and records the
 // workspace ID in it, then moves the files into place and initializes Git.
+// serverURL is the home's server login, which creates the database and stays
+// the Workspace's login (older homes).
 //
 // Each step can be retried. A staging directory left by an interrupted run is
 // reused with its ID and any edited files. An existing workspace directory, or a
 // database that holds tables but no matching workspace ID, is never adopted.
 func Create(ctx context.Context, home, name, serverURL, coreVersion string) (CreateResult, error) {
+	return create(ctx, home, name, serverURL, coreVersion, nil)
+}
+
+// ProvisionOptions makes Create give the Workspace its own database login.
+type ProvisionOptions struct {
+	// UserHost names the host the login connects from; empty means loopback
+	// for a server on this machine.
+	UserHost string
+	// BeforeMove runs with the Workspace login's server URL after the database
+	// and login exist and before the staging folder moves into place. A
+	// failure leaves the staging folder for a retry.
+	BeforeMove func(ctx context.Context, workspaceServerURL string, manifest Manifest) error
+}
+
+// CreateProvisioned is Create for a bench: adminURL is an administrator login
+// that may create databases and users. It creates the database and the
+// Workspace's own login (LoginName), writes the login to athena.yaml
+// database.user and its password to the staging .env (0600) before the folder
+// moves into place, and never writes the administrator login anywhere. A
+// retry reuses the password in the staging .env. Only MariaDB is supported.
+func CreateProvisioned(ctx context.Context, home, name, adminURL, coreVersion string, opt ProvisionOptions) (CreateResult, error) {
+	return create(ctx, home, name, adminURL, coreVersion, &opt)
+}
+
+func create(ctx context.Context, home, name, serverURL, coreVersion string, prov *ProvisionOptions) (CreateResult, error) {
 	name = strings.TrimSpace(name)
 	if name == "" {
 		return CreateResult{}, errors.New("a workspace name is required")
@@ -71,17 +193,28 @@ func Create(ctx context.Context, home, name, serverURL, coreVersion string) (Cre
 	if err != nil {
 		return CreateResult{}, err
 	}
-	final := filepath.Join(home, slug)
+	if prov != nil && loaded.Database.Driver != DriverMariaDB {
+		return CreateResult{}, errors.New("a Workspace login is created for MariaDB only")
+	}
+	container := WorkspacesDir(home)
+	if err := os.MkdirAll(container, 0o755); err != nil {
+		return CreateResult{}, err
+	}
+	final := filepath.Join(container, slug)
 	if _, err := os.Lstat(final); err == nil {
 		return CreateResult{}, fmt.Errorf("%s already exists; choose another name", final)
 	}
-	staging := filepath.Join(home, "."+slug+".creating")
+	staging := filepath.Join(container, "."+slug+".creating")
 
 	manifest, err := stageFiles(staging, name, slug, coreVersion)
 	if err != nil {
 		return CreateResult{}, fmt.Errorf("stage workspace files: %w", err)
 	}
-	if err := createDatabase(ctx, loaded.Database.Driver, serverURL, manifest); err != nil {
+	if prov != nil {
+		if err := provisionLogin(ctx, loaded, staging, serverURL, &manifest, *prov); err != nil {
+			return CreateResult{}, err
+		}
+	} else if err := createDatabase(ctx, loaded.Database.Driver, serverURL, manifest); err != nil {
 		return CreateResult{}, err
 	}
 	if err := os.Rename(staging, final); err != nil {
@@ -97,6 +230,66 @@ func Create(ctx context.Context, home, name, serverURL, coreVersion string) (Cre
 		result.GitInitialized = true
 	}
 	return result, nil
+}
+
+// provisionLogin saves the Workspace login to the staging folder, then creates
+// the database and the login with the administrator connection. The login
+// name and password are written first so an interrupted run can be retried
+// with the same password.
+func provisionLogin(ctx context.Context, home Home, staging, adminURL string, manifest *Manifest, opt ProvisionOptions) error {
+	cfg, err := mysql.ParseDSN(adminURL)
+	if err != nil {
+		return fmt.Errorf("parse the administrator login: %w", err)
+	}
+	slug := manifest.Slug
+	user := LoginName(slug)
+	hosts, err := UserHosts(home.Database.Host, opt.UserHost)
+	if err != nil {
+		return err
+	}
+	envPath := filepath.Join(staging, ".env")
+	saved, err := ReadEnvFile(envPath)
+	if err != nil {
+		return err
+	}
+	password, retry := saved["ATHENA_DB_PASSWORD"], true
+	if password == "" {
+		retry = false
+		if password, err = NewPassword(); err != nil {
+			return err
+		}
+		quoted, err := QuoteEnv(password)
+		if err != nil {
+			return err
+		}
+		env := "# This Workspace's database login password. Keep it private.\nATHENA_DB_PASSWORD=" + quoted + "\n"
+		if err := atomicWrite(envPath, []byte(env), 0o600); err != nil {
+			return err
+		}
+	}
+	if err := SetKey(NewSetTarget(staging, false), KeyDatabaseUser, user); err != nil {
+		return err
+	}
+	manifest.Database.User = user
+
+	if err := createDatabase(ctx, DriverMariaDB, adminURL, *manifest); err != nil {
+		return err
+	}
+	connector, err := mysql.NewConnector(cfg)
+	if err != nil {
+		return err
+	}
+	admin := sql.OpenDB(connector)
+	defer admin.Close()
+	if err := Provision(ctx, admin, slug, hosts, password, retry); err != nil {
+		return err
+	}
+	if opt.BeforeMove == nil {
+		return nil
+	}
+	login := *cfg
+	login.User, login.Passwd, login.DBName = user, password, ""
+	return opt.BeforeMove(ctx, login.FormatDSN(), *manifest)
 }
 
 // stageFiles writes any workspace files missing from the staging directory and

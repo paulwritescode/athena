@@ -25,10 +25,10 @@ const tileIcon = computed(() => {
 
 <template>
   <span class="flex min-w-0 items-center gap-3">
-    <span v-if="image" class="grid size-8 shrink-0 place-items-center overflow-hidden rounded-[calc(var(--radius)-2px)] border" aria-hidden="true">
+    <span v-if="image" class="grid size-8 shrink-0 place-items-center overflow-hidden rounded-control border" aria-hidden="true">
       <WorkspaceImage :path="image" thumbnail :alt="imageAlt ?? ''" class="size-full" />
     </span>
-    <span v-else-if="tileIcon" class="bg-muted grid size-8 shrink-0 place-items-center rounded-[calc(var(--radius)-2px)] border" aria-hidden="true">
+    <span v-else-if="tileIcon" class="bg-muted grid size-8 shrink-0 place-items-center rounded-control border" aria-hidden="true">
       <component :is="tileIcon" class="text-muted-foreground size-4" />
     </span>
     <span class="min-w-0">

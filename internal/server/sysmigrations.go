@@ -1049,6 +1049,80 @@ func SystemMigrations() []store.Migration {
 			`ALTER TABLE athena_rule_versions ADD COLUMN IF NOT EXISTS message VARCHAR(500) NULL AFTER condition_expr`,
 			`ALTER TABLE athena_rule_versions ADD COLUMN IF NOT EXISTS sets JSON NULL AFTER message`,
 		)},
+		// Integration surface (ADR-0035): the provider inbox's evidence
+		// archive (one row per verified delivery with its signature
+		// evidence, raw body and Operation_ID), content-addressed
+		// attachment metadata (bytes live in the B9 Image storage), the
+		// scoped search index and Record-visibility comments. It seeds
+		// nothing: providers deliver, users attach, comment and search
+		// through the later C10 slices.
+		{Version: 25, Name: "integrations", Up: execAll(
+			`CREATE TABLE IF NOT EXISTS athena_provider_inbox (
+				id CHAR(36) NOT NULL PRIMARY KEY,
+				provider VARCHAR(36) NOT NULL,
+				provider_event_id VARCHAR(200) NOT NULL,
+				operation_id VARCHAR(140) NOT NULL,
+				key_version BIGINT NOT NULL,
+				signature VARCHAR(140) NOT NULL,
+				body MEDIUMTEXT NOT NULL,
+				created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+				UNIQUE KEY uq_provider_inbox_event (provider, provider_event_id),
+				KEY idx_provider_inbox_operation (operation_id)
+			) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
+			`CREATE TABLE IF NOT EXISTS athena_attachments (
+				id CHAR(36) NOT NULL PRIMARY KEY,
+				owner_type VARCHAR(140) NOT NULL,
+				owner_id CHAR(36) NOT NULL,
+				file_name VARCHAR(255) NOT NULL,
+				digest CHAR(64) NOT NULL,
+				media_type VARCHAR(140) NOT NULL,
+				size_bytes BIGINT NOT NULL,
+				version BIGINT NOT NULL,
+				storage_path VARCHAR(600) NOT NULL,
+				uploaded_by VARCHAR(140) NOT NULL DEFAULT '',
+				created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+				UNIQUE KEY uq_attachments_owner_version (owner_type, owner_id, file_name, version),
+				KEY idx_attachments_digest (digest),
+				KEY idx_attachments_owner (owner_type, owner_id)
+			) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
+			`CREATE TABLE IF NOT EXISTS athena_search_index (
+				id CHAR(36) NOT NULL PRIMARY KEY,
+				record_type VARCHAR(140) NOT NULL,
+				record_id CHAR(36) NOT NULL,
+				title VARCHAR(500) NOT NULL DEFAULT '',
+				content MEDIUMTEXT NOT NULL,
+				updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+				UNIQUE KEY uq_search_index_record (record_type, record_id),
+				FULLTEXT KEY ft_search_index_content (title, content)
+			) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
+			`CREATE TABLE IF NOT EXISTS athena_comments (
+				id CHAR(36) NOT NULL PRIMARY KEY,
+				record_type VARCHAR(140) NOT NULL,
+				record_id CHAR(36) NOT NULL,
+				author VARCHAR(140) NOT NULL,
+				body TEXT NOT NULL,
+				mentions JSON NULL,
+				created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+				KEY idx_comments_record (record_type, record_id)
+			) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
+		)},
+		// Migration 26 adds the Workspace options table. It holds one named
+		// JSON value per option; the first option is the view scope type
+		// (ADR-0036, Proposed). It seeds nothing.
+		{Version: 26, Name: "workspace_options", Up: execAll(
+			`CREATE TABLE IF NOT EXISTS athena_workspace_options (
+				name VARCHAR(63) NOT NULL PRIMARY KEY,
+				value_json JSON NOT NULL,
+				revision BIGINT NOT NULL DEFAULT 1,
+				updated_by VARCHAR(255) NOT NULL DEFAULT '',
+				updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+			) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
+		)},
+		// Migration 27 adds show_on_home to saved lists: a list marked so
+		// shows as a count tile on the Home page (ADR-0034 amended, Proposed).
+		{Version: 27, Name: "list_show_on_home", Up: execAll(
+			`ALTER TABLE athena_lists ADD COLUMN IF NOT EXISTS show_on_home TINYINT(1) NOT NULL DEFAULT 0 AFTER columns`,
+		)},
 	}
 }
 

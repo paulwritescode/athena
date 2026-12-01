@@ -1,0 +1,26 @@
+{
+  "id": "FEAT-002",
+  "type": "feat",
+  "description": "Batch 2: context column donut with distinct slice colours and unclipped amounts (cause: BarList 3rem value column and chartPicker testing DONUT_MAX before grouping), same chart in hover card and hub summary, Home stat cards of equal height with one reserved line of comma-separated facts that rotates. Follows plan.md items 5-7. Independent of FEAT-001.",
+  "status": "completed",
+  "steps": [
+    "chartPicker.ts: for additive categories group to top 5 plus Other before the DONUT_MAX test; tests in chartPicker.test.ts.",
+    "Rebuild DonutChart.vue: hairline gap between slices in --card, slices accessible with name and value, legend rows that wrap so the full amount never truncates (names truncate with title), legend-slice hover and focus linking, Other muted; BarList.vue value column max-content; tests in chartColors.test.ts and a new DonutChart.test.ts.",
+    "PaymentFacts.vue: replace ProgressBar by a two-slice donut (paid, remaining); delete ProgressBar.vue if unused; make RecordHoverCard/RecordCardBody and HubOverview show the same ChartFor output; update paymentFacts.test.ts and contextChart.test.ts.",
+    "homeData.ts: shorten statFactText phrases, add pure groupFacts with tests; HomePage.vue: fixed tile height, one reserved fact line, cross-fade groups every 4 s (120 ms opacity, pause on hover/focus, none under reduced motion), tooltip and screen-reader text with all facts.",
+    "Docs: donut not bars in docs/design/athena-design-system.md and docs/design/athena-context-column.md. Add a Batch 2 section to the harness (Goods receipt context column in dark, palettes match and vivid, Home tiles equal height at 4 widths in both themes). Commit."
+  ],
+  "acceptance_criteria": [
+    "Context column shows a donut with total in the centre and a legend with name, full amount and share; no amount is clipped at 24rem, the minimum column width or in the phone drawer.",
+    "Slices differ under match and vivid palettes in light and dark.",
+    "No progress-bar rows remain in the context column.",
+    "All four Home tiles have equal height at 375, 768, 1280 and 1440 in both themes and facts stay on one line."
+  ],
+  "verification": [
+    "pnpm --dir web exec vue-tsc -b",
+    "CI=true pnpm --dir web run test",
+    "Browser harness Batch 2 section; open the screenshots"
+  ],
+  "blocked_reason": null,
+  "findings": "Ran: pnpm exec vue-tsc -b (clean); CI=true pnpm run test (108 files, 1010 passed); browser harness Batch 2 only (B2_ONLY=1 env skips earlier sections) via suite, exit 0, 0 page errors, screenshots in desk-batches/shots-b2 opened (column dark/light match and vivid at 1280/1440, Home light/dark 375-1440). Not run here: go tests (no Go change), full harness including Batch 1 after these edits. Notes for later steps: the context column exists only from 1280 px (ContextPanel), so there is no phone drawer to check; hover card and hub use the same ChartFor and picker. Removed the 'progress' chart shape and ProgressBar.vue. Home facts: StatFacts.vue estimates fit by characters (6.6 px each), so a single long phrase can still truncate at 375 (full text in tooltip and sr-only text). Harness: B2_ONLY=1 runs only Batch 2; Home route is /view. Under reduced motion groups swap without a fade."
+}

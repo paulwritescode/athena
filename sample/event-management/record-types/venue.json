@@ -1,0 +1,15 @@
+{
+  "key": "venue",
+  "label": "Venue",
+  "description": "A Nairobi venue Circle Space hires for events.",
+  "kind": "master",
+  "groupLabel": "Events",
+  "labelField": "name",
+  "fields": [
+    {"key": "name", "label": "Name", "type": "Text", "required": true},
+    {"key": "area", "label": "Area", "type": "Text"},
+    {"key": "address", "label": "Address", "type": "Long text"},
+    {"key": "capacity", "label": "Capacity", "type": "Number", "required": true, "min": "1"},
+    {"key": "contact_phone", "label": "Contact phone", "type": "Phone"}
+  ]
+}

@@ -1,0 +1,240 @@
+syntax = "proto3";
+
+package athena.v1;
+
+option go_package = "athena-erp/gen/athena/v1;athenav1";
+
+// IntegrationService is the integration surface (ADR-0035, Proposed):
+// attachments, comments, search, import and export on Records, and the
+// provider inbox evidence list. Record procedures carry the Record Type key
+// and are gated by the caller's Grants on it; the handler then applies the
+// same row Scope as reads, so a Record the caller cannot read looks missing.
+// Provider webhooks are verified and recorded by the operator CLI
+// (athena inbox ingest); no procedure accepts one.
+service IntegrationService {
+  // ListAttachments returns the latest version of each file on the Record,
+  // by file name. With file_name set it returns every version of that file,
+  // newest first.
+  rpc ListAttachments(ListAttachmentsRequest) returns (ListAttachmentsResponse);
+  // UploadAttachment stores a PNG, JPEG or WebP image as the next immutable
+  // version of the named file on the Record. The same bytes attached again
+  // return the existing version.
+  rpc UploadAttachment(UploadAttachmentRequest) returns (UploadAttachmentResponse);
+  // DownloadAttachment returns one attachment's bytes after the same read
+  // check as the Record.
+  rpc DownloadAttachment(DownloadAttachmentRequest) returns (DownloadAttachmentResponse);
+  // DeleteAttachment removes one attachment version. Its bytes go when no
+  // other version holds them.
+  rpc DeleteAttachment(DeleteAttachmentRequest) returns (DeleteAttachmentResponse);
+  // ListComments returns the Record's comments, oldest first.
+  rpc ListComments(ListCommentsRequest) returns (ListCommentsResponse);
+  // AddComment adds a note with optional mentions (usernames).
+  rpc AddComment(AddCommentRequest) returns (AddCommentResponse);
+  // DeleteComment removes one comment.
+  rpc DeleteComment(DeleteCommentRequest) returns (DeleteCommentResponse);
+  // Search runs a full-text query and returns only the hits the caller may
+  // read. Fewer than limit hits may come back.
+  rpc Search(SearchRequest) returns (SearchResponse);
+  // ImportRecords parses CSV or JSON and checks it against the Record Type.
+  // With dry_run it writes nothing and returns the plan. Otherwise an
+  // invalid plan writes nothing and a valid one creates each row through the
+  // Record write path, so every field rule, Grant and Rule applies.
+  rpc ImportRecords(ImportRecordsRequest) returns (ImportRecordsResponse);
+  // ExportRecords returns the Records the caller may read as CSV or JSON,
+  // with the fields the caller may see, in definition order.
+  rpc ExportRecords(ExportRecordsRequest) returns (ExportRecordsResponse);
+  // ListProviderEvents returns verified provider events the inbox recorded,
+  // newest first. The raw body stays in the evidence table and is not
+  // returned. Needs the build system permission.
+  rpc ListProviderEvents(ListProviderEventsRequest) returns (ListProviderEventsResponse);
+}
+
+message Attachment {
+  string id = 1;
+  string record_type_key = 2;
+  string record_id = 3;
+  string file_name = 4;
+  // SHA-256 of the stored bytes, hex.
+  string digest = 5;
+  string media_type = 6;
+  int64 size_bytes = 7;
+  // Per record and file name, from 1.
+  int64 version = 8;
+  string uploaded_by = 9;
+  // RFC 3339 UTC.
+  string created_at = 10;
+}
+
+message ListAttachmentsRequest {
+  string record_type_key = 1;
+  string record_id = 2;
+  string file_name = 3;
+}
+
+message ListAttachmentsResponse {
+  repeated Attachment attachments = 1;
+}
+
+message UploadAttachmentRequest {
+  string record_type_key = 1;
+  string record_id = 2;
+  // A name, never a path.
+  string file_name = 3;
+  bytes content = 4;
+}
+
+message UploadAttachmentResponse {
+  Attachment attachment = 1;
+}
+
+message DownloadAttachmentRequest {
+  string record_type_key = 1;
+  string id = 2;
+}
+
+message DownloadAttachmentResponse {
+  Attachment attachment = 1;
+  bytes content = 2;
+}
+
+message DeleteAttachmentRequest {
+  string record_type_key = 1;
+  string id = 2;
+}
+
+message DeleteAttachmentResponse {}
+
+message Comment {
+  string id = 1;
+  string record_type_key = 2;
+  string record_id = 3;
+  string author = 4;
+  string body = 5;
+  repeated string mentions = 6;
+  // RFC 3339 UTC.
+  string created_at = 7;
+}
+
+message ListCommentsRequest {
+  string record_type_key = 1;
+  string record_id = 2;
+  // Defaults to 100; capped at 100.
+  int32 limit = 3;
+}
+
+message ListCommentsResponse {
+  repeated Comment comments = 1;
+}
+
+message AddCommentRequest {
+  string record_type_key = 1;
+  string record_id = 2;
+  string body = 3;
+  repeated string mentions = 4;
+}
+
+message AddCommentResponse {
+  Comment comment = 1;
+}
+
+message DeleteCommentRequest {
+  string record_type_key = 1;
+  string id = 2;
+}
+
+message DeleteCommentResponse {}
+
+message SearchRequest {
+  string query = 1;
+  // Defaults to 20; capped at 100.
+  int32 limit = 2;
+  // Limits the result to Records that reach this Record of the Workspace's
+  // view scope type within 3 links (view scope, ADR-0036). Empty is the
+  // combined view. Types with no path to the scope type stay unfiltered.
+  string view_scope_record_id = 3;
+}
+
+message SearchHit {
+  string record_type_key = 1;
+  string record_id = 2;
+  string title = 3;
+  string snippet = 4;
+  double relevance = 5;
+}
+
+message SearchResponse {
+  repeated SearchHit hits = 1;
+}
+
+message ImportIssue {
+  // 0 for file-level issues, otherwise the 1-based data row.
+  int32 row = 1;
+  string column = 2;
+  string message = 3;
+}
+
+message ImportRow {
+  int32 row = 1;
+  map<string, string> values = 2;
+  repeated ImportIssue issues = 3;
+}
+
+message ImportOutcome {
+  int32 row = 1;
+  // The created Record id; empty when the row failed.
+  string record_id = 2;
+  string error = 3;
+}
+
+message ImportRecordsRequest {
+  string record_type_key = 1;
+  // "csv" or "json".
+  string format = 2;
+  bytes data = 3;
+  bool dry_run = 4;
+}
+
+message ImportRecordsResponse {
+  repeated string columns = 1;
+  repeated ImportRow rows = 2;
+  // True when no row or file carries an issue.
+  bool valid = 3;
+  // One per row written; empty on a dry run or an invalid plan.
+  repeated ImportOutcome outcomes = 4;
+}
+
+message ExportRecordsRequest {
+  string record_type_key = 1;
+  // "csv" or "json".
+  string format = 2;
+}
+
+message ExportRecordsResponse {
+  bytes data = 1;
+  int32 row_count = 2;
+}
+
+message ProviderEvent {
+  string id = 1;
+  string provider = 2;
+  string provider_event_id = 3;
+  string operation_id = 4;
+  // Secrets key version that verified the signature.
+  int64 key_version = 5;
+  // RFC 3339 UTC.
+  string created_at = 6;
+}
+
+message ListProviderEventsRequest {
+  // Filter; empty means any.
+  string provider = 1;
+  // Defaults to 30; capped at 100.
+  int32 page_size = 2;
+  // Opaque cursor from a previous response.
+  string page_token = 3;
+}
+
+message ListProviderEventsResponse {
+  repeated ProviderEvent events = 1;
+  string next_page_token = 2;
+}

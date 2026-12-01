@@ -312,10 +312,12 @@ func TestRateClassesAndBoundedBuckets(t *testing.T) {
 	b := newRateBuckets(4)
 	now := time.Now()
 	classes := map[string]string{
-		athenav1connect.RecordServiceCreateRecordProcedure:   auth.SessionWrites,
-		athenav1connect.SystemServiceVerifyAuditLogProcedure: auth.SessionReports,
-		"/athena.v1.ReportService/GetReport":                 auth.SessionReports,
-		"/athena.v1.ReportService/ExportReport":              auth.SessionExports,
+		athenav1connect.RecordServiceCreateRecordProcedure:      auth.SessionWrites,
+		athenav1connect.SystemServiceVerifyAuditLogProcedure:    auth.SessionReports,
+		"/athena.v1.ReportService/GetReport":                    auth.SessionReports,
+		"/athena.v1.ReportService/ExportReport":                 auth.SessionExports,
+		athenav1connect.RecordServiceAggregateRecordsProcedure:  "",
+		athenav1connect.NotificationServiceUnreadCountProcedure: "",
 	}
 	for proc, want := range classes {
 		if got := sessionRateClass(proc); got != want {

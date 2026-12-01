@@ -1,0 +1,12 @@
+{
+  "task_id": "client-scope-payments",
+  "task_description": "Client view scope, invoice payments via generic actions/rollups/live fields, charts chosen by data shape, steady context column. See plan.md and brief.md.",
+  "status": "pending",
+  "feature_order": [
+    "FEAT-001",
+    "FEAT-002",
+    "FEAT-003",
+    "FEAT-004"
+  ],
+  "blocked_reason": null
+}

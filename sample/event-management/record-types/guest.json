@@ -1,0 +1,23 @@
+{
+  "key": "guest",
+  "label": "Guest",
+  "description": "One invited person. Guest rows carry the Z4 lifetime (anonymise 90 days after creation, guest class); see lifetimes.json.",
+  "kind": "master",
+  "groupLabel": "Guests",
+  "labelField": "full_name",
+  "fields": [
+    {"key": "full_name", "label": "Full name", "type": "Text", "required": true},
+    {"key": "email", "label": "Email", "type": "Email"},
+    {"key": "phone", "label": "Phone", "type": "Phone"},
+    {"key": "event", "label": "Event", "type": "Link", "required": true, "targetRecordTypeKey": "event"},
+    {
+      "key": "guest_type", "label": "Type", "type": "Enum", "required": true, "defaultValue": "regular",
+      "enumValues": [
+        {"value": "regular", "label": "Regular"},
+        {"value": "vip", "label": "VIP"},
+        {"value": "crew", "label": "Crew"}
+      ]
+    },
+    {"key": "notes", "label": "Notes", "type": "Long text"}
+  ]
+}

@@ -17,25 +17,23 @@ export type DeskRoute = ReturnType<typeof useDeskRoute>
 function belongsTo(page: Page, mode: 'build' | 'view'): boolean {
   // In View, overview is the record-list sentinel; queue and count are
   // View-only. In Build every other key belongs.
-  if (mode === 'view') return page === 'overview' || page === 'queue' || page === 'count'
-  return page !== 'queue' && page !== 'count'
+  if (mode === 'view') return page === 'overview' || page === 'queue' || page === 'count' || page === 'home'
+  return page !== 'queue' && page !== 'count' && page !== 'home'
 }
 
 export function useDeskRoute() {
-  // Resolves the default View list (first saved type). The composer owns the
-  // library, so it installs this; flips resolve the final address first and
-  // push exactly once.
-  let defaultTypeResolver: () => string = () => ''
   const mode = ref<'build' | 'view'>('build')
   const page = ref<Page>('overview')
   const selectedRecordType = ref('')
   // The open Record in View: '' for the table, 'new' for the create form, or a Record ID.
   const recordRoute = ref('')
+  // The related Record Type a record hub shows (/view/<type>/<id>/<related>), or ''.
+  const relatedRoute = ref('')
   // The open Record Type editor in Build: '' for the list, 'new' for the
   // create dialog over the list, or the type key.
   const recordTypeRoute = ref('')
   const lastBuildPage = ref<Page>('overview')
-  const lastViewPage = ref<Page>('overview')
+  const lastViewPage = ref<Page>('home')
   // True while the address names no page. Any navigation clears it.
   const notFound = ref(false)
   const landedExplicit = window.location.pathname !== '/' || window.location.search !== ''
@@ -57,6 +55,7 @@ export function useDeskRoute() {
       mode.value = 'build'
       page.value = parsed.page
       recordRoute.value = ''
+      relatedRoute.value = ''
       recordTypeRoute.value = parsed.page === 'record-types' ? parsed.recordType ?? '' : ''
       // The editor address names its own selection; the list keeps the legacy
       // query fallback. A fresh /new starts unselected; the dialog names the
@@ -68,17 +67,21 @@ export function useDeskRoute() {
       mode.value = 'view'
       page.value = parsed.page
       recordRoute.value = ''
+      relatedRoute.value = ''
       recordTypeRoute.value = ''
     } else if (parsed?.kind === 'records') {
       mode.value = 'view'
       page.value = 'overview'
       selectedRecordType.value = parsed.recordType
       recordRoute.value = parsed.record
+      relatedRoute.value = parsed.related
       recordTypeRoute.value = ''
     } else if (parsed?.kind === 'view') {
+      // Bare /view is Home.
       mode.value = 'view'
-      page.value = 'overview'
+      page.value = 'home'
       recordRoute.value = ''
+      relatedRoute.value = ''
       recordTypeRoute.value = ''
     } else {
       // A bare address (or the bare /build section root) reads the legacy
@@ -95,13 +98,14 @@ export function useDeskRoute() {
       page.value = pageKeys().find((item) => item === requested) ?? 'overview'
       selectedRecordType.value = query.get('record_type') ?? ''
       recordRoute.value = mode.value === 'view' ? query.get('record') ?? '' : ''
+      relatedRoute.value = ''
       recordTypeRoute.value = ''
     }
     syncLast()
   }
 
   function targetLocation(): string {
-    const path = buildRoutePath(mode.value, page.value, selectedRecordType.value, recordRoute.value, recordTypeRoute.value)
+    const path = buildRoutePath(mode.value, page.value, selectedRecordType.value, recordRoute.value, recordTypeRoute.value, relatedRoute.value)
     const query = new URLSearchParams()
     // The editor address already names its type; other Build pages keep the
     // legacy selection query.
@@ -125,7 +129,7 @@ export function useDeskRoute() {
   window.addEventListener('popstate', readLocation)
   onUnmounted(() => window.removeEventListener('popstate', readLocation))
 
-  watch([mode, page, selectedRecordType, recordRoute, recordTypeRoute], () => {
+  watch([mode, page, selectedRecordType, recordRoute, recordTypeRoute, relatedRoute], () => {
     if (replaceNext) {
       replaceNext = false
       replaceLocation()
@@ -134,6 +138,9 @@ export function useDeskRoute() {
     }
   })
   watch(page, syncLast)
+  // Closing the record drops its related tab; another record is set by the
+  // code that opens it (openRecordType clears it first).
+  watch(recordRoute, (id) => { if (!id) relatedRoute.value = '' })
   // Normalize once on load (legacy query URLs become paths) without adding
   // a history entry. A failed address is never normalized away.
   if (!notFound.value) replaceLocation()
@@ -144,14 +151,11 @@ export function useDeskRoute() {
     notFound.value = false
     if (next === 'build') {
       recordRoute.value = ''
+      relatedRoute.value = ''
       page.value = lastBuildPage.value
     } else {
       page.value = lastViewPage.value
       recordTypeRoute.value = ''
-      if (page.value === 'overview' && !selectedRecordType.value) {
-        const first = defaultTypeResolver()
-        if (first) selectedRecordType.value = first
-      }
     }
     mode.value = next
   }
@@ -171,10 +175,11 @@ export function useDeskRoute() {
     lastViewPage.value = 'overview'
     selectedRecordType.value = name
     recordRoute.value = ''
+    relatedRoute.value = ''
     recordTypeRoute.value = ''
   }
 
-  function openViewStub(key: 'queue' | 'count') {
+  function openViewStub(key: 'queue' | 'count' | 'home') {
     notFound.value = false
     lastViewPage.value = key
     mode.value = 'view'
@@ -213,9 +218,6 @@ export function useDeskRoute() {
   }
 
   return {
-    mode, page, selectedRecordType, recordRoute, recordTypeRoute, landedExplicit, notFound, setMode, openBuildPage, openRecordType, openViewStub, openRecordTypeEditor, replaceRecordTypeEditor, resolveSelected,
-    setDefaultTypeResolver(resolver: () => string) {
-      defaultTypeResolver = resolver
-    },
+    mode, page, selectedRecordType, recordRoute, relatedRoute, recordTypeRoute, landedExplicit, notFound, setMode, openBuildPage, openRecordType, openViewStub, openRecordTypeEditor, replaceRecordTypeEditor, resolveSelected,
   }
 }

@@ -1,10 +1,14 @@
-// The signed-in user's menu: identity, theme, password, sign out. Below 640
-// px the Build/View switch lives here because the header has no room for it.
+// The signed-in user's menu: identity, Administer pages (Access, Settings,
+// Setup, by permission), theme, password, sign out. Below 640 px the
+// Build/View switch lives here because the sidebar is not shown.
 // Below 1024 px the menu is a bottom drawer (§13.2).
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useMediaQuery } from '@vueuse/core'
 import { Check, ChevronDown, Monitor, Moon, Sun } from '@/icons'
+import { visibleBuildEntries } from '@/pages/registry'
+import markDark from '@/assets/brand/athena-white.png'
+import markLight from '@/assets/brand/athena-black.png'
 import BottomDrawer from '@/components/BottomDrawer.vue'
 import { hasLogo, identity } from '@/identity'
 import { gloss } from '@/copy/glossary'
@@ -14,7 +18,7 @@ import type { PreviewState } from '@/composables/usePreview'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
-import type { SessionUser } from '@/types'
+import type { Page, SessionUser } from '@/types'
 import type { ThemeMode } from '@/composables/useTheme'
 
 const props = defineProps<{
@@ -30,6 +34,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   setMode: ['build' | 'view']
   setTheme: [ThemeMode]
+  navigate: [page: Page]
   changePassword: []
   signOut: []
   previewSelect: [name: string]
@@ -47,6 +52,8 @@ const themeChoices: { mode: ThemeMode; label: string }[] = [
   { mode: 'system', label: 'System' },
 ]
 
+// Access, Settings and Setup left the sidebar; they live here.
+const administerEntries = computed(() => visibleBuildEntries(props.canBuildDesk, props.user.systemPermissions ?? []).filter((entry) => entry.key === 'access' || entry.key === 'settings' || entry.key === 'setup'))
 const name = computed(() => props.user.displayName || props.user.username)
 const caption = computed(() => (isRootUsername(props.user.username) ? gloss('rootAdministrator').label : props.user.owner ? 'Instance owner' : props.user.username))
 const initials = computed(() => name.value.trim().split(/\s+/).map((part) => part[0]).slice(0, 2).join('').toUpperCase() || '?')
@@ -62,11 +69,10 @@ function pick(action: () => void) {
 <template>
   <DropdownMenu v-if="isDesktop">
     <DropdownMenuTrigger as-child>
-      <Button variant="ghost" size="sm" class="gap-2 px-2" :aria-label="`Signed in as ${name}`">
+      <Button variant="ghost" size="sm" class="gap-1.5 px-1.5" :aria-label="`Signed in as ${name}`">
         <Avatar size="sm">
           <AvatarFallback>{{ initials }}</AvatarFallback>
         </Avatar>
-        <span class="hidden max-w-28 truncate min-[1024px]:inline">{{ name }}</span>
         <ChevronDown class="text-muted-foreground hidden size-3.5 min-[1024px]:inline" aria-hidden="true" />
       </Button>
     </DropdownMenuTrigger>
@@ -76,6 +82,14 @@ function pick(action: () => void) {
         <small class="text-muted-foreground block truncate font-normal">{{ caption }}</small>
       </DropdownMenuLabel>
       <DropdownMenuSeparator />
+      <template v-if="administerEntries.length > 0">
+        <DropdownMenuLabel class="text-xs font-normal">Administer</DropdownMenuLabel>
+        <DropdownMenuItem v-for="entry in administerEntries" :key="entry.key" @select="emit('navigate', entry.key)">
+          <component :is="entry.icon" class="size-4" aria-hidden="true" />
+          <span class="flex-1">{{ entry.title }}</span>
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+      </template>
       <DropdownMenuLabel class="text-xs font-normal">Theme</DropdownMenuLabel>
       <DropdownMenuItem v-for="choice in themeChoices" :key="choice.mode" @select="emit('setTheme', choice.mode)">
         <component :is="choice.mode === 'light' ? Sun : choice.mode === 'dark' ? Moon : Monitor" class="size-4" aria-hidden="true" />
@@ -87,7 +101,10 @@ function pick(action: () => void) {
       <DropdownMenuItem @select="emit('signOut')">Sign out</DropdownMenuItem>
       <template v-if="hasLogo(identity)">
         <DropdownMenuSeparator />
-        <DropdownMenuLabel class="text-muted-foreground text-xs font-normal">Powered by Athena</DropdownMenuLabel>
+        <DropdownMenuLabel class="text-muted-foreground flex items-center gap-1.5 text-xs font-normal">
+          <img :src="isDark ? markDark : markLight" alt="" aria-hidden="true" class="size-4 object-contain" />
+          <span>Powered by Athena</span>
+        </DropdownMenuLabel>
       </template>
     </DropdownMenuContent>
   </DropdownMenu>
@@ -140,6 +157,10 @@ function pick(action: () => void) {
             <Check v-if="mode === 'view'" class="size-4" aria-hidden="true" />
           </button>
         </template>
+        <button v-for="entry in administerEntries" :key="entry.key" type="button" role="menuitem" @click="pick(() => emit('navigate', entry.key))">
+          <component :is="entry.icon" class="size-4" aria-hidden="true" />
+          <span>{{ entry.title }}</span>
+        </button>
         <button
           v-for="choice in themeChoices"
           :key="choice.mode"
@@ -158,7 +179,10 @@ function pick(action: () => void) {
         <button type="button" role="menuitem" @click="pick(() => emit('signOut'))">
           <span>Sign out</span>
         </button>
-        <p v-if="hasLogo(identity)" class="text-muted-foreground px-4 pt-2 text-xs">Powered by Athena</p>
+        <p v-if="hasLogo(identity)" class="text-muted-foreground flex items-center gap-1.5 px-4 pt-2 text-xs">
+          <img :src="isDark ? markDark : markLight" alt="" aria-hidden="true" class="size-4 object-contain" />
+          <span>Powered by Athena</span>
+        </p>
       </div>
     </BottomDrawer>
   </template>

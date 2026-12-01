@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	athenav1 "athena-erp/gen/athena/v1"
+	"athena-erp/internal/auth"
 	"athena-erp/internal/store"
 
 	"connectrpc.com/connect/v2"
@@ -81,4 +82,30 @@ func TestLedgerPeriodStatusMapping(t *testing.T) {
 	}
 	_, err = svc.SetPeriodStatus(ctx, &athenav1.SetPeriodStatusRequest{Company: "acme", Book: "main", Name: "2026-01", Status: "open", ExpectedRevision: 2})
 	requireCode(t, err, connect.CodeInvalidArgument)
+}
+
+func TestCompaniesAreListedToThoseWhoWorkWithBooksOrStock(t *testing.T) {
+	db := sharedDatabase(t)
+	if _, err := store.Up(context.Background(), db, dialect, SystemMigrations(), store.UpOptions{}); err != nil {
+		t.Fatalf("migrate: %v", err)
+	}
+	svc := newLedgerService(db)
+	if _, err := svc.SaveCompany(context.Background(), &athenav1.SaveCompanyRequest{Company: &athenav1.Company{Name: "acme", Label: "Acme"}}); err != nil {
+		t.Fatal(err)
+	}
+	with := func(permissions ...string) context.Context {
+		granted := map[string]bool{}
+		for _, permission := range permissions {
+			granted[permission] = true
+		}
+		return auth.WithPrincipal(context.Background(), &auth.Principal{UserID: "u", Username: "pat", SystemPermissions: granted})
+	}
+	for _, permission := range []string{auth.PermissionLedgerRead, auth.PermissionStockRead, auth.PermissionStockWrite} {
+		listed, err := svc.ListCompanies(with(permission), &athenav1.ListCompaniesRequest{})
+		if err != nil || len(listed.GetCompanies()) != 1 {
+			t.Fatalf("%s: %v %v", permission, listed, err)
+		}
+	}
+	_, err := svc.ListCompanies(with(auth.PermissionFilesRead), &athenav1.ListCompaniesRequest{})
+	requireCode(t, err, connect.CodePermissionDenied)
 }

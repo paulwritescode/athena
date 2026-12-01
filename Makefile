@@ -23,12 +23,12 @@ build: web-build
 	mkdir -p bin
 	go build -o bin/athena ./cmd/athena
 
-# Go and web tests. MariaDB tests use ATHENA_TEST_DATABASE_URL, which defaults
-# to ATHENA_DATABASE_URL from .env.local, and skip when neither is set. Each
-# test creates and drops its own test_athena_* database.
+# Go and web tests. MariaDB tests use ATHENA_TEST_DATABASE_URL and skip when it
+# is unset, so a plain run never touches your server. To use the server login of
+# the Athena home found from here (athena init), opt in on one line:
+#   ATHENA_TEST_USE_HOME=1 make test
+# Each test creates and drops its own test_athena_* database.
 test: web-deps
-	@set -a; if [ -f .env.local ]; then . ./.env.local; fi; set +a; \
-	export ATHENA_TEST_DATABASE_URL="$${ATHENA_TEST_DATABASE_URL:-$$ATHENA_DATABASE_URL}"; \
 	go test -p $(GO_TEST_P) -timeout 20m ./... && CI=true pnpm --dir web run test
 
 # Black-box ConnectRPC checks. Athena must already be running and the Bruno
@@ -48,25 +48,22 @@ bruno-test:
 		--env-var "password=$${ATHENA_BRUNO_PASSWORD}" \
 		--reporter-junit $(BRUNO_REPORT) \
 		--reporter-skip-body
-run: web-build
-	@set -a; if [ -f .env.local ]; then . ./.env.local; fi; set +a; \
-	if [ -z "$$ATHENA_DATABASE_URL" ]; then echo 'ATHENA_DATABASE_URL is not set. Copy .env.example to .env.local and set the MariaDB connection.' >&2; exit 1; fi; \
-	export ATHENA_FILES_DIR="$${ATHENA_FILES_DIR:-.athena/files}"; \
-	go run ./cmd/athena serve $(ARGS)
-
+# Removed in favour of the athena commands. The targets stay so an old habit
+# gets a pointer instead of "No rule to make target".
+run:
+	@echo 'make run was removed; use athena build && athena run' >&2; exit 1
 stop:
-	@./scripts/stop-athena.sh $(ADDR)
-# Stop any running Athena on ADDR, then rebuild and start it again.
+	@echo 'make stop was removed; use athena stop' >&2; exit 1
 restart:
-	@$(MAKE) --no-print-directory stop
-	@$(MAKE) --no-print-directory run
+	@echo 'make restart was removed; use athena stop && athena run' >&2; exit 1
+
 # Local Grafana with an OpenTelemetry collector, Tempo, Prometheus and Loki.
 # Grafana: http://127.0.0.1:3001. OTLP/HTTP: http://127.0.0.1:4318. All ports bind to loopback.
 LGTM_IMAGE ?= grafana/otel-lgtm:0.41.0
 telemetry:
 	@docker inspect athena-lgtm >/dev/null 2>&1 && docker start athena-lgtm >/dev/null || \
 	docker run -d --name athena-lgtm -p 127.0.0.1:3001:3000 -p 127.0.0.1:4317:4317 -p 127.0.0.1:4318:4318 $(LGTM_IMAGE) >/dev/null
-	@echo "Grafana: http://127.0.0.1:3001 (set OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4318 in .env.local, then make restart)"
+	@echo "Grafana: http://127.0.0.1:3001 (set OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4318 in .env, then athena stop && athena run)"
 telemetry-stop:
 	@docker stop athena-lgtm >/dev/null 2>&1 || true
 clean:

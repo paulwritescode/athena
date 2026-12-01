@@ -106,6 +106,12 @@ func (s recordService) ListRecords(ctx context.Context, req *athenav1.ListRecord
 		where += " AND (" + scope.where + ")"
 		args = append(args, scope.args...)
 	}
+	if scoped, err := resolveViewScope(ctx, s.db, req.GetViewScopeRecordId()); err != nil {
+		return nil, err
+	} else if w, a, ok := scoped.predicate(recordType); ok {
+		where += " AND " + w
+		args = append(args, a...)
+	}
 	if req.GetFilter() != "" {
 		predicate, err := filterPredicate(ctx, s.db, visibleDefinition(recordType, hidden), req.GetFilter())
 		if err != nil {
@@ -121,6 +127,16 @@ func (s recordService) ListRecords(ctx context.Context, req *athenav1.ListRecord
 		where += " AND (" + predicate + ")"
 		args = append(args, pargs...)
 	}
+	// The total ignores the keyset cursor, which is always the first
+	// predicate, so it counts every page of the same query.
+	var total int64
+	if req.GetIncludeTotal() {
+		countWhere := strings.Replace(where, "`id` > ?", "1 = 1", 1)
+		countQuery := fmt.Sprintf("SELECT COUNT(*) FROM %s WHERE %s", dialect.QuoteIdent(recordTypeTableName(recordType.Name)), countWhere)
+		if err := s.db.QueryRowContext(ctx, countQuery, args[1:]...).Scan(&total); err != nil {
+			return nil, internalError("count records", err)
+		}
+	}
 	query := fmt.Sprintf("SELECT %s FROM %s WHERE %s ORDER BY %s LIMIT ?", selectColumns(recordType), dialect.QuoteIdent(recordTypeTableName(recordType.Name)), where, dialect.QuoteIdent("id"))
 	rows, err := s.db.QueryContext(ctx, query, append(args, pageSize+1)...)
 	if err != nil {
@@ -133,13 +149,18 @@ func (s recordService) ListRecords(ctx context.Context, req *athenav1.ListRecord
 		if err != nil {
 			return nil, internalError("read record", err)
 		}
-		maskRecord(hidden, record)
 		records = append(records, record)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, internalError("list records", err)
 	}
-	res := &athenav1.ListRecordsResponse{}
+	if err := fillLive(ctx, s.db, recordType, records...); err != nil {
+		return nil, err
+	}
+	for _, record := range records {
+		maskRecord(hidden, record)
+	}
+	res := &athenav1.ListRecordsResponse{Total: total}
 	if len(records) > pageSize {
 		records = records[:pageSize]
 		res.NextPageToken = encodeCursor(recordType.Name, records[pageSize-1].GetId())
@@ -162,6 +183,9 @@ func (s recordService) GetRecord(ctx context.Context, req *athenav1.GetRecordReq
 	}
 	record, err := s.load(ctx, recordType, req.GetId())
 	if err != nil {
+		return nil, err
+	}
+	if err := fillLive(ctx, s.db, recordType, record); err != nil {
 		return nil, err
 	}
 	maskRecord(hiddenFields(p, recordType), record)
@@ -308,6 +332,7 @@ func (s recordService) CreateRecord(ctx context.Context, req *athenav1.CreateRec
 	if err != nil {
 		return nil, err
 	}
+	indexRecord(ctx, s.db, recordType, record)
 	maskRecord(hidden, record)
 	return &athenav1.CreateRecordResponse{Record: record}, nil
 }
@@ -865,6 +890,7 @@ func (s recordService) UpdateRecord(ctx context.Context, req *athenav1.UpdateRec
 	if err != nil {
 		return nil, err
 	}
+	indexRecord(ctx, s.db, recordType, record)
 	maskRecord(hidden, record)
 	return &athenav1.UpdateRecordResponse{Record: record}, nil
 }
@@ -979,6 +1005,7 @@ func (s recordService) DeleteRecord(ctx context.Context, req *athenav1.DeleteRec
 	if err := tx.Commit(); err != nil {
 		return nil, internalError("delete record", err)
 	}
+	unindexRecord(ctx, s.db, recordType, req.GetId())
 	if recordType.kind() == kindDocument {
 		event := lifecycle.Event{RecordType: recordType.Name, RecordID: req.GetId(), RequestID: requestID}
 		s.fireAfter(ctx, lifecycle.Sequence(lifecycle.Trash), event)
@@ -1306,10 +1333,15 @@ func bindValuesInner(recordType recordTypeDefinition, values map[string]*athenav
 	var args []any
 	for _, field := range recordType.Fields {
 		value, present := values[field.Name]
-		if field.Formula != "" {
+		if field.Formula != "" || field.Rollup != nil {
 			// The kernel stores the result; a client may only echo an empty value.
 			if arg, err := fieldArgument(field, value); present && (err != nil || arg != nil) {
 				return nil, nil, invalid(fmt.Sprintf("%s is calculated and cannot be set", field.Label))
+			}
+			if field.Rollup != nil && creating {
+				// A new Record starts at zero, so formulas that read the total work.
+				columns = append(columns, dialect.QuoteIdent(field.Name))
+				args = append(args, rollupZero(field))
 			}
 			continue
 		}
