@@ -123,6 +123,7 @@ func upgradeUnlessReadOnly(dir string, readOnly bool) error {
 // directories that hold an athena.yaml and do not resolve outside the home.
 // The result is sorted.
 func ListWorkspaces(home string) ([]string, error) {
+	home = WorkspacesDir(home)
 	entries, err := os.ReadDir(home)
 	if err != nil {
 		return nil, err
@@ -271,6 +272,7 @@ func workspaceFolder(home, cwd string) string {
 	if err != nil {
 		return ""
 	}
+	home = WorkspacesDir(home)
 	candidates := [][2]string{{home, abs}}
 	if rh, err := filepath.EvalSymlinks(home); err == nil {
 		if rc, err := filepath.EvalSymlinks(abs); err == nil {
