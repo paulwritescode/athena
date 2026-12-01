@@ -7,6 +7,7 @@ This directory describes the product and the system as it exists and as decision
 - [Architecture overview](architecture/overview.md) — product scope, component boundaries, current implementation status, and not-yet-built capabilities.
 - [Record Type and Pack model](architecture/record-type-and-pack-model.md) — Record Types, MariaDB mapping, Go/Starlark boundaries, code generation, and open lifecycle choices.
 - [Frontend theme and typography](architecture/frontend-theme-and-type.md) — centralized color tokens, button variants, and the supplied typography scale.
+- [Module rename plan](architecture/module-rename-plan.md) — written only, not performed: the Go module path and repository name that replace `athena-erp` (open question Q-MOD).
 - [Athena design system](design/athena-design-system.md) — Implemented 2026-11-22 (B1–B4): MUJI-based principles, color rule, spacing, type, icons, motion, components per breakpoint, words, ornament, logo, pages by audience. Summary for agents in `.kiro/steering/athena-design.md`.
 - [Athena desk philosophy](design/athena-desk-philosophy.md) — 2026-11-30: Linear's three regions with a light canvas, surfaces (chrome, canvas, cards), the 13/12/11 px type scale, breadcrumb, tables, forms, images, logs and grouping.
 - [Athena context column](design/athena-context-column.md) — 2026-11-30: the right-hand column's cards, geometry, icon alignment, button placement, activity lines, charts, shadow and motion.

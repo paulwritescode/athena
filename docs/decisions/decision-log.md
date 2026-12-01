@@ -95,7 +95,7 @@ This is the canonical status of product and architecture choices. Keep [`AGENTS.
 | O-010 | When should the transitional JSON Record endpoints move to ConnectRPC? | Resolved 2026-11-17: Record Types use `athena.v1.RecordTypeService` (named `RecordService` at the time) and `/api/records` is removed. |
 | O-011 | How far back may a posting date lie? | Decided 2026-11-24 (Z2, [ADR-0023](adr-0023-posting-engine-and-operations.md)): open periods only, no day window; soft-close 10th, hard-close after the VAT return. |
 | O-012 | Which books exist and what does `main` mean? | Decided 2026-11-24 (Z2, [ADR-0023](adr-0023-posting-engine-and-operations.md)): one statutory KES book per company plus named books; unnamed books refused. |
-| Q-MOD | Which module path and repository name replace `athena-erp`? | Owner: sponsor. A written plan exists; no import or `go.mod` line has changed. |
+| Q-MOD | Which module path and repository name replace `athena-erp`? | Owner: sponsor. A written plan exists ([module rename plan](../architecture/module-rename-plan.md)); no import or `go.mod` line has changed. |
 | Q-LINUX | How does `athena init` use MariaDB `root` on Linux, where it often signs in by operating system account (`unix_socket`)? | Owner: sponsor. Today the wizard says so and asks for another admin account; a privileged helper is not planned. |
 | Q-HOST | Keep accepting any Host header on loopback, or add an allow-list against DNS rebinding? | Owner: sponsor. Today any Host is accepted (ADR-0043, Proposed). |
 | Q-ADMIN | Confirm that ADR-0043 amends ADR-0018 so the administrator password is chosen at setup for Workspaces with their own login? | Owner: sponsor. Until then ADR-0018 stays as Accepted. |
