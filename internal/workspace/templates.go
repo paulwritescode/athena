@@ -30,7 +30,7 @@ const gitignoreTemplate = `# Private environment files. Commit placeholder value
 .env.*
 !.env.example
 
-# Credentials supplied as files. Store them in this private workspace directory.
+# Key files live in <home>/secrets/<slug> by default; this line covers the older <workspace>/secrets location.
 /secrets/
 
 # Business data and recovery copies. Back these up separately from Git.

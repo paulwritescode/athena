@@ -24,7 +24,8 @@ const configUsage = `usage: athena config list|get|set|unset|migrate [--workspac
   list [--sources] [--json]    every setting with its value; secrets show as ********.
                                --sources adds the layer each value came from
   get <key> [--reveal]         one setting; --reveal prints a secret and works
-                               only on a terminal
+                               only on a terminal. Do not redirect it to a
+                               file: the file would hold the secret in plain text
   set <key> [value] [--global] write a setting for the Workspace, or for the home
                                with --global. A secret (database.password) is read
                                from standard input or a prompt, never an argument
@@ -34,6 +35,7 @@ const configUsage = `usage: athena config list|get|set|unset|migrate [--workspac
                                home YAML. Needs a terminal and a typed confirmation
   Settings: server.addr, database.host, database.port, database.user,
   database.password, files.dir, secrets.dir, telemetry.endpoint.
+  secrets.dir defaults to <home>/secrets/<slug>, outside the Workspace folder.
   Order, first wins: flag, environment, Workspace .env.local, .env and
   athena.yaml, then the home .env.local, .env and athena-home.yaml.
 Examples:
@@ -473,7 +475,7 @@ func sortedKeys(m map[string]string) []string {
 
 // resolveKeyDir returns the directory holding secret key files: the flag,
 // else the secrets.dir setting of the chosen Workspace (default
-// <Workspace>/secrets), else $ATHENA_SECRETS_DIR when no Workspace resolves.
+// <home>/secrets/<slug>, with the older <Workspace>/secrets read when only that exists), else $ATHENA_SECRETS_DIR when no Workspace resolves.
 // It reads only; the directory is created on the first key write.
 func resolveKeyDir(slug, flagDir string) (string, error) {
 	if flagDir != "" {

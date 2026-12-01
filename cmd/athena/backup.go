@@ -40,8 +40,10 @@ const restoreUsage = `usage: athena restore <file> [--workspace slug]
   Load a backup made by athena backup into an existing workspace folder.
   The database is created when missing. It is refused when the database
   already holds tables other than athena_workspace, or when the workspace
-  ID in the file is missing or differs from athena.yaml. Needs a terminal and
-  the workspace slug typed back.
+  ID in the file is missing or differs from athena.yaml. Only files made by
+  athena backup are supported: the file is scanned first and refused when it
+  holds USE, CONNECT, SOURCE, CREATE, DROP or ALTER DATABASE or SCHEMA, or a
+  client command. Needs a terminal and the workspace slug typed back.
 Examples:
   athena restore backups/acme_trading-20260101T120000Z.sql.gz --workspace acme_trading`
 
@@ -49,7 +51,10 @@ const dropUsage = `usage: athena drop <slug> [--no-backup]
   Drop the workspace database and move its folder to <home>/.trash. It first
   takes a backup (inside the folder, so it moves with it) and stops if that
   fails; --no-backup skips it. Refused without a terminal, while the
-  workspace runs, or unless you type the slug back.
+  workspace runs, when the database holds another workspace ID than
+  athena.yaml, or unless you type the slug back (the server host instead,
+  when athena.yaml points at a server other than the home's login). Secret
+  keys stay where they are; drop prints the folder and how to remove it.
 Examples:
   athena drop old_demo
   athena drop old_demo --no-backup`
@@ -339,6 +344,13 @@ func restoreCommandIO(args []string, tio terminalIO) error {
 	if id != p.Manifest.ID {
 		return fmt.Errorf("%s belongs to another workspace (ID mismatch with %s); refusing", file, p.Manifest.Slug)
 	}
+	// The file is copied to a private temporary file while it is scanned, so
+	// what is loaded is exactly what was checked.
+	spool, err := spoolCheckedDump(file)
+	if err != nil {
+		return err
+	}
+	defer spool.Close()
 	ctx := context.Background()
 	db, err := openServer(endpoint)
 	if err != nil {
@@ -366,23 +378,53 @@ func restoreCommandIO(args []string, tio terminalIO) error {
 			return fmt.Errorf("create database %q: %w", name, err)
 		}
 	}
-	in, err := openDump(file)
-	if err != nil {
-		return err
-	}
-	defer in.Close()
 	cmd, cleanup, err := clientCommand(ctx, tool, endpoint, "--default-character-set=utf8mb4", name)
 	if err != nil {
 		return err
 	}
 	defer cleanup()
 	var stderr bytes.Buffer
-	cmd.Stdin, cmd.Stderr = in, &stderr
+	cmd.Stdin, cmd.Stderr = spool, &stderr
 	if err := cmd.Run(); err != nil {
 		return fmt.Errorf("%s failed: %v: %s", filepath.Base(tool), err, strings.TrimSpace(stderr.String()))
 	}
 	fmt.Fprintf(tio.out, "Restored %s. Run athena migrate status to check the schema.\n", p.Manifest.Slug)
 	return nil
+}
+
+// spoolCheckedDump decompresses a dump into a private temporary file while
+// scanning it for statements that switch or change databases. The returned
+// file is positioned at the start; closing it deletes it.
+func spoolCheckedDump(path string) (*spoolFile, error) {
+	in, err := openDump(path)
+	if err != nil {
+		return nil, err
+	}
+	defer in.Close()
+	f, err := os.CreateTemp("", "athena-restore-*.sql")
+	if err != nil {
+		return nil, err
+	}
+	sp := &spoolFile{File: f}
+	if err := scanDumpForSwitching(io.TeeReader(in, f)); err != nil {
+		sp.Close()
+		return nil, fmt.Errorf("%s is not a file athena backup wrote: %w; refusing", path, err)
+	}
+	if _, err := f.Seek(0, io.SeekStart); err != nil {
+		sp.Close()
+		return nil, err
+	}
+	return sp, nil
+}
+
+// spoolFile is a temporary file that removes itself on Close.
+type spoolFile struct{ *os.File }
+
+func (s *spoolFile) Close() error {
+	name := s.File.Name()
+	err := s.File.Close()
+	os.Remove(name)
+	return err
 }
 
 // openServer connects to the database server without selecting a database.
@@ -477,6 +519,23 @@ func dropCommandIO(args []string, tio terminalIO) error {
 		return fmt.Errorf("%s is running (pid %d); run athena stop first", slug, active.PID)
 	}
 	ctx := context.Background()
+	name := endpoint.DatabaseName()
+	if strings.ContainsAny(name, "`\x00") {
+		return fmt.Errorf("database name %q is not safe", name)
+	}
+	db, err := openServer(endpoint)
+	if err != nil {
+		return err
+	}
+	defer db.Close()
+	if err := checkDropIdentity(ctx, db, name, p.Manifest.ID, slug); err != nil {
+		return err
+	}
+	word, foreign, err := dropConfirmWord(p, endpoint, slug)
+	if err != nil {
+		return err
+	}
+	keyDir, _ := resolveKeyDir(slug, "")
 	if !*noBackup {
 		path, err := runBackup(ctx, p, endpoint, "", false)
 		if err != nil {
@@ -484,18 +543,12 @@ func dropCommandIO(args []string, tio terminalIO) error {
 		}
 		fmt.Fprintf(tio.out, "Backup written: %s\n", path)
 	}
-	fmt.Fprintf(tio.out, "This drops database %s and moves %s to %s.\n", endpoint.DatabaseName(), p.Root, filepath.Join(p.Home, ".trash"))
-	if !tio.confirmTyped(slug) {
+	fmt.Fprintf(tio.out, "This drops database %s and moves %s to %s.\n", name, p.Root, filepath.Join(p.Home, ".trash"))
+	if foreign {
+		fmt.Fprintf(tio.out, "athena.yaml points at the database server %s, which is not the server login of this home.\n", word)
+	}
+	if !tio.confirmTyped(word) {
 		return errors.New("not confirmed; nothing was dropped")
-	}
-	db, err := openServer(endpoint)
-	if err != nil {
-		return err
-	}
-	defer db.Close()
-	name := endpoint.DatabaseName()
-	if strings.ContainsAny(name, "`\x00") {
-		return fmt.Errorf("database name %q is not safe", name)
 	}
 	if _, err := db.ExecContext(ctx, fmt.Sprintf("DROP DATABASE IF EXISTS `%s`", name)); err != nil {
 		return fmt.Errorf("drop database %q: %w", name, err)
@@ -514,7 +567,67 @@ func dropCommandIO(args []string, tio terminalIO) error {
 		}
 	}
 	fmt.Fprintf(tio.out, "Dropped %s. Its folder, with the backup, is in %s\n", slug, dest)
+	reportKeysLeft(tio.out, keyDir, p.Root, dest)
 	return nil
+}
+
+// checkDropIdentity refuses to drop a database whose Workspace ID differs
+// from athena.yaml, the same check restore and doctor make. A database that
+// does not exist has nothing to protect.
+func checkDropIdentity(ctx context.Context, db *sql.DB, name, id, slug string) error {
+	var n int
+	if err := db.QueryRowContext(ctx, `SELECT COUNT(*) FROM information_schema.schemata WHERE LOWER(schema_name) = LOWER(?)`, name).Scan(&n); err != nil {
+		return fmt.Errorf("connect to the database server: %w", err)
+	}
+	if n == 0 {
+		return nil
+	}
+	have, err := workspace.WorkspaceID(ctx, db, name)
+	if err != nil {
+		return fmt.Errorf("cannot read the workspace ID of database %s, so it cannot be matched to %s; refusing to drop it", name, slug)
+	}
+	if have != id {
+		return fmt.Errorf("database %s holds another workspace ID than athena.yaml of %s; refusing to drop it. Check the database name in athena.yaml", name, slug)
+	}
+	return nil
+}
+
+// dropConfirmWord is the word the user must type: the slug, or the server
+// host when athena.yaml overrides the host, port or user so that the
+// Workspace reaches a server other than the home's login.
+func dropConfirmWord(p workspace.Workspace, endpoint *workspace.DBEndpoint, slug string) (word string, foreign bool, err error) {
+	if endpoint.MySQL == nil {
+		return slug, false, nil
+	}
+	url, err := workspace.ServerURLFor(endpoint.Driver, p.Home, "")
+	if err != nil {
+		return "", false, err
+	}
+	base, err := workspace.ParseEndpoint(endpoint.Driver, url, endpoint.DatabaseName())
+	if err != nil {
+		return "", false, err
+	}
+	if base.MySQL.Addr == endpoint.MySQL.Addr && base.MySQL.User == endpoint.MySQL.User {
+		return slug, false, nil
+	}
+	return endpoint.MySQL.Addr, true, nil
+}
+
+// reportKeysLeft says where the Workspace's secret keys are after a drop.
+// Keys outside the Workspace folder are never deleted or moved; a key folder
+// inside it moved to the trash with the rest.
+func reportKeysLeft(out io.Writer, keyDir, root, trashed string) {
+	if keyDir == "" {
+		return
+	}
+	if rel, err := filepath.Rel(root, keyDir); err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+		fmt.Fprintf(out, "Its secret keys moved with the folder, to %s.\n", filepath.Join(trashed, rel))
+		return
+	}
+	if _, err := os.Stat(keyDir); err != nil {
+		return
+	}
+	fmt.Fprintf(out, "Its secret keys were left in place at %s. Delete that folder yourself (rm -r) once the backup no longer needs them.\n", keyDir)
 }
 
 func dbCommand(args []string, out io.Writer) error {

@@ -88,7 +88,9 @@ func announceChoice(home workspace.HomeChoice, ws *workspace.WorkspaceChoice) {
 // locateWorkspace finds the home and Workspace for a command that works on
 // one Workspace, and says on stderr how each was chosen.
 func locateWorkspace(slug string) (workspace.Workspace, error) {
-	home, err := locateHome(false)
+	// Working on a Workspace never needs the legacy home marker renamed, so
+	// the walk is read-only; athena new and a real config write do the rename.
+	home, err := locateHome(true)
 	if err != nil {
 		return workspace.Workspace{}, err
 	}

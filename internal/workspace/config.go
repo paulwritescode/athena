@@ -293,10 +293,27 @@ func (c *Config) Get(name string) (Value, error) {
 		v.Value, v.Set = DefaultPort, true
 	case KeySecretsDir:
 		if c.opts.Workspace != "" {
-			v.Value, v.Set = filepath.Join(c.opts.Workspace, "secrets"), true
+			v.Value, v.Set = DefaultSecretsDir(c.opts.Home, c.opts.Workspace), true
 		}
 	}
 	return v, nil
+}
+
+// DefaultSecretsDir is where a Workspace keeps its secret key files when
+// secrets.dir is unset: <home>/secrets/<slug>, outside the Workspace folder
+// and so outside its backups, Git and the trash (ADR-0033, ADR-0042). The
+// slug is the Workspace folder's name. A Workspace that already holds keys
+// in the older <Workspace>/secrets folder and none at the new place keeps
+// reading the old one; nothing is ever moved automatically.
+func DefaultSecretsDir(home, workspaceDir string) string {
+	fresh := filepath.Join(home, "secrets", filepath.Base(workspaceDir))
+	older := filepath.Join(workspaceDir, "secrets")
+	if _, err := os.Stat(fresh); err != nil {
+		if info, err := os.Stat(older); err == nil && info.IsDir() {
+			return older
+		}
+	}
+	return fresh
 }
 
 // List resolves every catalog key, in catalog order.

@@ -11,8 +11,9 @@ import (
 
 // keyDirEnv names the environment variable holding the key directory
 // when --key-dir is absent. The secrets.dir setting defaults to
-// <Workspace>/secrets, which the Workspace .gitignore excludes. Key
-// material is owner-held and never stored in the database (ADR-0033, Z4).
+// <home>/secrets/<slug>, outside the Workspace folder and its backups (an
+// older <Workspace>/secrets is read when only that exists). Key material is
+// owner-held and never stored in the database (ADR-0033, Z4).
 const keyDirEnv = "ATHENA_SECRETS_DIR"
 
 const secretsUsage = `usage: athena secrets save|rotate [--workspace slug] [--json]
@@ -24,7 +25,7 @@ const secretsUsage = `usage: athena secrets save|rotate [--workspace slug] [--js
                                one; a first rotation bootstraps version 1.
                                The key directory defaults to the secrets.dir
                                setting ($ATHENA_SECRETS_DIR, else
-                               <Workspace>/secrets) and is never committed
+                               <home>/secrets/<slug>) and is never committed
 
 Examples:
   athena secrets save --key backups --ref s3/prod-key --workspace demo

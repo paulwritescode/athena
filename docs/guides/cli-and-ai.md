@@ -60,7 +60,7 @@ The settings are `server.addr`, `database.host`, `database.port`,
 environment, the Workspace `.env.local`, `.env` and `athena.yaml`, then the
 home `.env.local`, `.env` and `athena-home.yaml`, then the clone's root
 `.env` (address, files directory and telemetry only), then the default.
-`secrets.dir` defaults to `<Workspace>/secrets`, which Git ignores. The old
+`secrets.dir` defaults to `<home>/secrets/<slug>`, outside the Workspace folder and its backups (keys already in `<Workspace>/secrets` are still read, never moved). `athena drop` leaves the keys and prints where they are. The old
 `ATHENA_SERVER_URL` still works and wins over the separate database settings
 at its own layer. These settings, the discovery rules and `athena use|list|status`
 are Proposed (ADR-0042).
@@ -351,5 +351,6 @@ make test                                                 # when the agent chang
 ```
 
 `make test` runs the Go and web tests. MariaDB tests run only when
-`ATHENA_TEST_DATABASE_URL` is set or your home holds a server login
-(`athena init`), and each creates and drops its own `test_athena_*` database.
+`ATHENA_TEST_DATABASE_URL` is set, or you opt in to your home's server login
+with `ATHENA_TEST_USE_HOME=1 make test`, and each creates and drops its own
+`test_athena_*` database. Without either, they skip.

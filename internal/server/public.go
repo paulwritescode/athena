@@ -19,6 +19,7 @@ import (
 	"athena-erp/internal/files"
 	"athena-erp/internal/lifecycle"
 	"athena-erp/internal/secrets"
+	wsconfig "athena-erp/internal/workspace"
 )
 
 //go:embed public/*.html
@@ -72,8 +73,8 @@ type publicHandler struct {
 
 // secretsDirEnv names the key directory the server reads RSVP link keys
 // from, the same variable the athena secrets commands use. Unset, the
-// server reads <Workspace>/secrets; with no Workspace root, every RSVP link
-// answers "not valid".
+// server reads <home>/secrets/<slug> (the home is the Workspace folder's
+// parent); with no Workspace root, every RSVP link answers "not valid".
 const secretsDirEnv = "ATHENA_SECRETS_DIR"
 
 func newPublicHandler(workspace *Workspace, db *sql.DB) publicHandler {
@@ -87,7 +88,7 @@ func newPublicHandler(workspace *Workspace, db *sql.DB) publicHandler {
 	}
 	dir := os.Getenv(secretsDirEnv)
 	if dir == "" && workspace != nil && workspace.Root != "" {
-		dir = filepath.Join(workspace.Root, "secrets")
+		dir = wsconfig.DefaultSecretsDir(filepath.Dir(workspace.Root), workspace.Root)
 	}
 	if dir != "" {
 		h.rsvp.provider = secrets.NewFileProvider(dir)

@@ -199,10 +199,10 @@ func snapshotDir(t *testing.T, dir string) string {
 	return b.String()
 }
 
-func TestResolveKeyDirDefaultsInsideTheWorkspace(t *testing.T) {
+func TestResolveKeyDirDefaultsOutsideTheWorkspace(t *testing.T) {
 	home := configFixture(t)
 	dir, err := resolveKeyDir("", "")
-	if err != nil || dir != filepath.Join(home, "acme", "secrets") {
+	if err != nil || dir != filepath.Join(home, "secrets", "acme") {
 		t.Fatalf("dir = %q, %v", dir, err)
 	}
 	if _, err := os.Stat(dir); err == nil {

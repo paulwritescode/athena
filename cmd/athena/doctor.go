@@ -113,6 +113,7 @@ func runDoctorChecks(slug, addr string) doctorReport {
 		checkDoctorHome(target),
 		checkDoctorEnvFiles(target),
 		checkDoctorGitignore(target),
+		checkDoctorSecrets(target, slug),
 		checkDoctorIdentity(endpoint, svc, targetErr),
 		checkDoctorLock(),
 		checkDoctorEnvVars(target),
@@ -380,6 +381,43 @@ func checkDoctorGitignore(t doctorTarget) doctorCheck {
 		return doctorCheck{Name: name, Status: doctorWarn, Detail: fmt.Sprintf("%s does not ignore %s; add the lines so logins and Workspaces are never committed", filepath.Join(root, ".gitignore"), strings.Join(missing, " and "))}
 	}
 	return doctorCheck{Name: name, Status: doctorOK, Detail: "workspaces/ and .env are ignored by Git"}
+}
+
+// checkDoctorSecrets reports where the secret keys live and warns when they
+// sit inside the Workspace folder (the older location, which backups and
+// folder copies take along) or when the key folder or a key file is open to
+// other users. It reads only and never opens a key file.
+func checkDoctorSecrets(t doctorTarget, slug string) doctorCheck {
+	const name = "secrets"
+	if t.homeErr != nil || t.wsErr != nil {
+		return doctorCheck{Name: name, Status: doctorOK, Detail: "no Workspace chosen, so no key folder to check"}
+	}
+	dir, err := resolveKeyDir(slug, "")
+	if err != nil || dir == "" {
+		return doctorCheck{Name: name, Status: doctorOK, Detail: "no key folder is set"}
+	}
+	info, err := os.Stat(dir)
+	if err != nil {
+		return doctorCheck{Name: name, Status: doctorOK, Detail: dir + " does not exist yet; no keys saved"}
+	}
+	var problems []string
+	if root := filepath.Join(t.home.Dir, t.ws.Slug); strings.HasPrefix(dir+string(filepath.Separator), root+string(filepath.Separator)) {
+		problems = append(problems, "the key folder is inside the Workspace folder, so backups and copies take the keys along; set secrets.dir outside it and move the keys yourself")
+	}
+	if info.Mode().Perm()&0o077 != 0 {
+		problems = append(problems, fmt.Sprintf("%s is %s; make it 0700", dir, info.Mode().Perm()))
+	}
+	if entries, err := os.ReadDir(dir); err == nil {
+		for _, e := range entries {
+			if fi, err := e.Info(); err == nil && fi.Mode().IsRegular() && fi.Mode().Perm()&0o077 != 0 {
+				problems = append(problems, fmt.Sprintf("key file %s is %s; make it 0600", e.Name(), fi.Mode().Perm()))
+			}
+		}
+	}
+	if len(problems) > 0 {
+		return doctorCheck{Name: name, Status: doctorWarn, Detail: strings.Join(problems, "; ")}
+	}
+	return doctorCheck{Name: name, Status: doctorOK, Detail: "keys are in " + dir + ", private to you"}
 }
 
 // checkDoctorIdentity fails when the database holds another Workspace's ID

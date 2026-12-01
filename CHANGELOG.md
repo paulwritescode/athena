@@ -36,6 +36,9 @@ All notable changes to Athena are recorded here. The format follows [Keep a Chan
 - Research and design documents in `docs/revamp/`.
 
 ### Changed
+- `secrets.dir` defaults to `<home>/secrets/<slug>`, outside the Workspace folder, key files 0600 in 0700 directories; keys in an older `<Workspace>/secrets` are still read and never moved, and `athena drop` leaves keys in place and says where they are. `athena doctor` gains a secrets check.
+- MariaDB tests no longer use the home's server login unless `ATHENA_TEST_USE_HOME=1` is set (or `ATHENA_TEST_DATABASE_URL`); the login stays out of the test environment. `make test` is unchanged for those who set one of them.
+- Workspace commands and `migrate --all --dry-run` find the home read-only, so they never rename a legacy home marker.
 - `athena init` creates `./workspaces` when given no directory and saves the database login as host, port and user in `athena-home.yaml` plus `ATHENA_DB_PASSWORD` in a private `.env`. `make run`, `make stop` and `make restart` were removed and print the `athena` command to use. `make test` takes the server login from your home.
 - The desk's database messages name `athena status` and `athena config` instead of `ATHENA_DATABASE_URL`.
 - README rewritten as a short overview with a status section and quick start.
@@ -48,5 +51,6 @@ All notable changes to Athena are recorded here. The format follows [Keep a Chan
 ### Deprecated
 - `athena serve`, `ATHENA_DATABASE_URL` (removed in two releases) and the `.env.local` server login (`athena config migrate` converts it).
 ### Fixed
+- `athena drop` refuses a database whose Workspace ID differs from `athena.yaml` and asks for the server host when the manifest points at another server; `athena restore` refuses dump files with USE, CONNECT, SOURCE or CREATE, DROP or ALTER DATABASE statements; the e2e scripts keep the database password out of argv and child environments.
 - Emails without a domain dot are rejected on the server.
 - A stopped database no longer shows "Server unreachable" on the sign-in page.

@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"encoding/json"
 	"net"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -35,7 +37,7 @@ func TestDoctorRunsAllChecks(t *testing.T) {
 	if err != nil {
 		t.Fatalf("doctor = %v\n%s", err, out)
 	}
-	for _, name := range []string{"mariadb", "migrations", "realtime", "disk", "port", "frontend", "home", "env-files", "gitignore", "identity", "lock", "env-vars"} {
+	for _, name := range []string{"mariadb", "migrations", "realtime", "disk", "port", "frontend", "home", "env-files", "gitignore", "secrets", "identity", "lock", "env-vars"} {
 		if !strings.Contains(out, name) {
 			t.Fatalf("doctor output %q misses the %s check", out, name)
 		}
@@ -48,7 +50,7 @@ func TestDoctorRunsAllChecks(t *testing.T) {
 	if !strings.HasPrefix(machine, "doctor status=") {
 		t.Fatalf("last line %q is not the machine line", machine)
 	}
-	for _, want := range []string{"checks=12", "ok=", "warn=", "fail=0"} {
+	for _, want := range []string{"checks=13", "ok=", "warn=", "fail=0"} {
 		if !strings.Contains(machine, want) {
 			t.Fatalf("machine line %q misses %q", machine, want)
 		}
@@ -66,10 +68,10 @@ func TestDoctorJSONParses(t *testing.T) {
 	if err := json.Unmarshal([]byte(out), &report); err != nil {
 		t.Fatalf("doctor --json = %q: %v", out, err)
 	}
-	if len(report.Checks) != 12 || report.Total != 12 {
+	if len(report.Checks) != 13 || report.Total != 13 {
 		t.Fatalf("report has %d checks: %+v", len(report.Checks), report)
 	}
-	wantNames := []string{"mariadb", "migrations", "realtime", "disk", "port", "frontend", "home", "env-files", "gitignore", "identity", "lock", "env-vars"}
+	wantNames := []string{"mariadb", "migrations", "realtime", "disk", "port", "frontend", "home", "env-files", "gitignore", "secrets", "identity", "lock", "env-vars"}
 	ok, warn, fail := 0, 0, 0
 	for i, c := range report.Checks {
 		if c.Name != wantNames[i] {
@@ -176,5 +178,35 @@ func TestDoctorHelp(t *testing.T) {
 func TestMenuListsDoctor(t *testing.T) {
 	if out := runMenuWith(t, "q\n"); !strings.Contains(out, "doctor") {
 		t.Fatalf("menu %q lists no doctor entry", out)
+	}
+}
+
+func TestDoctorSecretsWarnsOnKeysInsideTheWorkspaceAndOpenFiles(t *testing.T) {
+	home := useFixture(t, "acme")
+	target := inspectDoctorTarget("acme")
+	if c := checkDoctorSecrets(target, "acme"); c.Status != doctorOK {
+		t.Fatalf("no key folder: %+v", c)
+	}
+	fresh := filepath.Join(home, "secrets", "acme")
+	writeTestFile(t, filepath.Join(fresh, "k.v1"), "k")
+	if err := os.Chmod(filepath.Join(home, "secrets"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(fresh, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if c := checkDoctorSecrets(target, "acme"); c.Status != doctorOK || !strings.Contains(c.Detail, fresh) {
+		t.Fatalf("private keys: %+v", c)
+	}
+	if err := os.Chmod(filepath.Join(fresh, "k.v1"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if c := checkDoctorSecrets(target, "acme"); c.Status != doctorWarn || !strings.Contains(c.Detail, "0600") {
+		t.Fatalf("open key file: %+v", c)
+	}
+	t.Setenv("ATHENA_SECRETS_DIR", filepath.Join(home, "acme", "secrets"))
+	writeTestFile(t, filepath.Join(home, "acme", "secrets", "k.v1"), "k")
+	if c := checkDoctorSecrets(target, "acme"); c.Status != doctorWarn || !strings.Contains(c.Detail, "inside the Workspace folder") {
+		t.Fatalf("keys inside the Workspace: %+v", c)
 	}
 }

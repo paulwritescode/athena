@@ -355,3 +355,106 @@ func TestWriteDefaultsFileRefusesNewlines(t *testing.T) {
 		t.Fatal("a newline password was accepted")
 	}
 }
+
+func TestRestoreRefusesDatabaseSwitchingStatementsBeforeAnyClientRuns(t *testing.T) {
+	home := useFixture(t, "acme")
+	writeTestFile(t, filepath.Join(home, "acme", "athena.yaml"), "id: "+fakeDumpID+"\nname: Acme\nslug: acme\ndatabase:\n  name: acme\n")
+	ran := filepath.Join(t.TempDir(), "client-ran")
+	fakeTool(t, "mariadb", "touch '"+ran+"'\nexit 0\n")
+	for name, extra := range map[string]string{
+		"use":             "USE other_db;\n",
+		"drop database":   "DROP DATABASE gravitus;\n",
+		"create database": "CREATE DATABASE other_db;\n",
+	} {
+		body := "INSERT INTO `athena_workspace` VALUES ('" + fakeDumpID + "','acme','t');\n" + extra
+		var out bytes.Buffer
+		err := restoreCommandIO([]string{writeDump(t, body), "--workspace", "acme"}, terminalIO{in: strings.NewReader("acme\n"), out: &out, tty: true})
+		if err == nil || !strings.Contains(err.Error(), "athena backup") || !strings.Contains(err.Error(), "refusing") {
+			t.Fatalf("%s: err = %v", name, err)
+		}
+		if strings.Contains(err.Error(), "other_db") || strings.Contains(err.Error(), "gravitus") {
+			t.Fatalf("%s: error repeats the file's content: %v", name, err)
+		}
+		if _, statErr := os.Stat(ran); statErr == nil {
+			t.Fatalf("%s: the client ran", name)
+		}
+	}
+}
+
+func TestDropConfirmWordIsTheHostWhenTheManifestPointsElsewhere(t *testing.T) {
+	home := useFixture(t, "acme", "elsewhere")
+	writeTestFile(t, filepath.Join(home, "elsewhere", "athena.yaml"), "id: id-elsewhere\nname: E\nslug: elsewhere\ndatabase:\n  name: elsewhere\n  host: db.example.test\n  port: 3307\n")
+	p, endpoint, err := resolveWorkspace("acme")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if word, foreign, err := dropConfirmWord(p, endpoint, "acme"); err != nil || foreign || word != "acme" {
+		t.Fatalf("home server: word=%q foreign=%v err=%v", word, foreign, err)
+	}
+	p, endpoint, err = resolveWorkspace("elsewhere")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if word, foreign, err := dropConfirmWord(p, endpoint, "elsewhere"); err != nil || !foreign || word != "db.example.test:3307" {
+		t.Fatalf("other server: word=%q foreign=%v err=%v", word, foreign, err)
+	}
+}
+
+func TestReportKeysLeftNeverMovesKeys(t *testing.T) {
+	root := t.TempDir()
+	keys := filepath.Join(t.TempDir(), "secrets", "acme")
+	writeTestFile(t, filepath.Join(keys, "rsvp_links.v1"), "k")
+	var out bytes.Buffer
+	reportKeysLeft(&out, keys, root, filepath.Join(root, ".trash", "acme-x"))
+	if !strings.Contains(out.String(), keys) || !strings.Contains(out.String(), "left in place") || !strings.Contains(out.String(), "rm -r") {
+		t.Fatalf("message = %q", out.String())
+	}
+	if _, err := os.Stat(filepath.Join(keys, "rsvp_links.v1")); err != nil {
+		t.Fatalf("key file touched: %v", err)
+	}
+	out.Reset()
+	reportKeysLeft(&out, filepath.Join(root, "secrets"), root, "/trash/acme-x")
+	if !strings.Contains(out.String(), "moved with the folder") {
+		t.Fatalf("inside message = %q", out.String())
+	}
+}
+
+func TestDropRefusesADatabaseWithAnotherWorkspaceID(t *testing.T) {
+	home, dbName := throwawayWorkspace(t)
+	other := "99999999-8888-7777-6666-555555555555"
+	writeTestFile(t, filepath.Join(home, dbName, "athena.yaml"), "id: "+other+"\nname: Drop Me\nslug: "+dbName+"\ndatabase:\n  name: "+dbName+"\n")
+	var out bytes.Buffer
+	err := dropCommandIO([]string{dbName, "--no-backup"}, terminalIO{in: strings.NewReader(dbName + "\n"), out: &out, tty: true})
+	if err == nil || !strings.Contains(err.Error(), "another workspace ID") {
+		t.Fatalf("err = %v", err)
+	}
+	db, err := openServer(mustEndpoint(t, home, dbName))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	var n int
+	db.QueryRow("SELECT COUNT(*) FROM information_schema.schemata WHERE schema_name = ?", dbName).Scan(&n)
+	if n != 1 {
+		t.Fatal("the database was dropped despite the ID mismatch")
+	}
+	if _, err := os.Stat(filepath.Join(home, dbName)); err != nil {
+		t.Fatalf("folder moved: %v", err)
+	}
+}
+
+func TestDropLeavesSecretKeysInPlaceAndSaysWhere(t *testing.T) {
+	home, dbName := throwawayWorkspace(t)
+	keys := filepath.Join(home, "secrets", dbName)
+	writeTestFile(t, filepath.Join(keys, "rsvp_links.v1"), "k")
+	var out bytes.Buffer
+	if err := dropCommandIO([]string{dbName, "--no-backup"}, terminalIO{in: strings.NewReader(dbName + "\n"), out: &out, tty: true}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(keys, "rsvp_links.v1")); err != nil {
+		t.Fatalf("drop moved or deleted the key: %v", err)
+	}
+	if !strings.Contains(out.String(), keys) || !strings.Contains(out.String(), "left in place") {
+		t.Fatalf("output = %q", out.String())
+	}
+}

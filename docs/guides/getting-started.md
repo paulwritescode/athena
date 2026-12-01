@@ -452,9 +452,13 @@ through a temporary private option file, never through the command line.
 The dump contains your business data: keep it outside the repository and do
 not commit it. `athena restore` loads a backup into an existing Workspace
 folder (typed confirmation, a terminal, and only into an empty database; the
-dump's Workspace id must match `athena.yaml`), and `athena drop <slug>`
-takes a backup, then drops the database and moves the folder to
-`<home>/.trash`. `athena backup` was run against a throwaway Workspace for
+dump's Workspace id must match `athena.yaml`, and only files made by
+`athena backup` are accepted: one with USE, CREATE DATABASE or DROP DATABASE
+statements is refused before anything runs), and `athena drop <slug>`
+takes a backup, checks that the database holds the Workspace id of
+`athena.yaml`, then drops the database and moves the folder to
+`<home>/.trash`. Secret keys live in `<home>/secrets/<slug>`; `drop` leaves
+them and prints where. `athena backup` was run against a throwaway Workspace for
 this guide; `restore` and `drop` need a terminal and were exercised by their
 tests only (not verified by hand). The Workspace folder is a Git
 repository for its configuration; uploads under `storage/uploads/` are
@@ -512,6 +516,8 @@ make build && ./scripts/e2e-install.sh
 
 It reads the database server login from `ATHENA_TEST_DATABASE_URL`,
 falling back to the login of your home (`$HOME/athena` or `./workspaces`),
-and never writes to real homes or databases. `scripts/e2e-cli.sh` does the
+and never writes to real homes or databases. It creates and drops only
+`test_athena_*` databases and keeps the password out of command arguments
+and child environments. `scripts/e2e-cli.sh` does the
 same for the whole command line, including `athena run` and `athena stop`
 from the repository root and from `bin/`.

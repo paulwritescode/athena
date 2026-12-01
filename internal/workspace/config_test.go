@@ -176,16 +176,41 @@ func TestPostgresNeedsTheLegacyURL(t *testing.T) {
 	}
 }
 
-func TestSecretsDirDefaultsInsideTheWorkspace(t *testing.T) {
+func TestSecretsDirDefaultsOutsideTheWorkspace(t *testing.T) {
 	home, ws := configFixture(t)
 	c, _ := LoadConfig(ConfigOptions{Home: home, Workspace: ws, Env: noEnv})
-	if v, _ := c.Get(KeySecretsDir); v.Value != filepath.Join(ws, "secrets") || v.Level != LevelDefault {
-		t.Fatalf("secrets.dir = %+v", v)
+	want := filepath.Join(home, "secrets", filepath.Base(ws))
+	if v, _ := c.Get(KeySecretsDir); v.Value != want || v.Level != LevelDefault {
+		t.Fatalf("secrets.dir = %+v, want %s", v, want)
+	}
+	if strings.HasPrefix(want, ws+string(filepath.Separator)) {
+		t.Fatalf("default %s is inside the Workspace %s", want, ws)
 	}
 	home2, _ := configFixture(t)
 	c, _ = LoadConfig(ConfigOptions{Home: home2, Env: noEnv})
 	if v, _ := c.Get(KeySecretsDir); v.Set {
 		t.Fatalf("home-level secrets.dir has a default: %+v", v)
+	}
+}
+
+func TestSecretsDirReadsTheOlderFolderAsAFallbackOnly(t *testing.T) {
+	home, ws := configFixture(t)
+	older := filepath.Join(ws, "secrets")
+	if err := os.MkdirAll(older, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if got := DefaultSecretsDir(home, ws); got != older {
+		t.Fatalf("with keys only in the older folder the default = %s, want %s", got, older)
+	}
+	fresh := filepath.Join(home, "secrets", filepath.Base(ws))
+	if err := os.MkdirAll(fresh, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if got := DefaultSecretsDir(home, ws); got != fresh {
+		t.Fatalf("once the new folder exists the default = %s, want %s", got, fresh)
+	}
+	if _, err := os.Stat(older); err != nil {
+		t.Fatalf("the older folder was touched: %v", err)
 	}
 }
 

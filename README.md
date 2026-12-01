@@ -104,7 +104,7 @@ Every command works from the repository root once a home exists: `athena` finds 
 |---|---|
 | `make build` | Installs frontend packages from the lockfile, type-checks and builds the desk, writes `bin/athena`. |
 | `make run`, `make stop`, `make restart` | Removed. They print the athena command to use (`athena run`, `athena stop`) and exit 1. |
-| `make test` | Go tests, then Vitest. MariaDB tests use `ATHENA_TEST_DATABASE_URL`, or else the server login of your home (`athena init`), and skip without one. |
+| `make test` | Go tests, then Vitest. MariaDB tests use `ATHENA_TEST_DATABASE_URL` and skip without it; `ATHENA_TEST_USE_HOME=1 make test` opts in to the server login of your home (`athena init`). |
 | `make web-build`, `make web-deps` | Build the desk, or only install packages. |
 | `make generate` | Regenerate Protobuf code with Buf after a `proto/` change. |
 | `make bruno-test` | Black-box API checks; Athena must be running. See [Bruno](docs/testing/bruno.md). |

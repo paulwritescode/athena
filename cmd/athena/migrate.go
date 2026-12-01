@@ -153,7 +153,7 @@ type migrateAllResult struct {
 // at the first failure and returns an error naming that Workspace, so the exit
 // status is non-zero and later Workspaces stay untouched.
 func migrateAll(target int, dryRun, asJSON bool, out io.Writer) error {
-	home, err := locateHome(false)
+	home, err := locateHome(dryRun)
 	if err != nil {
 		return err
 	}
