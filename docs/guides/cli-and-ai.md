@@ -317,8 +317,8 @@ and explain each posting group in plain words. Do not submit or cancel.
 
 ### Which commands an agent may run
 - **Read only, safe to run unasked:** `status`, `list`, `doctor`, `migrate status`, `config list`, `config get` of a non-secret, `version`, `help`, and the list and show verbs of other commands.
-- **Changes state, run only when asked, then say what changed:** `new`, `use`, `run`, `stop`, `backup`, `migrate up`, `migrate --all`, `config set`, `config unset`, record, user and role writes, `import`.
-- **Destructive or hard to reverse, needs your approval each time:** `record-types delete`, `sample update` on a real Workspace, `restore`, `drop`, `config migrate`. These three need a terminal and a typed confirmation, so an agent cannot complete them alone.
+- **Changes state, run only when asked, then say what changed:** `init`, `hosts add`, `hosts remove`, `new`, `use`, `run`, `stop`, `backup`, `migrate up`, `migrate --all`, `config set`, `config unset`, record, user and role writes, `import`.
+- **Destructive or hard to reverse, needs your approval each time:** `record-types delete`, `sample update` on a real Workspace, `restore`, `drop`, `config migrate`. These three need a terminal and a typed confirmation, so an agent cannot complete them alone. Never pass `--yes` to `drop` or to any command that reaches a database admin account on a server you did not name; `--yes` on `init` only takes the defaults of the questions.
 - **Never:** print or paste `.env` contents, pass a password as an argument, use `config get --reveal`, pick a Workspace you did not name when several exist, or run tests against `~/athena`.
 
 ### What an agent must never do

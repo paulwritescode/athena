@@ -15,6 +15,80 @@ OIDC, no multi-factor) and the server stays on loopback; do not expose it
 to a network. Much of Athena is Proposed, not production-ready; see the
 [README](../../README.md#status).
 
+## Quick path: `athena init` (Proposed, ADR-0043)
+Once `athena` is built and on your `PATH` (sections 1 to 4), run it from any folder:
+```sh
+athena init
+```
+The wizard asks, in this order: the Workspace name (for example
+`honeygyde`), the bench folder (the current folder when it is empty,
+else `./<slug>-bench`), the database server (it looks at 127.0.0.1:3306,
+the usual MariaDB sockets and, on macOS, Homebrew), the database admin
+account (default `root`) and its password, an optional sample, the
+`administrator` password (typed twice, or generated and printed once),
+the port (default 3000), a local host name and whether to save the admin
+login. The admin account creates the database and a login limited to
+that one database (`a_<slug>`); it is used once and not stored unless you
+answer yes to saving it. If no MariaDB server answers, the wizard prints
+the install commands for your system. It runs them only on macOS with
+Homebrew, after you type `yes`; commands that need `sudo` are printed and
+never run. At the end it prints `cd <bench>`, `athena run`, the address
+and the sign-in name `administrator`.
+
+The bench folder holds:
+```text
+my-bench/
+  athena-home.yaml   common settings (server host and port, layout: bench)
+  .env               owner-only; no password of the admin account
+  workspaces/<slug>/ the Workspace: athena.yaml, its .env with the database
+                     password, and its files
+  packs/             empty; Pack install is not implemented
+  extensions/        empty; custom builds are not implemented
+  secrets/<slug>/    keys, outside the Workspace
+  backups/<slug>/    athena backup writes here
+  logs/              empty; athena run still logs to the terminal
+```
+Without a terminal, give every answer as a flag and pass secrets on
+standard input, the database admin password first:
+```sh
+printf '%s\n%s\n' "$DBADMIN" "$ADMINPW" | athena init --name honeygyde --dir ./honeygyde-bench --db-admin-user root --db-admin-password-stdin --admin-password-stdin --yes
+```
+A server account with no password needs `--db-admin-no-password`;
+`--generate-admin-password` prints a generated administrator password
+once. Run `athena init` inside an existing bench and it stops and tells
+you to run `athena new`, which asks for the admin account again and adds
+a Workspace with its own login. The older `athena init --user` form
+(sections 5 and 6) still saves one shared login in a home.
+
+**Local host names.** The default is `<slug>.localhost` (underscores
+become dashes), for example <http://honeygyde.localhost:3000>. Browsers
+send it to this machine, so no setup is needed; Safari is unverified. A
+bare name such as `honeygyde` needs a marked block in the hosts file,
+which `athena hosts add` writes only after you type the name to confirm
+(with `sudo` when the file is not writable) and `athena hosts remove` and
+`athena drop` take out. The server still listens on 127.0.0.1 only. On
+Windows, `athena` prints the steps to do by hand.
+
+**Known limit.** On Linux, MariaDB `root` often signs in by operating
+system account only (`unix_socket`), so an unprivileged `athena init`
+cannot use it. The wizard says so; give another admin account with
+`--db-admin-user` (Q-LINUX in the decision log).
+
+**Install from source, per system.** Today this is the only install.
+macOS: `brew install go node git make`, then `corepack enable`. Linux:
+install Go from <https://go.dev/dl/>, then the distribution packages for
+git, make and a compiler (section 2). Windows: use WSL2 and follow the
+Linux steps. Then:
+```sh
+git clone https://github.com/paulwritescode/athena-erp.git
+cd athena-erp
+make build          # needs pnpm for the desk; go build -o bin/athena ./cmd/athena builds without the desk
+mkdir -p ~/.local/bin && cp bin/athena ~/.local/bin/    # and put ~/.local/bin on PATH
+```
+Planned, not available: a Homebrew tap, a release `install.sh` and
+`go install` after the module is renamed (Q-MOD). Release channels such
+as `init@latest` are a later decision.
+
 ## 1. Requirements
 
 | Need | Version | Used for | Notes |
