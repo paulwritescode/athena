@@ -56,6 +56,12 @@ func legacyForeignKeyName(recordName, fieldName string) string {
 	return fmt.Sprintf("fk_record_%x", sum[:8])
 }
 
+// WorkspaceIdentity reads the Workspace ID stored in a Workspace database, for
+// athena doctor. It reads only.
+func WorkspaceIdentity(ctx context.Context, db *sql.DB) (string, error) {
+	return workspaceIdentity(ctx, db)
+}
+
 // workspaceIdentity reads the Workspace ID. A database from before the
 // rename has athena_project until migration 5 renames it, and the identity
 // check runs before migrations.

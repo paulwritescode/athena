@@ -26,16 +26,16 @@ func runDoctor(t *testing.T, args ...string) (string, error) {
 	return out.String(), err
 }
 
-// Against a live database the command runs all six checks, ends with the
+// Against a live database the command runs all twelve checks, ends with the
 // machine-readable line and exits successfully: a fresh test database has
 // pending migrations and this tree has no built UI, both warnings.
-func TestDoctorRunsSixChecks(t *testing.T) {
+func TestDoctorRunsAllChecks(t *testing.T) {
 	doctorTestEnv(t)
 	out, err := runDoctor(t, "--addr", "127.0.0.1:0")
 	if err != nil {
 		t.Fatalf("doctor = %v\n%s", err, out)
 	}
-	for _, name := range []string{"mariadb", "migrations", "realtime", "disk", "port", "frontend"} {
+	for _, name := range []string{"mariadb", "migrations", "realtime", "disk", "port", "frontend", "home", "env-files", "gitignore", "identity", "lock", "env-vars"} {
 		if !strings.Contains(out, name) {
 			t.Fatalf("doctor output %q misses the %s check", out, name)
 		}
@@ -48,7 +48,7 @@ func TestDoctorRunsSixChecks(t *testing.T) {
 	if !strings.HasPrefix(machine, "doctor status=") {
 		t.Fatalf("last line %q is not the machine line", machine)
 	}
-	for _, want := range []string{"checks=6", "ok=", "warn=", "fail=0"} {
+	for _, want := range []string{"checks=12", "ok=", "warn=", "fail=0"} {
 		if !strings.Contains(machine, want) {
 			t.Fatalf("machine line %q misses %q", machine, want)
 		}
@@ -66,10 +66,10 @@ func TestDoctorJSONParses(t *testing.T) {
 	if err := json.Unmarshal([]byte(out), &report); err != nil {
 		t.Fatalf("doctor --json = %q: %v", out, err)
 	}
-	if len(report.Checks) != 6 || report.Total != 6 {
+	if len(report.Checks) != 12 || report.Total != 12 {
 		t.Fatalf("report has %d checks: %+v", len(report.Checks), report)
 	}
-	wantNames := []string{"mariadb", "migrations", "realtime", "disk", "port", "frontend"}
+	wantNames := []string{"mariadb", "migrations", "realtime", "disk", "port", "frontend", "home", "env-files", "gitignore", "identity", "lock", "env-vars"}
 	ok, warn, fail := 0, 0, 0
 	for i, c := range report.Checks {
 		if c.Name != wantNames[i] {
