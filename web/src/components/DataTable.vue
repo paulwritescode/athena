@@ -702,7 +702,7 @@ const activeFilterCount = computed(() => props.filters.reduce((count, filter) =>
         </div>
       </template>
     </div>
-    <div class="datatable-frame overflow-x-auto rounded-control border bg-card" :class="{ 'is-selecting': selectMode, 'has-expand': expandable }" @keydown="copyRows">
+    <div class="datatable-frame overflow-x-auto rounded-card border bg-card" :class="{ 'is-selecting': selectMode, 'has-expand': expandable }" @keydown="copyRows">
       <Table :style="tableWidth ? { width: tableWidth } : undefined" :class="resizable ? 'datatable-grid' : undefined">
         <colgroup v-if="resizable">
           <col v-if="expandable" style="width: 32px" />

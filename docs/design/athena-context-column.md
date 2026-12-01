@@ -3,7 +3,7 @@
 **Source:** a side-by-side audit of Linear's project and issue windows, light and dark (three screenshots, 2026-11-30), measured as ratios because the captures are scaled. Sizes below are the values Athena adopts, chosen to match those ratios against Linear's published 13/12/11 px working scale.
 
 ## Amendment, 2026-12-02: one floating column
-The column is **one floating panel from top to bottom**, inset 8 px from the window's top, right and bottom edges, with a 16 px radius (G2) and a hairline. It is **true white** (`--card`) and carries **no drop shadow in light mode** (the canvas around it is porcelain white, so it lifts without one); dark keeps its shadow. Inside, the sections (record, properties, lines chart, images, activity) are separated by hairlines instead of being separate cards, the title bar stays pinned at the top while the body scrolls, and a detail sheet or a second panel shares the height. Where this document says "cards" or "card shadow" below, read "sections" and this amendment.
+The column is **one floating panel from top to bottom**, inset 8 px from the window's top, right and bottom edges, with a `--radius-card` (18 px) squircle corner and a hairline. It is `--surface-primary` (`--card`, white) and carries **no drop shadow in either theme** (the alabaster canvas around it lifts it, and dark lifts by lightness). Inside, the sections (record, properties, lines chart, images, activity) are separated by hairlines instead of being separate cards, the title bar stays pinned at the top while the body scrolls, and a detail sheet or a second panel shares the height. Where this document says "cards" or "card shadow" below, read "sections" and this amendment.
 
 ## What the column is
 A page-owned region to the right of the work. It exists only while a page has something to say, only from 1280 px, and never holds the task itself. Below 1280 px the page keeps its own sheet or drawer. It is a stack of hairline cards sitting directly on the canvas, not a second app and not a wall with a divider.
@@ -76,11 +76,7 @@ A Record Type with child lines gets one chart card, built by `components/records
 - At most one chart card per column. With nothing worth drawing the card is left out.
 
 ## Shadow
-White cards on the white canvas need a drop shadow to read as cards, and dark cards need one to lift off the canvas, so both themes carry it (`--context-card-shadow`):
-- Light: `0 1px 2px` and `0 6px 16px -4px`, both in gray-900 at 6% and 10%, plus the hairline. Cards stay pure white (`oklch(1 0 0)`).
-- Dark: `0 1px 2px` at 40% black and `0 8px 20px -6px` at 50% black, plus the 10% white hairline.
-- The column itself has no shadow and no divider. The canvas card around it has none either. Floating layers (menus, sheets, dialogs) keep their own larger shadows.
-
+None (2026-12-03, ADR-0043). `--context-card-shadow` is `--shadow-none` in both themes; sections are separated by hairlines and the column lifts off the canvas by surface colour alone. Only floating layers (menus, popovers, sheets, dialogs, toasts) carry `--shadow-popover` (`0 6px 20px rgba(30, 30, 29, 0.05)`).
 ## Motion
 Per the desk philosophy: transform and opacity only, ease-out to enter, reduced motion honoured by the global rule.
 - The panel enters with opacity 0 to 1 and an 8 px slide from the right, 180 ms.
@@ -90,7 +86,7 @@ Per the desk philosophy: transform and opacity only, ease-out to enter, reduced 
 - Leaving is immediate. Nothing in the column loops or bounces.
 
 ## Not allowed
-No divider line between the canvas and the column. No shadow heavier than the one above. No second primary button. No chat parked in the column. No more than one chart card. No tiny text below 11 px.
+No divider line between the canvas and the column. No shadow on the column or its sections. No second primary button. No chat parked in the column. No more than one chart card. No tiny text below 11 px.
 
 ## Numbers and money (2026-12-03)
 In properties, a number field is written with a `#` mark and thin grouping (`10 000`). A money field is written with its currency glyph or code (`$`, `KSh`, `USD`, the one the field specifies) and the same grouping. Figures stay tabular, so columns of them line up.

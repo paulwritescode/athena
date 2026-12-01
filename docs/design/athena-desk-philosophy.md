@@ -163,13 +163,13 @@ This file is the philosophy. A later pass can amend the design system to match i
 Source: Linear's project and issue windows in light and dark (three screenshots). Sizes are ratios from scaled captures, set against Linear's published working scale of 13, 12 and 11 px.
 
 ### Surfaces: which layer is the offset and which is the colour
-Linear has three layers, in this order from the window edge inward: the **chrome** (sidebar and the frame around the canvas), the **canvas** (an inset card with a 12 px radius and a hairline, 8 px from the top, right and bottom edges), and **cards** inside the canvas or the context column. The canvas is always lifted off the chrome.
+Linear has three layers, in this order from the window edge inward: the **chrome** (sidebar and the frame around the canvas), the **canvas** (an inset card with a `--radius-card` corner and a hairline, 8 px from the top, right and bottom edges), and **cards** inside the canvas or the context column. The canvas is always lifted off the chrome.
 | Layer | Light | Dark |
 | --- | --- | --- |
-| Chrome (`--sidebar`) | oklch 0.963, a soft grey | oklch 0.125, the darkest layer |
-| Canvas (`--background`) | oklch 1.0, white | oklch 0.165, one step above chrome |
-| Cards (`--card`) | oklch 1.0 with a hairline | oklch 0.20, one step above canvas |
-| Floating (`--popover`) | oklch 1.0 with a shadow | oklch 0.21 |
+| Chrome (`--sidebar`) | `--bg-canvas` #f8f8f5, the same warm alabaster as the canvas | oklch 0.125, the darkest layer |
+| Canvas (`--background`) | `--bg-canvas` #f8f8f5 | oklch 0.165, one step above chrome |
+| Cards (`--card`) | `--surface-primary` #ffffff with a hairline | oklch 0.20, one step above canvas |
+| Floating (`--popover`) | `--surface-primary` with `--shadow-popover` | oklch 0.21 |
 Athena had dark reversed: the sidebar was lighter (0.21) than the canvas (0.141). Corrected 2026-11-30. In both themes a higher layer is nearer the user: dark gets lighter as it comes forward, light gets whiter. The sidebar uses the `inset` variant so the canvas is a card on the chrome, one viewport tall, scrolling inside. The top bar lives inside the canvas card.
 
 ### Type scale
@@ -215,37 +215,35 @@ The right column: [athena-context-column.md](athena-context-column.md).
 | Inline editing, custom cell editors | Planned: needs an update path that carries the revision and the field rules |
 | Tree rows | Planned: tree Record Types exist on the server |
 
-### Palette: gray light, neutral near-black dark (2026-11-30)
-Light uses Tailwind **gray**: foreground gray-950, muted text gray-500, borders gray-200, secondary fills gray-100. The chrome (sidebar) is **gray-50**; the active sidebar row is **gray-100** with no border or ring, and hover is gray-100 at 60%. Surfaces that are white are **true white** (`oklch(1 0 0)`): the canvas, cards, popovers and the lifted sidebar tile.
+### Palette: low-glare light, neutral near-black dark (2026-12-03)
+Light is a **low-glare alabaster** set of 14 tokens declared at the top of `web/src/theme.css` (ADR-0043, Proposed): `--bg-canvas` #f8f8f5 (canvas and sidebar), `--surface-primary` #ffffff (table cards, the context column, dialogs, popovers), `--surface-subtle` #f9f9f8 (toolbars, table headers, nested strips, input fills), `--surface-active` #f2f2ee (selected row, active nav item), `--surface-hover` #f4f4f1 (hover, as `hover:bg-hover`), borders `--border-hairline` #e6e6e2, `--border-subtle` #ededea, `--border-strong` #d4d4ce (hover and focus edge of a control), ink `--ink-primary` #1e1e1d, `--ink-secondary` #4a4a46, `--ink-muted` #6e6e6a (captions, sidebar icons), `--ink-faint` #8f8f8a (placeholders, inactive counts) and `--ink-on-dark` #ffffff. Only white surfaces are true white; the page itself is never pure white. The shadcn tokens (`--background`, `--card`, `--border`, `--muted-foreground` and the rest) are mapped onto these, so components keep reading semantic tokens. The default accent is Ink: `--primary` is `--ink-primary` with `--ink-on-dark` text, and the other presets keep their accent fill. Secondary and outline buttons are `--surface-primary` with a hairline.
+
 Dark takes the darkest values the depth order allows and carries **no blue tint**: every dark surface and text colour has chroma 0. Chrome oklch 0.085, canvas 0.125, cards 0.16, floating 0.18, hover and secondary fills 0.22, muted text 0.708, foreground 0.985. Gray's own dark steps (gray-950 and up) read blue-grey on screen, so dark keeps gray's lightness steps and drops its hue. The accent presets are unchanged; Ink's light accent is gray-900.
 
-### Icon tints (2026-11-30)
-Icons carry a quiet hue so a list reads at a glance. The hues are a fixed set of six tint tokens in `theme.css` (`--tint-blue`, `-teal`, `-green`, `-amber`, `-violet`, `-rose`; oklch lightness 0.56 to 0.62 in light, 0.74 to 0.80 in dark, chroma 0.08 to 0.10). They colour **icons only**, never text, fills or status, and always sit beside words, so the accent rule for text and surfaces is untouched.
+### Icon tints (2026-11-30, sidebar icons made plain 2026-12-03)
+Icons outside the sidebar carry a quiet hue so a list reads at a glance. The hues are a fixed set of six tint tokens in `theme.css` (`--tint-blue`, `-teal`, `-green`, `-amber`, `-violet`, `-rose`). They colour **icons only**, never text, fills or status, and always sit beside words, so the accent rule for text and surfaces is untouched.
+**The sidebar carries no colour.** Icons in the primary sidebar, the hub sidebar, the recent list and the phone navigation drawer are `--ink-muted` (4.8:1 on the canvas) and turn `--ink-primary` on the active row. Tints stay in the context column, hover card, tables, Home tiles, the command palette and the Record Types page.
 | Where | Tint |
 | --- | --- |
-| Record Type kind (sidebar, breadcrumb, context header) | document blue, master teal, child lines violet, setting amber |
+| Record Type kind (breadcrumb, context header, tables) | document blue, master teal, child lines violet, setting amber |
 | Saved lists | rose |
-| Build groups | Build blue, Operate teal, Administer violet |
 | Property type (context column) | date amber, number and money teal, link blue, choice violet, checkbox green, email and phone rose, text muted |
 | Activity | created and submitted green, changed blue, cancelled amber, deleted rose |
-A row's icon keeps its tint when hovered or active; the sidebar rule reads `--icon-tint`.
-
-### Corners: G1, G2 and G3, the Apple way (2026-11-30, rounder 2026-12-01)
-A plain `border-radius` is G1: a straight edge turns into a circle at once, which shows as a faint hitch where the line meets the curve. Apple's hardware and interfaces use continuous corners instead: the edge eases into the bend, so there is no seam. Athena follows Apple's corner philosophy as far as CSS allows.
-| | G2 | G3 |
+**Hover cue.** A linked value that opens a hover card shows the pointer cursor, a dotted underline in `--ink-muted` and, on hover, a solid underline and a `--surface-hover` fill. Text with no Record behind it (no id, or inside a card) is a plain span with none of these.
+### Corners: one squircle family (2026-12-03)
+A plain `border-radius` turns a straight edge into a circle at once, which shows as a faint hitch. Athena draws every rounded box as a **superellipse** (`|x/a|^n + |y/b|^n = 1`, n = 4) with `corner-shape`, so the edge eases into the bend. There is one family; the old G2 and G3 pair is gone.
+| Token | Value | Used for |
 | --- | --- | --- |
-| Feel | The iOS squircle: a smooth curve with no visible seam. In Figma about 60% corner smoothing. | A longer, more fluid curve that starts bending earlier, for large surfaces. About 80 to 100% smoothing. |
-| CSS | `corner-shape: superellipse(2.3)` (`--corner-g2`). Apple's superellipse has an exponent near 5 and CSS reads `superellipse(k)` as exponent 2^k, so k = 2.3. | `corner-shape: superellipse(2.8)` (`--corner-g3`) |
-| Used for | Controls, inputs, badges, menus, popovers, every card, the sidebar tile | The inset canvas card, dialogs, sheets and drawers |
-**Rounder.** The base radius rose from 10 px to 14 px (`--radius: 0.875rem`), so the whole ladder grew by 40%: 8 px (sm), 11 px (md), 14 px (lg, cards and inputs), 20 px (xl, the canvas card), 25 px (2xl), 31 px (3xl) and 36 px (4xl, pills and large sheets). A continuous corner needs a larger radius than a circular one to look as round, which is why the number went up with the curve.
-Apple's rules, applied:
-- **Continuous everywhere, never mixed.** One curve family for the whole screen. A G1 corner beside a G2 one reads as a mistake.
-- **Concentric.** A shape inside another uses the outer radius minus the gap between them (a 20 px canvas with an 8 px margin holds a 12 px card), so the two curves run parallel and the gap looks even.
-- **A ladder, not one number.** The larger and more important the surface, the larger the radius: controls smallest, cards next, the canvas and floating sheets largest.
-- **Capsules for small controls.** A control whose height is under twice its radius becomes a capsule (pills, chips, the sidebar tile at 32 px). Capsules and circles are never squircled: avatars, checkboxes, radios, switches and `rounded-full` stay round.
-- **Corners are part of the surface.** Borders, shadows and clipping follow the same curve; no corner is drawn with a mask or an image.
-- **Fallback.** One rule in `web/src/style.css` applies G2 to every rounded box and G3 by `data-slot` to the large containers. Browsers without `corner-shape` show the plain radius, the same box with a G1 corner. No layout depends on the curve.
-
+| `--radius-card` (`rounded-card`) | 18 px | Large panels: the canvas card, table cards, the context column, dialogs, drawers, sheets, popovers |
+| `--radius-control` (`rounded-control`) | 11 px | Inputs, textareas, buttons, selects and dropdown triggers, menu items, list rows, sub-cards, the Build and View switch |
+| `--radius-badge` (`rounded-badge`) | 8 px | Badges, status pills, counters, tags, key hints, tab triggers |
+| `--radius-checkbox` (`rounded-checkbox`) | 6 px | Row and multi-select checkboxes (a squircle, not a circle) |
+| `--radius-pill` (`rounded-pill`) | 999 px | Capsules, avatars, radios, switches: drawn round, never squircled |
+- **Exponent.** CSS `superellipse(k)` reads k as log2(n), so n = 4 is `--squircle-k: 2` and `corner-shape: superellipse(2)` (`--corner-squircle`). A test checks `2 ** k === n`. `--squircle-smoothness: 0.72` is kept as a design-intent value for a future SVG or `clip-path` fallback; CSS has no matching property and no rule reads it.
+- **Matched hairline.** Every bordered component draws a `--squircle-stroke-width` (1 px) border; in Chromium the border follows the contour.
+- **Only these radii.** The Tailwind radius scale is cleared (`--radius-*: initial`), so `rounded-md`, `rounded-xl` and friends no longer compile. `web/src/tokens.test.ts` fails any other radius.
+- **Concentric.** A shape inside another uses the outer radius minus the gap, so the curves run parallel.
+- **Fallback.** One rule in `web/src/style.css` sets `corner-shape` on every box under `@supports (corner-shape: squircle)`. Browsers without it show the same `border-radius` with a circular corner. No layout depends on the curve.
 ### Tables, second pass (2026-11-30)
 Added to the Frappe list above: **Reorder columns** (drag a header; remembered per browser; "Reset column order" in the Columns menu), **Row height** (Compact or Comfortable in the Columns menu), **Keyboard** (arrows, Home and End move between rows; Enter opens or selects), **Copy** (Ctrl or Cmd+C copies the focused row, or every ticked row, as tab-separated text), and a **Total row** (exact sums of number and money columns over the rows on the page, labelled "Total on this page"). Still planned: freeze columns, inline filter row, sort, inline editing, tree rows.
 
@@ -256,7 +254,7 @@ A Record Type that has child Record Types (an Event and its schedule items, an i
 The Build and View switch, the word "Build" in the breadcrumb, "Build mode" under the Workspace name and the Preview-as control exist only for people who hold the `build` permission (the developer and the administrator). Everyone else is always in View and never sees either word. The pages their other permissions open (Ledger, Access, Files, Rules) are listed under **Manage** in the same sidebar, in plain places; while on one, the sidebar offers "Back to records" and the breadcrumb starts at "Records". A person with no role that grants records sees a page that says so and what to do ("Ask an administrator to assign you a role"), not an empty desk.
 
 ### Home (2026-12-01)
-Home is the first thing in View, at the bare `/view` address: the Workspace at a glance as a **bento grid**. Tiles are hairline cards with the soft shadow, 12 px apart, spanning a 12-column grid (3 across for figures at 1280 px and up, then 7 and 5, then 4 and 4 and 4; they stack on narrow screens).
+Home is the first thing in View, at the bare `/view` address: the Workspace at a glance as a **bento grid**. Tiles are hairline cards with no shadow, 12 px apart, spanning a 12-column grid (3 across for figures at 1280 px and up, then 7 and 5, then 4 and 4 and 4; they stack on narrow screens).
 - **Figures:** the four lists that hold the most records, each a large tabular number that opens the list.
 - **Records by list:** horizontal bars, the eight biggest lists, in `--chart-1`.
 - **Donuts:** up to two choice fields (two to six choices) on the biggest lists, such as "Guest by type" or "Invitation by status". Each slice is named with its count and share in text beside the ring; choices with no records are left out.
@@ -287,9 +285,9 @@ A form that names a company never asks you to type it: it starts on the Workspac
 Home, then each label as one destination (a label with one list goes straight there; one with several opens a drawer of its lists, with counts), then Records or Other, Work queue and Count. With more than four destinations the bar swipes sideways and the next one peeks in at the edge; there is no More button. Build pages swipe the same way.
 
 ### Light surfaces, vivid colour, charts, the sidebar edge (2026-12-02)
-**Light surfaces.** The canvas is **porcelain white** (`oklch(0.974 0.003 100)`, about #F7F7F5). Cards, tables, tiles, popovers and the context column are **true white** (`oklch(1 0 0)`) and lift off the canvas by colour alone. The sidebar is a touch more muted than the canvas (`oklch(0.955 0.004 100)`) and its active row is muted again (`0.925`). Hover and secondary fills are `0.945`. The context column has no shadow in light.
+**Light surfaces.** Superseded 2026-12-03 by the low-glare palette in the Palette section: canvas and sidebar `--bg-canvas`, cards `--surface-primary`, selected `--surface-active`, hover `--surface-hover`. The context column has no shadow in light.
 
-**Vivid colour, true values.** Icon tints, status colours, accent presets and charts use Tailwind's true hues instead of muted ones. Tints and charts are the 500 steps in light and the 400 steps in dark (blue, emerald or teal, amber, violet, rose). Status: success green-600, warning amber-500, info blue-500. Accent presets: blue-600, sky-700, green-700, amber-700, orange-700 and red-600 (the darker steps keep white text above 4.5:1); in dark the 400 steps. The default chart palette is **Vivid** (blue, emerald, amber, violet, rose); Match accent, Neutral, Earth, Ocean, Forest and Custom stay available in Settings, Appearance.
+**Vivid colour, true values.** Icon tints, status colours, accent presets and charts use Tailwind's true hues instead of muted ones (light surfaces and neutral text now follow the low-glare palette). Tints and charts are the 500 steps in light and the 400 steps in dark (blue, emerald or teal, amber, violet, rose). Status: success green-600, warning amber-500, info blue-500. Accent presets: blue-600, sky-700, green-700, amber-700, orange-700 and red-600 (the darker steps keep white text above 4.5:1); in dark the 400 steps. The default chart palette is **Vivid** (blue, emerald, amber, violet, rose); Match accent, Neutral, Earth, Ocean, Forest and Custom stay available in Settings, Appearance.
 
 **Who sets the appearance.** The Instance Owner holds `settings:appearance` and `settings:workspace`, so the person who owns the Workspace can set its accent, charts, name and logo without being a builder. System Roles are refreshed to their definition at start-up.
 

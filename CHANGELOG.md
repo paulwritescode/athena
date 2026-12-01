@@ -6,6 +6,7 @@ All notable changes to Athena are recorded here. The format follows [Keep a Chan
 
 ### Added
 - Commands run from the repository root: `athena use`, `list`, `status`, `stop`, `config`, `backup`, `restore`, `drop`, `db shell` and `build`, bare `athena migrate` and `migrate --all`, the `--home` and `-w` flags, and home discovery from the repository root (ADR-0042, Proposed).
+- Desk low-glare light palette, one squircle corner family (`rounded-card|control|badge|checkbox|pill`, 1 px matched hairlines) and flat elevation with `--shadow-popover` on floating layers only; plain sidebar icons; a pointer, dotted underline and hover fill on hover card triggers; tables that grow to their rows with one page scrollbar (ADR-0043, Proposed). The contrast failures for the sponsor are in the ADR.
 - Getting started guide with requirements, install steps for macOS, Linux and Windows (WSL2), MariaDB setup, the root `administrator` password rule, backups and troubleshooting; a CLI and AI agent guide with a prompt template; and operations reference notes moved out of the README (`docs/guides/`). Windows native builds are not supported yet.
 - View scope, record hub and hover card: `athena workspace scope`, scope-aware lists, `RecordService.GetRecordSummary` and the secondary sidebar (ADR-0036, ADR-0038, ADR-0039, Proposed).
 - Rollup fields, live fields and Record actions with `athena records action` and `athena sample update` (ADR-0037, Proposed).
