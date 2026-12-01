@@ -15,14 +15,15 @@ import { labelWithState, resolveRecords } from '@/lookup'
 import type { Field, RecordType } from '@/types'
 
 const props = defineProps<{ parentId: string; types: RecordType[]; selfTree: boolean }>()
-type Section = { type: RecordType; fields: Field[]; rows: RecordMessage[]; labels: Record<string, string>; total: number; state: 'loading' | 'ready' | 'error' }
-const sections = ref<Section[]>(props.types.map((type) => ({ type, fields: [], rows: [], labels: {}, total: 0, state: 'loading' })))
-const SHOWN = 50
+type Section = { type: RecordType; fields: Field[]; rows: RecordMessage[]; labels: Record<string, string>; total: number; state: 'loading' | 'ready' | 'error'; all: boolean }
+const sections = ref<Section[]>(props.types.map((type) => ({ type, fields: [], rows: [], labels: {}, total: 0, state: 'loading', all: false })))
+const SHOWN = 10
+const SHOWN_ALL = 50
 const numeric = new Set(['Number', 'Currency', 'Money', 'Quantity'])
 
 async function load(section: Section) {
   try {
-    const res = await recordClient.listRecords({ recordTypeKey: section.type.name, parentId: props.parentId, pageSize: SHOWN, includeTotal: true })
+    const res = await recordClient.listRecords({ recordTypeKey: section.type.name, parentId: props.parentId, pageSize: section.all ? SHOWN_ALL : SHOWN, includeTotal: true })
     const labels: Record<string, string> = {}
     for (const field of section.type.fields) {
       if (field.type !== 'Link' || !field.target_record_type) continue
@@ -81,7 +82,7 @@ onBeforeUnmount(unsubscribe)
           </tbody>
         </table>
       </div>
-      <p v-if="section.state === 'ready' && section.total > section.rows.length" class="text-muted-foreground mt-1 text-xs">Showing {{ section.rows.length }} of {{ section.total }}. Open the full list for the rest.</p>
+      <p v-if="section.state === 'ready' && section.total > section.rows.length" class="text-muted-foreground mt-1 text-xs">Showing {{ section.rows.length }} of {{ section.total }}.<template v-if="!section.all"> <button type="button" class="underline underline-offset-2" @click="section.all = true; load(section)">Show all</button></template><template v-else> Open the full list for the rest.</template></p>
     </section>
   </div>
 </template>

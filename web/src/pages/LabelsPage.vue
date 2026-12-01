@@ -172,7 +172,7 @@ const columns = [
         <div v-if="showPicks" class="grid gap-1.5">
           <Label for="label-pick-search" class="text-sm font-medium">Record Types</Label>
           <Input id="label-pick-search" v-model="pickSearch" type="search" placeholder="Find a Record Type" autocomplete="off" :disabled="busy" />
-          <ul class="grid max-h-64 gap-0.5 overflow-y-auto">
+          <ul class="grid gap-0.5">
             <li v-for="type in pickable" :key="type.name">
               <label class="hover:bg-muted flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-2 text-sm">
                 <Checkbox :model-value="picked.includes(type.name)" :disabled="busy" @update:model-value="togglePick(type.name)" />

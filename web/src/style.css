@@ -414,12 +414,12 @@ body,.page-content{background:var(--background);color:var(--foreground)}
 .session-user{min-width:200px}
 .explore-form{flex-wrap:wrap}
 .complete-toggle{display:flex;gap:6px;margin-bottom:12px}
-/* DataTable frame (§21): tall tables scroll inside the frame under a sticky
-   header; short tables size to their content. On phones the table is still a
+/* DataTable frame (§21): the frame grows to its rows and only the page scrolls
+   vertically; a wide table scrolls sideways inside the frame. The header is not
+   sticky because a sideways scroller would make it stick to the frame. On phones the table is still a
    table: compact rows, the first data column pinned with a fade edge, and
    sideways scrolling inside the frame. */
-@media(min-width:640px){.datatable-frame{max-height:calc(100dvh - 15rem)}}
-.datatable-frame thead th{position:sticky;top:0;z-index:1;background:var(--card)}
+.datatable-frame thead th{background:var(--card)}
 /* Resizable tables take their widths from the column sizes instead of the
    content, and wide tables scroll inside the frame. */
 .datatable-grid{table-layout:fixed;border-collapse:separate;border-spacing:0;min-width:100%}

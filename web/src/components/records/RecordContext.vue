@@ -173,7 +173,7 @@ const iconButton = 'text-muted-foreground hover:bg-accent hover:text-foreground 
               <span class="text-foreground font-medium">{{ line.actor }}</span>
               <span class="text-muted-foreground">{{ ' ' }}{{ line.text }} · <span :title="line.whenFull">{{ line.when }}</span></span>
             </summary>
-            <ul class="text-muted-foreground mt-1 flex max-h-32 flex-col gap-0.5 overflow-y-auto">
+            <ul class="text-muted-foreground mt-1 flex flex-col gap-0.5">
               <li v-for="change in line.changes" :key="change" class="[overflow-wrap:anywhere]">{{ change }}</li>
             </ul>
           </details>
