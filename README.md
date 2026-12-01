@@ -56,6 +56,7 @@ Every command works from the repository root once a home exists: `athena` finds 
 | `athena restore` | Load a backup into an existing workspace. |
 | `athena drop` | Drop a workspace database and move its folder to .trash. |
 | `athena db` | Open the database shell for a workspace. |
+| `athena build` | Build the web files and binary in a source checkout. |
 | `athena migrate` | Show or apply system migrations. |
 | `athena audit` | Verify the Audit Log hash chain. |
 | `athena record-types` | Read and change Record Types. |

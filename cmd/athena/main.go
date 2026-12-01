@@ -69,6 +69,7 @@ func allCommands() []cliCommand {
 		{name: "restore", short: "Load a backup into an existing workspace.", usage: restoreUsage, run: func(args []string, out io.Writer) error { return restoreCommand(args, out) }},
 		{name: "drop", short: "Drop a workspace database and move its folder to .trash.", usage: dropUsage, run: func(args []string, out io.Writer) error { return dropCommand(args, out) }},
 		{name: "db", short: "Open the database shell for a workspace.", usage: dbUsage, run: func(args []string, out io.Writer) error { return dbCommand(args, out) }},
+		{name: "build", short: "Build the web files and binary in a source checkout.", usage: buildUsage, run: func(args []string, out io.Writer) error { return buildCommand(args, out) }},
 		{name: "migrate", short: "Show or apply system migrations.", usage: migrateUsage, run: func(args []string, out io.Writer) error { return migrateCommand(args, out) }},
 		{name: "audit", short: "Verify the Audit Log hash chain.", usage: auditUsage, run: func(args []string, out io.Writer) error { return auditCommand(args, out) }},
 		{name: "record-types", short: "Read and change Record Types.", usage: recordTypesUsage, run: func(args []string, out io.Writer) error { return recordTypesCommand(args, out) }},
@@ -205,6 +206,8 @@ Usage:
       (terminal, typed slug).
   athena db shell [--workspace slug]
       Open the mariadb client on the workspace database.
+  athena build [web|binary]
+      Build the web files and bin/athena inside a source checkout.
   athena serve [--addr %s]
       Deprecated. Run against ATHENA_DATABASE_URL without a workspace.
   athena migrate status [--workspace slug] [--json]

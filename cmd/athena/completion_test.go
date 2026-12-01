@@ -77,3 +77,15 @@ func TestCompletionScriptsParse(t *testing.T) {
 		})
 	}
 }
+
+// The redesign's commands complete in every shell.
+func TestCompletionCoversTheRepositoryRootCommands(t *testing.T) {
+	for _, shell := range []string{"zsh", "bash", "fish"} {
+		out := completionOutput(t, shell)
+		for _, name := range []string{"use", "list", "status", "stop", "config", "backup", "restore", "drop", "db", "build"} {
+			if !strings.Contains(out, name) {
+				t.Fatalf("%s completions miss %q", shell, name)
+			}
+		}
+	}
+}
