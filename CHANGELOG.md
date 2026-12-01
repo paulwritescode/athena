@@ -5,6 +5,7 @@ All notable changes to Athena are recorded here. The format follows [Keep a Chan
 ## [Unreleased]
 
 ### Added
+- Commands run from the repository root: `athena use`, `list`, `status`, `stop`, `config`, `backup`, `restore`, `drop`, `db shell` and `build`, bare `athena migrate` and `migrate --all`, the `--home` and `-w` flags, and home discovery from the repository root (ADR-0042, Proposed).
 - Getting started guide with requirements, install steps for macOS, Linux and Windows (WSL2), MariaDB setup, the root `administrator` password rule, backups and troubleshooting; a CLI and AI agent guide with a prompt template; and operations reference notes moved out of the README (`docs/guides/`). Windows native builds are not supported yet.
 - View scope, record hub and hover card: `athena workspace scope`, scope-aware lists, `RecordService.GetRecordSummary` and the secondary sidebar (ADR-0036, ADR-0038, ADR-0039, Proposed).
 - Rollup fields, live fields and Record actions with `athena records action` and `athena sample update` (ADR-0037, Proposed).
@@ -41,7 +42,7 @@ All notable changes to Athena are recorded here. The format follows [Keep a Chan
 - Vocabulary is now Record Type, Record, Pack, Workspace and home (ADR-0008, Proposed). Old terms remain only in the legacy-name files that migrations need.
 - The desk shows "Database not connected" whenever the database is not connected, including when none is configured.
 - The desk self-hosts the Inter font. The browser trace forwarder answers 204 and drops spans when the collector is down.
-- `make run` gives the server a Files directory (`.athena/files`).
+- `athena run` gives the server a Files directory (`.athena/files`).
 - Centralized frontend theme and type scale.
 
 ### Deprecated
