@@ -57,7 +57,7 @@ This directory describes the product and the system as it exists and as decision
 - [ADR-0040: Scope chip](decisions/adr-0040-scope-chip.md) — proposed: the scope control moves to a labelled header chip (amends ADR-0036 and ADR-0039).
 - [ADR-0041: Live change notices](decisions/adr-0041-realtime-change-notices.md) — proposed: a stream of change notices from the Audit Log so open pages update without a reload.
 - [ADR-0042: The Athena home in the repository root and layered configuration](decisions/adr-0042-project-root-and-configuration.md) — proposed: `athena` commands that find the home and Workspace from the repository root.
-- [ADR-0043: Bench layout, a login per Workspace and the init wizard](decisions/adr-0043-bench-layout-workspace-login-and-wizard.md) — proposed: `athena init` walks through setup, creates a bench folder, a database login limited to one Workspace and a separate administrator password (amends ADR-0018 only once the sponsor confirms), with optional local host names.
+- [ADR-0044: Bench layout, a login per Workspace and the init wizard](decisions/adr-0044-bench-layout-workspace-login-and-wizard.md) — proposed: `athena init` walks through setup, creates a bench folder, a database login limited to one Workspace and a separate administrator password (amends ADR-0018 only once the sponsor confirms), with optional local host names.
 - [ADR-0039: Record hub](decisions/adr-0039-record-hub.md) — proposed: the scope Record's page with a secondary sidebar and related lists in one place.
 - [ADR template](decisions/adr-template.md) — format for recording a consequential architecture decision.
 - [Project README](../README.md) — what Athena is, status, quick start, make targets and repository layout.

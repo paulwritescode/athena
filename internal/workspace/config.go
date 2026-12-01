@@ -97,8 +97,6 @@ const (
 	KeyFilesDir         = "files.dir"
 	KeySecretsDir       = "secrets.dir"
 	KeyTelemetry        = "telemetry.endpoint"
-	KeyProvisionUser    = "provision.user"
-	KeyProvisionPass    = "provision.password"
 )
 
 // Default values.
@@ -118,8 +116,6 @@ var catalog = []ConfigKey{
 	{Name: KeyFilesDir, Env: "ATHENA_FILES_DIR", Store: StoreEnv, cloneEnv: true},
 	{Name: KeySecretsDir, Env: "ATHENA_SECRETS_DIR", Store: StoreEnv},
 	{Name: KeyTelemetry, Env: "OTEL_EXPORTER_OTLP_ENDPOINT", Store: StoreEnv, cloneEnv: true},
-	{Name: KeyProvisionUser, Env: "ATHENA_PROVISION_USER", Store: StoreYAML, yamlPath: []string{"provision", "user"}},
-	{Name: KeyProvisionPass, Env: "ATHENA_PROVISION_PASSWORD", Store: StoreEnv, Secret: true},
 }
 
 // hostNamePattern accepts dotted lowercase host names with no underscores.
@@ -471,7 +467,7 @@ func ValidateValue(name, value string) error {
 		if n, err := strconv.Atoi(value); err != nil || n < 1 || n > 65535 {
 			return fmt.Errorf("%s must be a number from 1 to 65535", name)
 		}
-	case KeyDatabaseHost, KeyDatabaseUser, KeyProvisionUser:
+	case KeyDatabaseHost, KeyDatabaseUser:
 		if strings.ContainsAny(value, " \t") {
 			return fmt.Errorf("%s cannot hold spaces", name)
 		}

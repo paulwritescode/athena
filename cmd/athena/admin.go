@@ -144,25 +144,6 @@ func adminConfig(user, password, network, addr string) *mysql.Config {
 	return cfg
 }
 
-// savedAdmin returns the provisioning login a bench saved with
-// athena init --save-admin-login, when both halves are present.
-func savedAdmin(home string, host string, port int) (adminLogin, bool) {
-	cfg, err := workspace.LoadConfig(workspace.ConfigOptions{Home: home})
-	if err != nil {
-		return adminLogin{}, false
-	}
-	user, err := cfg.Get(workspace.KeyProvisionUser)
-	if err != nil || !user.Set || user.Value == "" {
-		return adminLogin{}, false
-	}
-	password, err := cfg.Get(workspace.KeyProvisionPass)
-	if err != nil || !password.Set || password.Value == "" {
-		return adminLogin{}, false
-	}
-	login := adminConfig(user.Value, password.Value, "tcp", net.JoinHostPort(host, strconv.Itoa(port)))
-	return adminLogin{DSN: login.FormatDSN(), User: user.Value, Password: password.Value}, true
-}
-
 // homeServer returns the server host and port a home names.
 func homeServer(h workspace.Home) (string, int) {
 	host, port := h.Database.Host, h.Database.Port

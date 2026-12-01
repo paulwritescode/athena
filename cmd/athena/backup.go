@@ -50,14 +50,15 @@ const restoreUsage = `usage: athena restore <file> [--workspace slug]
 Examples:
   athena restore backups/acme_trading-20260101T120000Z.sql.gz --workspace acme_trading`
 
-const dropUsage = `usage: athena drop <slug> [--no-backup] [--keep-db-user] [--db-admin-user name]
+const dropUsage = `usage: athena drop <slug> [--no-backup] [--keep-db-user] [--db-admin-user name] [--db-user-host host]
   Drop the workspace database and move its folder to <home>/.trash. It first
   takes a backup (in <bench>/backups/<slug>, or inside the folder in an older
   home) and stops if that fails; --no-backup skips it. When the Workspace has
   its own database login (a_<slug>, made by athena init or new), drop also
-  drops that login and so needs the database admin account (the bench's saved
-  login, or --db-admin-user and a hidden prompt; --db-admin-no-password for
-  an account with none). --keep-db-user leaves the login and prints its name.
+  drops that login and so needs the database admin account (--db-admin-user
+  and a hidden prompt; --db-admin-no-password for an account with none; the
+  login is never saved). On a remote server give the --db-user-host used at
+  creation. --keep-db-user leaves the login and prints its name.
   Any other login, such as root, is never dropped. Refused without a terminal, while the
   workspace runs, when the database holds another workspace ID than
   athena.yaml, or unless you type the slug back (the server host instead,
@@ -511,6 +512,7 @@ func dropCommandIO(args []string, tio terminalIO) error {
 	}
 	flags := flag.NewFlagSet("drop", flag.ContinueOnError)
 	noBackup := flags.Bool("no-backup", false, "skip the backup that drop takes first")
+	userHost := flags.String("db-user-host", "", "host the Workspace login was created for (needed to drop it on a remote server)")
 	keepUser := flags.Bool("keep-db-user", false, "leave the Workspace's database login in place")
 	var admin adminFlags
 	admin.register(flags, false)
@@ -589,7 +591,7 @@ func dropCommandIO(args []string, tio terminalIO) error {
 		return fmt.Errorf("drop database %q: %w", name, err)
 	}
 	if dropUser {
-		hosts, err := workspace.UserHosts(endpointHost(endpoint), "")
+		hosts, err := workspace.UserHosts(endpointHost(endpoint), *userHost)
 		if err == nil {
 			err = workspace.DropLogin(ctx, adminDB, slug, endpoint.MySQL.User, hosts)
 		}
@@ -754,22 +756,19 @@ func endpointHost(e *workspace.DBEndpoint) string {
 }
 
 // openDropAdmin opens the administrator login drop needs to remove the
-// Workspace login: the bench's saved login, else the flags and a hidden
-// prompt (drop already needs a terminal).
+// Workspace login: the flags and a hidden prompt (drop already needs a
+// terminal). The admin login is never stored.
 func openDropAdmin(ctx context.Context, tio terminalIO, p workspace.Workspace, f adminFlags) (*sql.DB, error) {
 	host, port := workspace.DefaultHost, 3306
 	if h, err := workspace.LoadHome(p.Home); err == nil {
 		host, port = homeServer(h)
 	}
-	login, saved := savedAdmin(p.Home, host, port)
-	if !saved || f.user != "" || f.noPassword {
-		sess := newSession(bufio.NewReader(tio.in), tio.out, false, false)
-		sess.TTY = tio.tty
-		sess.Given["dbuser"] = f.user
-		var err error
-		if login, err = connectAdmin(ctx, sess, f, host, port, nil); err != nil {
-			return nil, err
-		}
+	sess := newSession(bufio.NewReader(tio.in), tio.out, false, false)
+	sess.TTY = tio.tty
+	sess.Given["dbuser"] = f.user
+	login, err := connectAdmin(ctx, sess, f, host, port, nil)
+	if err != nil {
+		return nil, err
 	}
 	cfg, err := mysql.ParseDSN(login.DSN)
 	if err != nil {

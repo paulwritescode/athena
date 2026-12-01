@@ -31,7 +31,7 @@ const (
 	ServerURLEnv = "ATHENA_SERVER_URL"
 	// SchemaFormatVersion is the workspace file layout this build writes.
 	SchemaFormatVersion = 1
-	// LayoutBench is the Home.Layout of a bench (ADR-0043, Proposed).
+	// LayoutBench is the Home.Layout of a bench (ADR-0044, Proposed).
 	LayoutBench = "bench"
 	// WorkspacesFolder holds the Workspaces of a bench.
 	WorkspacesFolder = "workspaces"

@@ -37,7 +37,7 @@ var benchFolders = map[string]string{
 	"logs":           "Reserved for server logs. athena run does not write here yet.\n",
 }
 
-// InitBench is InitHome for a bench (ADR-0043, Proposed): it also writes
+// InitBench is InitHome for a bench (ADR-0044, Proposed): it also writes
 // layout: bench, creates workspaces/, packs/, extensions/, backups/, logs/ and
 // a 0700 secrets/, and writes a .env without a server password. A bench has no
 // server login of its own; each Workspace gets its own.

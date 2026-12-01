@@ -376,10 +376,9 @@ func TestServerHostAndProvisionKeysValidate(t *testing.T) {
 			t.Errorf("%q accepted", bad)
 		}
 	}
-	if err := ValidateValue(KeyProvisionUser, "athena admin"); err == nil {
-		t.Error("a provision user with a space was accepted")
-	}
-	if key, _ := LookupKey(KeyProvisionPass); !key.Secret || key.Store != StoreEnv {
-		t.Error("provision.password must be a secret env key")
+	for _, name := range []string{"provision.user", "provision.password"} {
+		if _, ok := LookupKey(name); ok {
+			t.Errorf("%s must not be a config key: the database admin login is never stored", name)
+		}
 	}
 }

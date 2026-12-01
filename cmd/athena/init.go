@@ -41,9 +41,9 @@ const initUsage = `usage: athena init [directory] [--name name] [--sample name] 
   --host-name sets the local host name (default <slug>.localhost, which
   needs no setup; a bare name edits the hosts file, see athena hosts) and
   --listen-port the port.
-  --generate-admin-password prints a generated administrator password once.
-  --save-admin-login keeps the database admin login in the bench so that
-  athena new does not ask again (default no; it stays on this machine).
+  --generate-admin-password writes a generated administrator password to a
+  file in the bench (mode 0600) and prints only the path. The database admin
+  login is never saved: athena new asks for it each time.
   The older form with --user or --password-stdin saves one shared server
   login in a home, as before.
 Examples:
@@ -66,7 +66,7 @@ type initOptions struct {
 	dbPort, listenPort                            int
 	admin                                         adminFlags
 	adminPasswordStdin, generate                  bool
-	open, yes, saveLogin                          bool
+	open, yes                                     bool
 }
 
 func initCommand(args []string) error {
@@ -85,7 +85,6 @@ func initCommand(args []string) error {
 	flags.BoolVar(&o.generate, "generate-admin-password", false, "generate the administrator password and print it once")
 	flags.BoolVar(&o.open, "open", false, "open the browser at the end")
 	flags.BoolVar(&o.yes, "yes", false, "take the default of every question that has one")
-	flags.BoolVar(&o.saveLogin, "save-admin-login", false, "keep the database admin login in the bench for athena new")
 	o.admin.register(flags, true)
 	// The older flags: --host and --port stay the server host and port.
 	host := flags.String("host", "127.0.0.1", "legacy: MariaDB host")
@@ -198,14 +197,6 @@ func (w wizard) run(ctx context.Context, sess *ask.Session, o initOptions) error
 	if hosts.NeedsHostsEntry(hostName) && !sess.TTY {
 		return fmt.Errorf("the host name %s needs a line in the hosts file, which asks for a typed confirmation and a terminal; use %s.localhost now and run athena hosts add later", hostName, label)
 	}
-	save := o.saveLogin
-	if !save && sess.TTY && !sess.Yes {
-		fmt.Fprintln(w.out, "Saving the admin login lets athena new add Workspaces without asking again. It is kept in this bench's .env (mode 0600) on this machine.")
-		if save, err = sess.Confirm("Save the database admin login?", false); err != nil {
-			return err
-		}
-	}
-
 	if err := workspace.InitBench(workspace.InitOptions{Dir: dir, Host: host, Port: port}); err != nil {
 		return err
 	}
@@ -225,18 +216,18 @@ func (w wizard) run(ctx context.Context, sess *ask.Session, o initOptions) error
 		fmt.Fprintf(w.out, "The Workspace was created, but its host name was not set. Run:\n  athena --home %s hosts add %s --name %s\n", dir, result.Manifest.Slug, hostName)
 		return err
 	}
-	if save {
-		if err := saveAdminLogin(dir, admin); err != nil {
-			return err
-		}
-		fmt.Fprintln(w.out, "Saved the database admin login in the bench .env. Remove it with athena config unset provision.password.")
-	}
 	if chosen != nil {
 		if err := w.applySampleTo(chosen, dir, result); err != nil {
 			return err
 		}
 	}
-	w.endScreen(dir, result, workspaceURL(created), generated)
+	passwordFile := ""
+	if generated != "" {
+		if passwordFile, err = writeGeneratedPassword(dir, result.Manifest.Slug, generated); err != nil {
+			return err
+		}
+	}
+	w.endScreen(dir, result, workspaceURL(created), passwordFile)
 	if o.open {
 		openBrowser(workspaceURL(created))
 	}
@@ -428,31 +419,36 @@ func (w wizard) applySampleTo(chosen *sample.Sample, dir string, result workspac
 	return nil
 }
 
-// saveAdminLogin keeps the admin login in the bench: the user in
-// athena-home.yaml and the password in the bench .env (0600).
-func saveAdminLogin(dir string, admin adminLogin) error {
-	if err := workspace.SetKey(workspace.NewSetTarget(dir, true), workspace.KeyProvisionUser, admin.User); err != nil {
-		return err
-	}
-	if admin.Password == "" {
-		return nil
-	}
-	return workspace.SetKey(workspace.NewSetTarget(dir, true), workspace.KeyProvisionPass, admin.Password)
-}
-
-func (w wizard) endScreen(dir string, result workspace.CreateResult, url, generated string) {
+func (w wizard) endScreen(dir string, result workspace.CreateResult, url, passwordFile string) {
 	cd := dir
 	if rel, err := filepath.Rel(w.cwd, dir); err == nil && !strings.HasPrefix(rel, "..") && rel != "." {
 		cd = rel
 	}
 	fmt.Fprintf(w.out, "\n%s is ready.\n\n  cd %s\n  athena run\n\nThen open %s and sign in as %s.\n", result.Manifest.Name, shellQuote(cd), url, auth.RootUsername)
-	if generated != "" {
-		fmt.Fprintf(w.out, "\nAdministrator password (shown once, not saved): %s\n", generated)
+	if passwordFile != "" {
+		fmt.Fprintf(w.out, "\nThe generated administrator password is in %s (mode 0600). Sign in, change it, then delete the file.\n", passwordFile)
 	}
 	fmt.Fprintf(w.out, "\nThe Workspace database login is in %s (mode 0600).\nSecret keys will be kept in %s, outside the Workspace.\n",
 		filepath.Join(result.Root, ".env"), filepath.Join(dir, "secrets", result.Manifest.Slug))
 }
 
+// writeGeneratedPassword keeps a generated administrator password out of the
+// terminal: it goes to <home>/secrets/<slug>/administrator-password (0600 in a
+// 0700 folder) and the caller prints only the path.
+func writeGeneratedPassword(home, slug, password string) (string, error) {
+	dir := filepath.Join(home, "secrets", slug)
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return "", err
+	}
+	path := filepath.Join(dir, "administrator-password")
+	if err := os.WriteFile(path, []byte(password+"\n"), 0o600); err != nil {
+		return "", err
+	}
+	if err := os.Chmod(path, 0o600); err != nil {
+		return "", err
+	}
+	return path, nil
+}
 func shellQuote(s string) string {
 	if s != "" && strings.Trim(s, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/._-~") == "" {
 		return s

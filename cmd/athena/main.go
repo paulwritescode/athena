@@ -371,8 +371,8 @@ const newUsage = `usage: athena new [name] [--driver mariadb|postgres] [--logo f
   password from a hidden prompt or --db-admin-password-stdin, or
   --db-admin-no-password) to create the database and a login limited to it,
   then for the administrator password (--admin-password-stdin or
-  --generate-admin-password). A bench that saved its admin login (athena
-  init --save-admin-login) is not asked. --use-home-login makes the home's
+  --generate-admin-password writes it to a 0600 file under secrets/ and
+  prints the path). The admin login is never saved. --use-home-login makes the home's
   own server login create the database instead, as older homes did.
   --host-name sets the local host name (default <slug>.localhost, see
   athena hosts) and --listen-port the port athena run listens on.
@@ -504,11 +504,9 @@ func newCommand(args []string, out io.Writer) error {
 	generated := ""
 	if provisioned {
 		host, port := homeServer(loaded)
-		login, saved := savedAdmin(home, host, port)
-		if !saved || admin.user != "" || admin.noPassword || admin.passwordStdin {
-			if login, err = connectAdmin(ctx, sess, admin, host, port, nil); err != nil {
-				return err
-			}
+		login, err := connectAdmin(ctx, sess, admin, host, port, nil)
+		if err != nil {
+			return err
 		}
 		var adminPassword string
 		if adminPassword, generated, err = askAdminPassword(sess, *generate); err != nil {
@@ -563,7 +561,11 @@ func newCommand(args []string, out io.Writer) error {
 		fmt.Fprintln(out, "Git is not installed; initialize a repository yourself if you want one.")
 	}
 	if generated != "" {
-		fmt.Fprintf(out, "Administrator password (shown once, not saved): %s\n", generated)
+		path, err := writeGeneratedPassword(home, result.Manifest.Slug, generated)
+		if err != nil {
+			return err
+		}
+		fmt.Fprintf(out, "The generated administrator password is in %s (mode 0600). Sign in, change it, then delete the file.\n", path)
 	}
 	fmt.Fprintf(out, "Run it with:\n  cd %s && athena run\n", result.Root)
 	if provisioned {

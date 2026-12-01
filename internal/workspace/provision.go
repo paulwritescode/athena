@@ -18,7 +18,7 @@ import (
 // well inside the MariaDB limit of 80 characters.
 const loginNameLimit = 32
 
-// LoginName returns the database login a Workspace gets in a bench (ADR-0043,
+// LoginName returns the database login a Workspace gets in a bench (ADR-0044,
 // Proposed): a_<slug>. A longer name keeps 21 characters of the slug and adds
 // _ and 8 hex characters of the slug's SHA-256, so it stays deterministic and
 // two long slugs with the same start do not collide.

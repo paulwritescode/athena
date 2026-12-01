@@ -191,3 +191,19 @@ func TestInitDropFlowWithADedicatedLogin(t *testing.T) {
 		t.Fatal("the admin password appeared in drop output")
 	}
 }
+
+func TestWriteGeneratedPasswordIsPrivate(t *testing.T) {
+	home := t.TempDir()
+	path, err := writeGeneratedPassword(home, "honeygyde", "s3cret-value-123")
+	if err != nil {
+		t.Fatal(err)
+	}
+	info, err := os.Stat(path)
+	if err != nil || info.Mode().Perm() != 0o600 {
+		t.Fatalf("password file mode = %v, err = %v", info.Mode().Perm(), err)
+	}
+	dir, err := os.Stat(filepath.Dir(path))
+	if err != nil || dir.Mode().Perm() != 0o700 {
+		t.Fatalf("secrets folder mode = %v, err = %v", dir.Mode().Perm(), err)
+	}
+}

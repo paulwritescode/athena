@@ -15,7 +15,7 @@ OIDC, no multi-factor) and the server stays on loopback; do not expose it
 to a network. Much of Athena is Proposed, not production-ready; see the
 [README](../../README.md#status).
 
-## Quick path: `athena init` (Proposed, ADR-0043)
+## Quick path: `athena init` (Proposed, ADR-0044)
 Once `athena` is built and on your `PATH` (sections 1 to 4), run it from any folder:
 ```sh
 athena init
@@ -25,11 +25,9 @@ The wizard asks, in this order: the Workspace name (for example
 else `./<slug>-bench`), the database server (it looks at 127.0.0.1:3306,
 the usual MariaDB sockets and, on macOS, Homebrew), the database admin
 account (default `root`) and its password, an optional sample, the
-`administrator` password (typed twice, or generated and printed once),
-the port (default 3000), a local host name and whether to save the admin
-login. The admin account creates the database and a login limited to
-that one database (`a_<slug>`); it is used once and not stored unless you
-answer yes to saving it. If no MariaDB server answers, the wizard prints
+`administrator` password (typed twice, or generated and written to a 0600 file),
+the port (default 3000) and a local host name. The admin account creates the database and a login limited to
+that one database (`a_<slug>`); it is used once and never stored. If no MariaDB server answers, the wizard prints
 the install commands for your system. It runs them only on macOS with
 Homebrew, after you type `yes`; commands that need `sudo` are printed and
 never run. At the end it prints `cd <bench>`, `athena run`, the address
@@ -54,8 +52,9 @@ standard input, the database admin password first:
 printf '%s\n%s\n' "$DBADMIN" "$ADMINPW" | athena init --name honeygyde --dir ./honeygyde-bench --db-admin-user root --db-admin-password-stdin --admin-password-stdin --yes
 ```
 A server account with no password needs `--db-admin-no-password`;
-`--generate-admin-password` prints a generated administrator password
-once. Run `athena init` inside an existing bench and it stops and tells
+`--generate-admin-password` writes a generated administrator password
+to `secrets/<slug>/administrator-password` (mode 0600) and prints only the
+path; change the password after signing in and delete the file. Run `athena init` inside an existing bench and it stops and tells
 you to run `athena new`, which asks for the admin account again and adds
 a Workspace with its own login. The older `athena init --user` form
 (sections 5 and 6) still saves one shared login in a home.
