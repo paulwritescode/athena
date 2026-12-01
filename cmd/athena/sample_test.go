@@ -28,9 +28,7 @@ func TestNewSampleAppliesToTheNewWorkspaceOnly(t *testing.T) {
 	server := cfg.Clone()
 	server.DBName = ""
 	home := t.TempDir()
-	if err := workspace.InitHome(home, server.FormatDSN()); err != nil {
-		t.Fatal(err)
-	}
+	initHomeFromDSN(t, home, server.FormatDSN())
 	t.Chdir(home)
 	name := "test f5 sample " + strings.ReplaceAll(filepath.Base(t.TempDir()), "_", "")
 	var out bytes.Buffer

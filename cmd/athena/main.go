@@ -63,6 +63,7 @@ func allCommands() []cliCommand {
 		{name: "use", short: "Choose the current workspace.", usage: useUsage, run: func(args []string, out io.Writer) error { return useCommand(args, out) }},
 		{name: "list", short: "List the workspaces in the home.", usage: listUsage, run: func(args []string, out io.Writer) error { return listCommand(args, out) }},
 		{name: "status", short: "Show the home, workspace, database, migrations and server.", usage: statusUsage, run: func(args []string, out io.Writer) error { return statusCommand(args, out) }},
+		{name: "config", short: "Show and change settings: server, database login, files, secrets.", usage: configUsage, run: func(args []string, out io.Writer) error { return configCommand(args, out) }},
 		{name: "migrate", short: "Show or apply system migrations.", usage: migrateUsage, run: func(args []string, out io.Writer) error { return migrateCommand(args, out) }},
 		{name: "audit", short: "Verify the Audit Log hash chain.", usage: auditUsage, run: func(args []string, out io.Writer) error { return auditCommand(args, out) }},
 		{name: "record-types", short: "Read and change Record Types.", usage: recordTypesUsage, run: func(args []string, out io.Writer) error { return recordTypesCommand(args, out) }},
@@ -162,9 +163,10 @@ func printUsageTo(out io.Writer) {
 
 Global flags (any command): --home dir, -w slug (same as --workspace).
 Usage:
-  athena init [directory] [--host 127.0.0.1] [--port 3306] [--user name]
-      Create a home and save its MariaDB server login. The password is
-      read from ATHENA_SERVER_PASSWORD or prompted for.
+  athena init [directory] [--host 127.0.0.1] [--port 3306] [--user name] [--password-stdin]
+      Create a home (./workspaces by default) and save its MariaDB server
+      login. The password is read from --password-stdin, ATHENA_SERVER_PASSWORD
+      or a prompt and saved in a private .env file.
   athena new [name] [--driver mariadb|postgres] [--logo file] [--sample name]
       Create a workspace in the current home, with its own database.
       The flags work before the name too. --driver must match the home
@@ -181,6 +183,12 @@ Usage:
   athena status [--json] [--no-db] [--workspace slug]
       Show the home, the workspace and why each was chosen, the database,
       pending migrations and whether a server is running. Writes nothing.
+  athena config list|get|set|unset|migrate [--workspace slug] [--global]
+      Show and change settings: server.addr, database.host, database.port,
+      database.user, database.password, files.dir, secrets.dir and
+      telemetry.endpoint. list masks secrets; set reads a secret from standard
+      input or a prompt, never an argument. migrate moves a legacy
+      ATHENA_SERVER_URL to separate settings (terminal only, --dry-run first).
   athena serve [--addr %s]
       Run against ATHENA_DATABASE_URL without a workspace (development).
   athena migrate status [--workspace slug] [--json]
@@ -269,14 +277,14 @@ Usage:
   athena secrets save|rotate [--workspace slug] [--json]
       Register a secret reference (never a value) and rotate a key to a
       new active version from a 32-byte file, retiring the old one.
-      rotate takes --key, --from and --key-dir ($ATHENA_SECRETS_DIR).
+      rotate takes --key, --from and --key-dir (default: the secrets.dir setting).
   athena inbox ingest|list [--workspace slug] [--json]
       Verify a provider webhook's HMAC-SHA256 signature with a secrets key
       (the previous key verifies for 72 hours after a rotation), check its
       merchant, amount and identity, and record it once under one
       Operation_ID; list prints the evidence newest first. ingest takes
       --provider, --event-id, --key, --body-file, --signature or
-      --signature-file, and --key-dir ($ATHENA_SECRETS_DIR).
+      --signature-file, and --key-dir (default: the secrets.dir setting).
   athena attachments list|add|get|rm <record-type> <id> [--workspace slug] [--json]
       Keep PNG, JPEG and WebP images with a Record as immutable versions of a
       file name. add takes --file and --name, get takes --out, rm needs --yes.
@@ -292,7 +300,7 @@ Usage:
       filter and time in a repeated header).
   athena rsvp link <invitation-id> [--expires YYYY-MM-DD] [--key-dir dir] [--workspace slug] [--json]
       Print the signed public RSVP path for one invitation, signed with the
-      rsvp_links secrets key. The key directory defaults to $ATHENA_SECRETS_DIR;
+      rsvp_links secrets key. The key directory defaults to the secrets.dir setting;
       the secret itself is never printed.
   athena rules list|show|save|rm|versions|simulate|runs [key] [--workspace slug] [--json]
       Manage Starlark Rules (validation, derivation, guard, transform, posting). Rules run
@@ -328,12 +336,15 @@ func parse(flags *flag.FlagSet, args []string) (bool, error) {
 	return true, nil
 }
 
-const initUsage = `usage: athena init [directory] [--host 127.0.0.1] [--port 3306] [--user name]
-  Create a home and save its MariaDB server login. The password is read
-  from ATHENA_SERVER_PASSWORD or prompted for.
-
+const initUsage = `usage: athena init [directory] [--host 127.0.0.1] [--port 3306] [--user name] [--password-stdin]
+  Create a home and save its MariaDB server login. With no directory the
+  home is ./workspaces in the current directory. The password is read from
+  --password-stdin (one line), ATHENA_SERVER_PASSWORD or a prompt, and is
+  saved in a private .env file, never in the YAML.
 Examples:
-  athena init ~/athena --user app`
+  athena init --user app
+  athena init ~/athena --user app
+  athena init --user app --password-stdin < password.txt`
 
 func initCommand(args []string) error {
 	flags := flag.NewFlagSet("init", flag.ContinueOnError)
@@ -341,10 +352,11 @@ func initCommand(args []string) error {
 	host := flags.String("host", "127.0.0.1", "MariaDB host")
 	port := flags.Int("port", 3306, "MariaDB port")
 	user := flags.String("user", "", "MariaDB user that can create databases")
+	passwordStdin := flags.Bool("password-stdin", false, "read the MariaDB password from one line of standard input")
 	if ok, err := parse(flags, args); !ok {
 		return err
 	}
-	dir := "."
+	dir := "workspaces"
 	if flags.NArg() > 0 {
 		// Accept flags after the directory as well as before it.
 		dir = flags.Arg(0)
@@ -365,10 +377,20 @@ func initCommand(args []string) error {
 			return err
 		}
 	}
-	password, ok := os.LookupEnv("ATHENA_SERVER_PASSWORD")
-	if !ok {
-		if password, err = promptSecret("MariaDB password: "); err != nil {
-			return err
+	var password string
+	switch {
+	case *passwordStdin:
+		line, err := in.ReadString('\n')
+		if err != nil && line == "" {
+			return errors.New("--password-stdin: no password on standard input")
+		}
+		password = strings.TrimRight(line, "\r\n")
+	default:
+		var ok bool
+		if password, ok = os.LookupEnv("ATHENA_SERVER_PASSWORD"); !ok {
+			if password, err = promptSecret("MariaDB password: "); err != nil {
+				return err
+			}
 		}
 	}
 	cfg := mysql.NewConfig()
@@ -379,10 +401,14 @@ func initCommand(args []string) error {
 	if err := ping(cfg); err != nil {
 		return fmt.Errorf("cannot connect to MariaDB at %s as %s: %w", cfg.Addr, cfg.User, err)
 	}
-	if err := workspace.InitHome(dir, cfg.FormatDSN()); err != nil {
+	if err := workspace.InitHome(workspace.InitOptions{Dir: dir, Host: *host, Port: *port, User: *user, Password: password}); err != nil {
 		return err
 	}
-	fmt.Printf("Home ready at %s\nCreate a workspace with:\n  cd %s && athena new \"Workspace name\"\n", dir, dir)
+	next := "athena new \"Workspace name\""
+	if cwd, err := os.Getwd(); err != nil || dir != filepath.Join(cwd, "workspaces") {
+		next = "cd " + dir + " && " + next
+	}
+	fmt.Printf("Home ready at %s\nCreate a workspace with:\n  %s\n", dir, next)
 	return nil
 }
 
@@ -462,18 +488,18 @@ func newCommand(args []string, out io.Writer) error {
 			return err
 		}
 	}
-	env, err := workspace.LoadEnv(filepath.Join(home, ".env.local"))
+	serverURL, err := workspace.ServerURLFor(driver, home, "")
 	if err != nil {
 		return err
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 	defer cancel()
-	result, err := workspace.Create(ctx, home, name, env[workspace.ServerURLEnv], version)
+	result, err := workspace.Create(ctx, home, name, serverURL, version)
 	if err != nil {
 		return err
 	}
 	if logo != nil {
-		if err := setNewLogo(ctx, logo, result, loaded.Database.Driver, env[workspace.ServerURLEnv]); err != nil {
+		if err := setNewLogo(ctx, logo, result, loaded.Database.Driver, serverURL); err != nil {
 			return err
 		}
 	}
@@ -488,7 +514,7 @@ func newCommand(args []string, out io.Writer) error {
 		// gets its own time budget, not what is left of the creation minute.
 		sampleCtx, stopSample := context.WithTimeout(context.Background(), 15*time.Minute)
 		defer stopSample()
-		report, err := applySample(sampleCtx, chosen, result, loaded.Database.Driver, env[workspace.ServerURLEnv])
+		report, err := applySample(sampleCtx, chosen, result, loaded.Database.Driver, serverURL)
 		if err != nil {
 			return fmt.Errorf("the workspace %s was created, but applying the %s sample failed: %w\nThe workspace is half-filled; remove its database and directory and run athena new again", result.Manifest.Name, chosen.Name, err)
 		}
@@ -525,6 +551,14 @@ func runCommand(args []string) error {
 	if err != nil {
 		return err
 	}
+	// The server reads the secrets directory from the environment, so a
+	// secrets.dir set in an env file or YAML is handed over here. It is a
+	// path, not a secret.
+	if cfg, err := workspace.LoadConfig(workspace.ConfigOptions{Home: p.Home, Workspace: p.Root}); err == nil {
+		if v, err := cfg.Get(workspace.KeySecretsDir); err == nil && v.Set {
+			os.Setenv(keyDirEnv, v.Value)
+		}
+	}
 	lock, err := workspace.Acquire(workspace.Active{Workspace: p.Manifest.Name + " (" + p.Manifest.Slug + ")", Root: p.Root, Addr: *addr})
 	if err != nil {
 		return err
@@ -548,15 +582,15 @@ func resolveWorkspace(slug string) (workspace.Workspace, *workspace.DBEndpoint, 
 	if err != nil {
 		return workspace.Workspace{}, nil, err
 	}
-	env, err := workspace.LoadEnv(filepath.Join(p.Root, ".env.local"), filepath.Join(p.Home, ".env.local"))
-	if err != nil {
-		return workspace.Workspace{}, nil, err
-	}
 	home, err := workspace.LoadHome(p.Home)
 	if err != nil {
 		return workspace.Workspace{}, nil, err
 	}
-	endpoint, err := workspace.ParseEndpoint(home.Database.Driver, env[workspace.ServerURLEnv], p.Manifest.Database.Name)
+	serverURL, err := workspace.ServerURLFor(home.Database.Driver, p.Home, p.Root)
+	if err != nil {
+		return workspace.Workspace{}, nil, err
+	}
+	endpoint, err := workspace.ParseEndpoint(home.Database.Driver, serverURL, p.Manifest.Database.Name)
 	if err != nil {
 		return workspace.Workspace{}, nil, err
 	}

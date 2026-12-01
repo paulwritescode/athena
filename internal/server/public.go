@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -70,8 +71,9 @@ type publicHandler struct {
 }
 
 // secretsDirEnv names the key directory the server reads RSVP link keys
-// from, the same variable the athena secrets commands use. Unset, every
-// RSVP link answers "not valid".
+// from, the same variable the athena secrets commands use. Unset, the
+// server reads <Workspace>/secrets; with no Workspace root, every RSVP link
+// answers "not valid".
 const secretsDirEnv = "ATHENA_SECRETS_DIR"
 
 func newPublicHandler(workspace *Workspace, db *sql.DB) publicHandler {
@@ -83,7 +85,11 @@ func newPublicHandler(workspace *Workspace, db *sql.DB) publicHandler {
 	if workspace != nil {
 		h.rsvp.workspaceID = workspace.ID
 	}
-	if dir := os.Getenv(secretsDirEnv); dir != "" {
+	dir := os.Getenv(secretsDirEnv)
+	if dir == "" && workspace != nil && workspace.Root != "" {
+		dir = filepath.Join(workspace.Root, "secrets")
+	}
+	if dir != "" {
 		h.rsvp.provider = secrets.NewFileProvider(dir)
 	}
 	if db != nil {

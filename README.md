@@ -26,10 +26,9 @@ git clone <repository-url> athena-erp && cd athena-erp
 make build                                    # builds the desk, then bin/athena
 export PATH="$PWD/bin:$PATH"
 
-athena init ~/athena --user athena            # asks for the MariaDB password
-cd ~/athena
+athena init --user athena                     # creates ./workspaces and asks for the MariaDB password
 athena new "Acme Trading"                     # or: athena new "Demo Events" --sample event-management
-cd acme_trading && athena run                 # http://127.0.0.1:3000
+athena run                                    # http://127.0.0.1:3000
 athena list                                   # the workspaces in the home
 athena use acme_trading                       # choose the current one, so no --workspace is needed
 athena status                                 # which home and workspace, and why
@@ -40,7 +39,7 @@ Open <http://localhost:3000> and sign in as `administrator`. Its first password 
 Check the machine with `athena doctor --workspace acme_trading`. Nothing takes a database backup for you; see [Back up](docs/guides/getting-started.md#11-back-up).
 
 ## Commands
-Every command works from the repository root once a home exists: `athena` finds the home with `--home dir`, then `ATHENA_HOME`, then by walking up from the current directory (a `workspaces/` folder counts), then `~/athena`. It picks the workspace with `--workspace slug` or `-w slug`, then the workspace folder you are in, then `ATHENA_WORKSPACE`, then the one `athena use` chose, then the only one. `athena status` says which rule matched. Run `athena help` for every flag.
+Every command works from the repository root once a home exists: `athena` finds the home with `--home dir`, then `ATHENA_HOME`, then by walking up from the current directory (a `workspaces/` folder counts), then `~/athena`. It picks the workspace with `--workspace slug` or `-w slug`, then the workspace folder you are in, then `ATHENA_WORKSPACE`, then the one `athena use` chose, then the only one. `athena status` says which rule matched. Settings (server address, database login, files and secrets directories) are layered and shown by `athena config list --sources`; the database password lives in a private `.env` file, never in YAML. Run `athena help` for every flag.
 
 | Command | What it does |
 |---|---|
@@ -51,6 +50,7 @@ Every command works from the repository root once a home exists: `athena` finds 
 | `athena use` | Choose the current workspace. |
 | `athena list` | List the workspaces in the home. |
 | `athena status` | Show the home, workspace, database, migrations and server. |
+| `athena config` | Show and change settings: server, database login, files, secrets. |
 | `athena migrate` | Show or apply system migrations. |
 | `athena audit` | Verify the Audit Log hash chain. |
 | `athena record-types` | Read and change Record Types. |

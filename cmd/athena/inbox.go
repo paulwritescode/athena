@@ -23,7 +23,7 @@ const providerInboxUsage = `usage: athena inbox ingest|list [--workspace slug] [
                                check its merchant, amount and identity claims,
                                and record it once. A redelivery prints the same
                                Operation_ID and records nothing. The key
-                               directory defaults to $ATHENA_SECRETS_DIR. There is
+                               directory defaults to the secrets.dir setting. There is
                                no "mark paid" path from a callback.
   list [--provider name] [--limit N] [--page token]
                                list recorded provider events, newest first
@@ -50,7 +50,7 @@ func inboxCommand(args []string, out io.Writer) error {
 	bodyFile := flags.String("body-file", "", "file holding the raw webhook body (ingest)")
 	signature := flags.String("signature", "", "hex HMAC-SHA256 of the body, optionally prefixed sha256= (ingest)")
 	signatureFile := flags.String("signature-file", "", "file holding the signature (ingest)")
-	keyDir := flags.String("key-dir", "", "key directory (ingest, defaults to $ATHENA_SECRETS_DIR)")
+	keyDir := flags.String("key-dir", "", "key directory (ingest, defaults to the secrets.dir setting)")
 	window := flags.Int("window-hours", 0, "previous-key window in hours (ingest, default 72)")
 	limit := flags.Int("limit", 0, "rows listed (list)")
 	page := flags.String("page", "", "next page token from the previous page (list)")
@@ -94,12 +94,12 @@ func inboxCommand(args []string, out io.Writer) error {
 	if (*signature == "") == (*signatureFile == "") {
 		return fmt.Errorf("inbox ingest needs one of --signature or --signature-file")
 	}
-	dir := *keyDir
-	if dir == "" {
-		dir = os.Getenv(keyDirEnv)
+	dir, err := resolveKeyDir(*slug, *keyDir)
+	if err != nil {
+		return err
 	}
 	if dir == "" {
-		return fmt.Errorf("inbox ingest needs --key-dir or $%s pointing outside the Workspace", keyDirEnv)
+		return fmt.Errorf("inbox ingest needs --key-dir or the secrets.dir setting (athena config set secrets.dir)")
 	}
 	body, err := os.ReadFile(*bodyFile)
 	if err != nil {

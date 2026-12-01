@@ -28,16 +28,35 @@ Rules that hold for every command:
 ### Set up a home and Workspaces
 
 ```sh
-athena init ~/athena --host 127.0.0.1 --port 3306 --user athena   # password from ATHENA_SERVER_PASSWORD or a prompt
-cd ~/athena
+athena init --user athena                     # creates ./workspaces; password from --password-stdin, ATHENA_SERVER_PASSWORD or a prompt
 athena new "Acme Trading" [--logo ./logo.png] [--sample event-management]
-athena run --workspace acme_trading [--addr 127.0.0.1:3000]
+athena run [--workspace acme_trading] [--addr 127.0.0.1:3000]
 athena doctor --workspace acme_trading [--json]
 athena version
 ```
 
 `athena serve` runs against `ATHENA_DATABASE_URL` without a home. It is
 for development; use `run`.
+
+### Settings
+```sh
+athena config list [--sources] [--json]       # every setting; secrets show as ********
+athena config get database.user
+athena config set database.user app --global  # the home; leave out --global for the Workspace
+athena config set database.password --global < password.txt   # a secret comes from stdin or a prompt, never an argument
+athena config unset files.dir
+athena config migrate --dry-run               # plan to split a legacy ATHENA_SERVER_URL; the real run needs a terminal
+```
+The settings are `server.addr`, `database.host`, `database.port`,
+`database.user`, `database.password`, `files.dir`, `secrets.dir` and
+`telemetry.endpoint`. The first layer that defines a value wins: flag,
+environment, the Workspace `.env.local`, `.env` and `athena.yaml`, then the
+home `.env.local`, `.env` and `athena-home.yaml`, then the clone's root
+`.env` (address, files directory and telemetry only), then the default.
+`secrets.dir` defaults to `<Workspace>/secrets`, which Git ignores. The old
+`ATHENA_SERVER_URL` still works and wins over the separate database settings
+at its own layer. These settings, the discovery rules and `athena use|list|status`
+are Proposed (ADR-0042).
 
 ### Workspace identity, appearance and view scope
 
@@ -285,6 +304,12 @@ invoice with `athena records list invoice`, then run
 `athena post status invoice <id>` and `athena post log invoice <id>`
 and explain each posting group in plain words. Do not submit or cancel.
 ```
+
+### Which commands an agent may run
+- **Read only, safe to run unasked:** `status`, `list`, `doctor`, `migrate status`, `config list`, `config get` of a non-secret, `version`, `help`, and the list and show verbs of other commands.
+- **Changes state, run only when asked, then say what changed:** `new`, `use`, `migrate up`, `config set`, `config unset`, record, user and role writes, `import`.
+- **Destructive or hard to reverse, needs your approval each time:** `record-types delete`, `sample update` on a real Workspace, dropping a database, `config migrate`.
+- **Never:** print or paste `.env` contents, pass a password as an argument, use `config get --reveal`, pick a Workspace you did not name when several exist, or run tests against `~/athena`.
 
 ### What an agent must never do
 

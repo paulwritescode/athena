@@ -4,7 +4,6 @@ import (
 	"flag"
 	"fmt"
 	"io"
-	"os"
 	"time"
 
 	"athena-erp/internal/secrets"
@@ -17,8 +16,8 @@ const rsvpUsage = `usage: athena rsvp link <invitation-id> [--expires YYYY-MM-DD
                                 athena secrets save and athena secrets rotate first)
                                 and expires at the end of the event's start day, or
                                 on --expires if earlier. The key directory defaults
-                                to $ATHENA_SECRETS_DIR; the server reads the same
-                                variable to verify links
+                                to the secrets.dir setting; the server reads the
+                                same directory to verify links
 Examples:
   athena rsvp link 01a2... --workspace circle_space
   athena rsvp link 01a2... --expires 2026-12-10 --workspace circle_space`
@@ -39,19 +38,19 @@ func rsvpCommand(args []string, out io.Writer) error {
 	slug := flags.String("workspace", "", "workspace slug, when running from the home directory")
 	asJSON := flags.Bool("json", false, "print JSON")
 	expiresFlag := flags.String("expires", "", "last day the link works, YYYY-MM-DD (default: the event's start day)")
-	keyDir := flags.String("key-dir", "", "key directory (defaults to $ATHENA_SECRETS_DIR)")
+	keyDir := flags.String("key-dir", "", "key directory (defaults to the secrets.dir setting)")
 	if ok, err := parse(flags, rest); !ok {
 		return err
 	}
 	if flags.NArg() > 0 {
 		return fmt.Errorf("unexpected argument %q", flags.Arg(0))
 	}
-	dir := *keyDir
-	if dir == "" {
-		dir = os.Getenv(keyDirEnv)
+	dir, err := resolveKeyDir(*slug, *keyDir)
+	if err != nil {
+		return err
 	}
 	if dir == "" {
-		return fmt.Errorf("rsvp link needs --key-dir or $%s pointing outside the Workspace", keyDirEnv)
+		return fmt.Errorf("rsvp link needs --key-dir or the secrets.dir setting (athena config set secrets.dir)")
 	}
 	var expires time.Time
 	if *expiresFlag != "" {

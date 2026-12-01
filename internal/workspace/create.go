@@ -14,33 +14,61 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-// InitHome writes athena-home.yaml and the server login into dir.
-// It refuses to overwrite an existing home.
-func InitHome(dir, serverURL string) error {
-	if exists(filepath.Join(dir, HomeFile)) {
-		return fmt.Errorf("%s already contains a home", dir)
+// InitOptions is the server login InitHome saves.
+type InitOptions struct {
+	Dir      string
+	Host     string
+	Port     int
+	User     string
+	Password string
+}
+
+// homeGitignore keeps private and per-machine files out of Git.
+const homeGitignore = "# Private settings and per-machine state.\n.env\n.env.local\n.env.*.local\n.current\n.trash/\n.athena/\n"
+
+// InitHome writes athena-home.yaml (host, port and user, never the password),
+// a 0600 .env holding ATHENA_DB_PASSWORD, and a .gitignore into o.Dir. It
+// refuses to overwrite an existing home or .env. The marker file is written
+// last, so a failed run leaves no half home.
+func InitHome(o InitOptions) error {
+	if exists(filepath.Join(o.Dir, HomeFile)) {
+		return fmt.Errorf("%s already contains a home", o.Dir)
 	}
-	if err := os.MkdirAll(dir, 0o755); err != nil {
+	if exists(filepath.Join(o.Dir, ".env")) {
+		return fmt.Errorf("%s already has a .env; remove it or choose another directory", o.Dir)
+	}
+	if o.User == "" {
+		return errors.New("a database user is required")
+	}
+	if o.Host == "" {
+		o.Host = DefaultHost
+	}
+	if o.Port == 0 {
+		o.Port = 3306
+	}
+	quoted, err := QuoteEnv(o.Password)
+	if err != nil {
+		return fmt.Errorf("the database password cannot be saved: %w", err)
+	}
+	if err := os.MkdirAll(o.Dir, 0o755); err != nil {
 		return err
 	}
-	home := Home{FormatVersion: 1, Database: HomeDatabase{Driver: "mariadb", CredentialsEnv: ServerURLEnv}}
+	env := "# Database server password for every workspace in this home. Keep private.\n" + "ATHENA_DB_PASSWORD=" + quoted + "\n"
+	if err := atomicWrite(filepath.Join(o.Dir, ".env"), []byte(env), 0o600); err != nil {
+		return err
+	}
+	if !exists(filepath.Join(o.Dir, ".gitignore")) {
+		if err := os.WriteFile(filepath.Join(o.Dir, ".gitignore"), []byte(homeGitignore), 0o644); err != nil {
+			return err
+		}
+	}
+	home := Home{FormatVersion: 1, Database: HomeDatabase{Driver: DriverMariaDB, CredentialsEnv: ServerURLEnv, Host: o.Host, Port: o.Port, User: o.User}}
 	data, err := yaml.Marshal(home)
 	if err != nil {
 		return err
 	}
-	header := "# Athena home. Each workspace is a sibling directory with its own database.\n# The server login is in .env.local, which must stay private.\n"
-	if err := os.WriteFile(filepath.Join(dir, HomeFile), append([]byte(header), data...), 0o644); err != nil {
-		return err
-	}
-	env := fmt.Sprintf("# Database server login for every workspace in this home. Keep private.\n%s='%s'\n", ServerURLEnv, serverURL)
-	if err := os.WriteFile(filepath.Join(dir, ".env.local"), []byte(env), 0o600); err != nil {
-		return err
-	}
-	ignore := "# The server login and any other private settings.\n.env.local\n.env.*.local\n"
-	if !exists(filepath.Join(dir, ".gitignore")) {
-		return os.WriteFile(filepath.Join(dir, ".gitignore"), []byte(ignore), 0o644)
-	}
-	return nil
+	header := "# Athena home. Each workspace is a sibling directory with its own database.\n# The server password is in .env, which must stay private.\n"
+	return os.WriteFile(filepath.Join(o.Dir, HomeFile), append([]byte(header), data...), 0o644)
 }
 
 // CreateResult describes a created workspace.

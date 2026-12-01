@@ -43,9 +43,7 @@ func newTestWorkspace(t *testing.T) (slug string) {
 	server := cfg.Clone()
 	server.DBName = ""
 	home := t.TempDir()
-	if err := workspace.InitHome(home, server.FormatDSN()); err != nil {
-		t.Fatal(err)
-	}
+	initHomeFromDSN(t, home, server.FormatDSN())
 	result, err := workspace.Create(context.Background(), home, "test athena files cli "+strconv.FormatInt(time.Now().UnixNano(), 36), server.FormatDSN(), "test")
 	if err != nil {
 		t.Fatal(err)

@@ -7,7 +7,6 @@
 package workspace
 
 import (
-	"bufio"
 	"database/sql/driver"
 	"errors"
 	"fmt"
@@ -42,7 +41,13 @@ const (
 // Home is athena-home.yaml.
 type Home struct {
 	FormatVersion int          `yaml:"format_version"`
+	Server        ServerConfig `yaml:"server,omitempty"`
 	Database      HomeDatabase `yaml:"database"`
+}
+
+// ServerConfig holds the optional listen address.
+type ServerConfig struct {
+	Addr string `yaml:"addr,omitempty"`
 }
 
 // HomeDatabase names the database server every workspace in the home uses.
@@ -50,6 +55,11 @@ type HomeDatabase struct {
 	Driver string `yaml:"driver"`
 	// CredentialsEnv names the environment variable with the server DSN.
 	CredentialsEnv string `yaml:"credentials_env"`
+	// Host, Port and User are the server login parts; the password lives in
+	// .env as ATHENA_DB_PASSWORD, never in YAML.
+	Host string `yaml:"host,omitempty"`
+	Port int    `yaml:"port,omitempty"`
+	User string `yaml:"user,omitempty"`
 }
 
 // Manifest is a workspace's athena.yaml.
@@ -59,12 +69,17 @@ type Manifest struct {
 	Slug                string            `yaml:"slug"`
 	SchemaFormatVersion int               `yaml:"schema_format_version"`
 	CoreVersion         string            `yaml:"core_version"`
+	Server              ServerConfig      `yaml:"server,omitempty"`
 	Database            WorkspaceDatabase `yaml:"database"`
 }
 
 // WorkspaceDatabase is the workspace's own database on the home server.
 type WorkspaceDatabase struct {
 	Name string `yaml:"name"`
+	// Host, Port and User optionally override the home's server login parts.
+	Host string `yaml:"host,omitempty"`
+	Port int    `yaml:"port,omitempty"`
+	User string `yaml:"user,omitempty"`
 }
 
 // Workspace is a resolved workspace: its manifest, root and home.
@@ -219,32 +234,12 @@ func ResolveInHome(home, dir, slug string) (Workspace, error) {
 func LoadEnv(files ...string) (map[string]string, error) {
 	values := map[string]string{}
 	for i := len(files) - 1; i >= 0; i-- {
-		f, err := os.Open(files[i])
-		if errors.Is(err, os.ErrNotExist) {
-			continue
-		}
+		file, err := ReadEnvFile(files[i])
 		if err != nil {
 			return nil, err
 		}
-		scanner := bufio.NewScanner(f)
-		for scanner.Scan() {
-			line := strings.TrimSpace(scanner.Text())
-			if line == "" || strings.HasPrefix(line, "#") {
-				continue
-			}
-			key, value, ok := strings.Cut(line, "=")
-			if !ok {
-				continue
-			}
-			value = strings.TrimSpace(value)
-			if len(value) >= 2 && (value[0] == '\'' || value[0] == '"') && value[len(value)-1] == value[0] {
-				value = value[1 : len(value)-1]
-			}
-			values[strings.TrimSpace(key)] = value
-		}
-		f.Close()
-		if err := scanner.Err(); err != nil {
-			return nil, err
+		for k, v := range file {
+			values[k] = v
 		}
 	}
 	for key := range values {
@@ -286,7 +281,7 @@ type DBEndpoint struct {
 // no database path segment. The database name is set on the parsed config.
 func ParseEndpoint(driver, serverURL, database string) (*DBEndpoint, error) {
 	if serverURL == "" {
-		return nil, fmt.Errorf("%s is not set; run athena init or set it in the home .env.local", ServerURLEnv)
+		return nil, fmt.Errorf("the database server login is not set; run athena init or athena config set database.user")
 	}
 	switch driver {
 	case DriverPostgres:

@@ -94,9 +94,7 @@ func TestNewLogoFlag(t *testing.T) {
 	server := cfg.Clone()
 	server.DBName = ""
 	home := t.TempDir()
-	if err := workspace.InitHome(home, server.FormatDSN()); err != nil {
-		t.Fatal(err)
-	}
+	initHomeFromDSN(t, home, server.FormatDSN())
 	t.Chdir(home)
 	png := identityTestPNG(t)
 	// The database name must start with test_ for the app user to create it.

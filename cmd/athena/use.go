@@ -252,12 +252,12 @@ func fillWorkspaceStatus(report *statusReport, homeDir, slug string, noDB bool) 
 	if noDB {
 		return
 	}
-	env, err := workspace.LoadEnv(filepath.Join(p.Root, ".env.local"), filepath.Join(homeDir, ".env.local"))
+	serverURL, err := workspace.ServerURLFor(loaded.Database.Driver, homeDir, p.Root)
 	if err != nil {
-		report.Migrations = "unavailable: cannot read the env files"
+		report.Migrations = "unavailable: the server login is missing or invalid"
 		return
 	}
-	endpoint, err := workspace.ParseEndpoint(loaded.Database.Driver, env[workspace.ServerURLEnv], p.Manifest.Database.Name)
+	endpoint, err := workspace.ParseEndpoint(loaded.Database.Driver, serverURL, p.Manifest.Database.Name)
 	if err != nil {
 		// The parse error can quote the login; say only that it is unusable.
 		report.Migrations = "unavailable: the server login is missing or invalid"

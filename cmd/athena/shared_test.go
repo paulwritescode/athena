@@ -6,8 +6,10 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"net"
 	"os"
 	"path/filepath"
+	"strconv"
 	"testing"
 	"time"
 
@@ -15,6 +17,9 @@ import (
 	"athena-erp/internal/server"
 	"athena-erp/internal/store"
 	"athena-erp/internal/testdb"
+	"athena-erp/internal/workspace"
+
+	"github.com/go-sql-driver/mysql"
 )
 
 // sharedDB is the package's migrated database, reused across tests. Each
@@ -111,4 +116,25 @@ func isolateHome(t *testing.T) string {
 	}
 	t.Chdir(work)
 	return work
+}
+
+// initHomeFromDSN creates a home whose server login is the given MariaDB
+// DSN (without a database name), split into the settings init writes.
+func initHomeFromDSN(t *testing.T, dir, dsn string) {
+	t.Helper()
+	cfg, err := mysql.ParseDSN(dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	host, portText, err := net.SplitHostPort(cfg.Addr)
+	if err != nil {
+		t.Fatal(err)
+	}
+	port, err := strconv.Atoi(portText)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := workspace.InitHome(workspace.InitOptions{Dir: dir, Host: host, Port: port, User: cfg.User, Password: cfg.Passwd}); err != nil {
+		t.Fatal(err)
+	}
 }
