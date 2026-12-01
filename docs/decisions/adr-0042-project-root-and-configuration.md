@@ -1,0 +1,23 @@
+# ADR-0042: The Athena home in the repository root and layered configuration
+- **Status:** Proposed
+- **Date:** 2026-12-01
+- **Decision owner:** not assigned (awaiting project owner review)
+- **Related decisions:** ADR-0004 (home and Workspace layout, its home location is amended here), ADR-0008 (vocabulary), ADR-0018 (the administrator password is the database server password, unchanged), ADR-0019 (PostgreSQL stays untested)
+- **Implementation notes (status only):** built in slices on branch `cli-redesign`. Slice 1 adds home discovery, Workspace choice, `athena use`, `athena list` and `athena status`. Later slices add layered configuration and `athena config`, the plain verbs (`migrate`, `stop`, `backup`, `restore`, `drop`, `build`, `db shell`) and the Makefile change. Nothing here is accepted. Windows native builds stay unsupported (`internal/workspace/lock.go` and `cmd/athena/doctor.go` use Unix calls).
+## Context
+The sponsor wants to work only with `athena` commands from the repository root, the way Frappe's `bench` works, and not with `make run`. Today the home is found only by walking up from the current directory, so `athena run --workspace gravitus` fails from the clone ("no Athena home found here or in any parent directory") when the home is `~/athena`. Settings live in one `.env.local` holding a whole `ATHENA_SERVER_URL` DSN, there is no file other than the DSN that names the server login, and the Makefile sources `.env.local` and `ATHENA_DATABASE_URL`, which can point at a stale database. Facts are in `.agents/tasks/cli-design/report.md`.
+## Options considered
+1. **`<root>/workspaces/` as a git-ignored home, with a user-level fallback (chosen).** Reuses `athena-home.yaml` and the ADR-0008 vocabulary. Nothing moves for the live `~/athena` home.
+2. **A root `athena.yaml`.** `athena.yaml` already marks a Workspace and `Resolve` walks up looking for it, so a second meaning would make the root look like a Workspace.
+3. **Keep `~/athena` as the only home.** Nothing to build, and the reported failure stays.
+4. **Make `.env.local` the only file and keep the whole DSN.** No change for existing homes, and the password stays inside a URL that cannot be layered or masked.
+## Decision (proposed)
+- **Home discovery, in order:** `--home`, `ATHENA_HOME`, a walk up from the current directory (at each directory `athena-home.yaml`, then `workspaces/athena-home.yaml`), then `~/athena` only when it holds `athena-home.yaml`. An explicit `--home` or `ATHENA_HOME` without that file is an error and never falls through. Read-only commands never rename legacy files.
+- **Workspace choice, in order:** `--workspace` or `-w`, the Workspace folder holding the current directory, `ATHENA_WORKSPACE`, `<home>/.current`, the only Workspace, otherwise an error that lists them. The folder beats the variable, with a one-line note. `.current` is a one-line state file written by `athena use` and by `athena new` for the first Workspace only.
+- **Reporting:** when the home or Workspace was chosen implicitly the CLI writes one stderr line naming both and the rule. `athena status` always says why.
+- **Configuration (later slices):** the server login becomes `database.host|port|user` in YAML plus `ATHENA_DB_PASSWORD` in a 0600 `.env`; `.env.local` and `ATHENA_SERVER_URL` keep working and win at their own level. Precedence: flag, process environment, Workspace files, home files, the root `.env` (non-database toggles only), defaults. Secrets are never printed, put in argv or put in YAML. `ATHENA_DATABASE_URL` and `athena serve` are deprecated for two releases.
+- **Open points (sponsor answers recorded in the plan):** Q1 `workspaces/`, Q2 keep `~/athena`, Q3 `.current`, Q4 folder before variable, Q5 read both `.env` names and write `.env`, Q6 no per-Workspace database users, Q7 one running Workspace per user, Q8 no `run --dev`, Q9 key directory `<workspace>/secrets/`, Q10 test server login from the home, Q11 remove `serve` and `ATHENA_DATABASE_URL` after two releases, Q13 no one-shot `setup`. They are proposals until the sponsor accepts this ADR.
+## Consequences
+`athena run`, `migrate` and the rest work from the repository root and from `bin/`, and the live home needs no move (`ATHENA_HOME=~/athena` or the fallback). Choosing a Workspace by a hidden pointer can surprise, so every implicit choice is printed. ADR-0018 is unchanged: the administrator password is still the database server password. The Windows limit stays.
+## Revisit when
+The sponsor accepts or rejects the layout, a hosted deployment needs a different home location, or per-Workspace database users are wanted (that would amend ADR-0018).
